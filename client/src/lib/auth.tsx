@@ -7,6 +7,7 @@ interface UserData {
   role: string;
   permissions: string[];
   displayName?: string;
+  clubId?: string | null;
 }
 
 interface AuthContextType {
@@ -31,8 +32,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const savedUser = localStorage.getItem("gym_user");
     const savedClub = localStorage.getItem("gym_active_club");
     if (token && savedUser) {
-      setUser(JSON.parse(savedUser));
-      if (savedClub) setActiveClubId(savedClub);
+      const parsed = JSON.parse(savedUser);
+      setUser(parsed);
+      if (parsed.clubId) {
+        setActiveClubId(parsed.clubId);
+        localStorage.setItem("gym_active_club", parsed.clubId);
+      } else if (savedClub) {
+        setActiveClubId(savedClub);
+      }
     }
     setIsLoading(false);
   }, []);
@@ -43,6 +50,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     localStorage.setItem("gym_token", data.token);
     localStorage.setItem("gym_user", JSON.stringify(data.user));
     setUser(data.user);
+    if (data.user.clubId) {
+      setActiveClubId(data.user.clubId);
+      localStorage.setItem("gym_active_club", data.user.clubId);
+    }
   };
 
   const logout = () => {

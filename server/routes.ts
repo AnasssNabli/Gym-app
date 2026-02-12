@@ -66,7 +66,7 @@ export async function registerRoutes(
       if (!valid) return res.status(401).json({ message: "Invalid credentials" });
 
       const token = jwt.sign(
-        { id: user.id, username: user.username, role: user.role, permissions: user.permissions || [], displayName: user.displayName },
+        { id: user.id, username: user.username, role: user.role, permissions: user.permissions || [], displayName: user.displayName, clubId: user.clubId || null },
         JWT_SECRET,
         { expiresIn: "7d" }
       );
@@ -78,6 +78,7 @@ export async function registerRoutes(
           role: user.role,
           permissions: user.permissions || [],
           displayName: user.displayName,
+          clubId: user.clubId || null,
         }
       });
     } catch (err: any) {
@@ -153,8 +154,17 @@ export async function registerRoutes(
     }
   });
 
-  app.get("/api/clubs", authMiddleware, async (_req, res) => {
+  app.get("/api/clubs", authMiddleware, async (req, res) => {
     try {
+      const user = (req as any).user;
+      if (user.role === "admin") {
+        const clubs = await storage.getClubs();
+        return res.json(clubs);
+      }
+      if (user.clubId) {
+        const club = await storage.getClub(user.clubId);
+        return res.json(club ? [club] : []);
+      }
       const clubs = await storage.getClubs();
       res.json(clubs);
     } catch (err: any) {
@@ -162,7 +172,7 @@ export async function registerRoutes(
     }
   });
 
-  app.post("/api/clubs", authMiddleware, async (req, res) => {
+  app.post("/api/clubs", authMiddleware, adminMiddleware, async (req, res) => {
     try {
       const club = await storage.createClub(req.body);
       res.json(club);
@@ -171,7 +181,7 @@ export async function registerRoutes(
     }
   });
 
-  app.patch("/api/clubs/:id", authMiddleware, async (req, res) => {
+  app.patch("/api/clubs/:id", authMiddleware, adminMiddleware, async (req, res) => {
     try {
       const club = await storage.updateClub(req.params.id, req.body);
       res.json(club);
@@ -180,7 +190,7 @@ export async function registerRoutes(
     }
   });
 
-  app.delete("/api/clubs/:id", authMiddleware, async (req, res) => {
+  app.delete("/api/clubs/:id", authMiddleware, adminMiddleware, async (req, res) => {
     try {
       await storage.deleteClub(req.params.id);
       res.json({ ok: true });

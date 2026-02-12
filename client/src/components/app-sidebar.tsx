@@ -58,7 +58,10 @@ export function AppSidebar() {
     },
   });
 
-  const visibleItems = navItems.filter(item => hasPermission(item.permission));
+  const visibleItems = navItems.filter(item => {
+    if (item.permission === "clubs" && user?.role !== "admin") return false;
+    return hasPermission(item.permission);
+  });
 
   return (
     <Sidebar>
@@ -75,24 +78,30 @@ export function AppSidebar() {
       </SidebarHeader>
 
       <div className="px-4 pb-3">
-        <Select
-          value={activeClubId || ""}
-          onValueChange={(val) => setActiveClubId(val)}
-        >
-          <SelectTrigger
-            className="w-full glass-input text-sidebar-foreground text-sm"
-            data-testid="select-club"
+        {user?.role === "admin" ? (
+          <Select
+            value={activeClubId || ""}
+            onValueChange={(val) => setActiveClubId(val)}
           >
-            <SelectValue placeholder="Select a club" />
-          </SelectTrigger>
-          <SelectContent>
-            {clubs.map((club) => (
-              <SelectItem key={club.id} value={club.id} data-testid={`option-club-${club.id}`}>
-                {club.name}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+            <SelectTrigger
+              className="w-full glass-input text-sidebar-foreground text-sm"
+              data-testid="select-club"
+            >
+              <SelectValue placeholder="Select a club" />
+            </SelectTrigger>
+            <SelectContent>
+              {clubs.map((club) => (
+                <SelectItem key={club.id} value={club.id} data-testid={`option-club-${club.id}`}>
+                  {club.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        ) : clubs.length > 0 ? (
+          <div className="px-3 py-2 rounded-md bg-sidebar-accent/30 text-sm text-sidebar-foreground" data-testid="text-agent-club">
+            {clubs[0]?.name}
+          </div>
+        ) : null}
       </div>
 
       <SidebarContent>
