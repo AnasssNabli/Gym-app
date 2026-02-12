@@ -1,9 +1,11 @@
 import { sql } from "drizzle-orm";
-import { pgTable, text, varchar, integer, date, timestamp, numeric, pgEnum } from "drizzle-orm/pg-core";
+import { pgTable, text, varchar, integer, date, timestamp, numeric, pgEnum, boolean } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
+export const userRoleEnum = pgEnum("user_role", ["admin", "agent"]);
 export const memberStatusEnum = pgEnum("member_status", ["active", "inactive"]);
+export const genderEnum = pgEnum("gender", ["male", "female"]);
 export const subscriptionStatusEnum = pgEnum("subscription_status", ["active", "expired", "cancelled"]);
 export const paymentMethodEnum = pgEnum("payment_method", ["cash", "card", "transfer", "check"]);
 export const expenseCategoryEnum = pgEnum("expense_category", ["rent", "salary", "electricity", "equipment", "maintenance", "other"]);
@@ -13,6 +15,10 @@ export const users = pgTable("users", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   username: text("username").notNull().unique(),
   password: text("password").notNull(),
+  displayName: text("display_name"),
+  role: userRoleEnum("role").notNull().default("admin"),
+  permissions: text("permissions").array(),
+  createdAt: timestamp("created_at").defaultNow(),
 });
 
 export const clubs = pgTable("clubs", {
@@ -31,10 +37,13 @@ export const members = pgTable("members", {
   phone: text("phone"),
   cin: text("cin"),
   birthDate: text("birth_date"),
+  gender: genderEnum("gender"),
   registrationDate: text("registration_date").notNull(),
   status: memberStatusEnum("status").notNull().default("active"),
   accessCode: text("access_code").notNull(),
   photo: text("photo"),
+  notes: text("notes"),
+  balance: numeric("balance", { precision: 10, scale: 2 }).default("0"),
 });
 
 export const subscriptions = pgTable("subscriptions", {
@@ -80,7 +89,21 @@ export const accessLogs = pgTable("access_logs", {
   status: accessStatusEnum("status").notNull(),
 });
 
-export const insertUserSchema = createInsertSchema(users).pick({ username: true, password: true });
+export const AVAILABLE_PERMISSIONS = [
+  "dashboard",
+  "clubs",
+  "members",
+  "subscriptions",
+  "payments",
+  "expenses",
+  "agents",
+] as const;
+
+export const insertUserSchema = createInsertSchema(users).pick({ username: true, password: true }).extend({
+  displayName: z.string().optional(),
+  role: z.enum(["admin", "agent"]).optional(),
+  permissions: z.array(z.string()).optional(),
+});
 export const insertClubSchema = createInsertSchema(clubs).omit({ id: true });
 export const insertMemberSchema = createInsertSchema(members).omit({ id: true });
 export const insertSubscriptionSchema = createInsertSchema(subscriptions).omit({ id: true });

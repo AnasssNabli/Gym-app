@@ -1,19 +1,28 @@
 import { createContext, useContext, useState, useEffect, type ReactNode } from "react";
 import { apiRequest } from "./queryClient";
 
+interface UserData {
+  id: string;
+  username: string;
+  role: string;
+  permissions: string[];
+  displayName?: string;
+}
+
 interface AuthContextType {
-  user: { id: string; username: string } | null;
+  user: UserData | null;
   activeClubId: string | null;
   setActiveClubId: (id: string | null) => void;
   login: (username: string, password: string) => Promise<void>;
   logout: () => void;
   isLoading: boolean;
+  hasPermission: (permission: string) => boolean;
 }
 
 const AuthContext = createContext<AuthContextType | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<{ id: string; username: string } | null>(null);
+  const [user, setUser] = useState<UserData | null>(null);
   const [activeClubId, setActiveClubId] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
@@ -50,8 +59,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     else localStorage.removeItem("gym_active_club");
   };
 
+  const hasPermission = (permission: string) => {
+    if (!user) return false;
+    if (user.role === "admin") return true;
+    return (user.permissions || []).includes(permission);
+  };
+
   return (
-    <AuthContext.Provider value={{ user, activeClubId, setActiveClubId: handleSetActiveClubId, login, logout, isLoading }}>
+    <AuthContext.Provider value={{ user, activeClubId, setActiveClubId: handleSetActiveClubId, login, logout, isLoading, hasPermission }}>
       {children}
     </AuthContext.Provider>
   );

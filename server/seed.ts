@@ -9,7 +9,13 @@ export async function seed() {
   if (existing) return;
 
   const hashedPassword = await bcrypt.hash("admin123", 10);
-  await storage.createUser({ username: "admin", password: hashedPassword });
+  await storage.createUser({
+    username: "admin",
+    password: hashedPassword,
+    displayName: "Admin",
+    role: "admin",
+    permissions: ["dashboard", "clubs", "members", "subscriptions", "payments", "expenses", "agents"],
+  });
 
   const club1 = await storage.createClub({
     name: "Titan Gym Downtown",

@@ -14,12 +14,32 @@ function authMiddleware(req: Request, res: Response, next: NextFunction) {
   }
   try {
     const token = authHeader.split(" ")[1];
-    const decoded = jwt.verify(token, JWT_SECRET) as { id: string; username: string };
+    const decoded = jwt.verify(token, JWT_SECRET) as any;
     (req as any).user = decoded;
     next();
   } catch {
     return res.status(401).json({ message: "Invalid token" });
   }
+}
+
+function adminMiddleware(req: Request, res: Response, next: NextFunction) {
+  const user = (req as any).user;
+  if (user.role !== "admin") {
+    return res.status(403).json({ message: "Admin access required" });
+  }
+  next();
+}
+
+function permissionMiddleware(permission: string) {
+  return (req: Request, res: Response, next: NextFunction) => {
+    const user = (req as any).user;
+    if (user.role === "admin") return next();
+    const perms: string[] = user.permissions || [];
+    if (!perms.includes(permission)) {
+      return res.status(403).json({ message: `Access denied: ${permission} permission required` });
+    }
+    next();
+  };
 }
 
 function generateAccessCode(): string {
@@ -45,8 +65,87 @@ export async function registerRoutes(
       const valid = await bcrypt.compare(password, user.password);
       if (!valid) return res.status(401).json({ message: "Invalid credentials" });
 
-      const token = jwt.sign({ id: user.id, username: user.username }, JWT_SECRET, { expiresIn: "7d" });
-      res.json({ token, user: { id: user.id, username: user.username } });
+      const token = jwt.sign(
+        { id: user.id, username: user.username, role: user.role, permissions: user.permissions || [], displayName: user.displayName },
+        JWT_SECRET,
+        { expiresIn: "7d" }
+      );
+      res.json({
+        token,
+        user: {
+          id: user.id,
+          username: user.username,
+          role: user.role,
+          permissions: user.permissions || [],
+          displayName: user.displayName,
+        }
+      });
+    } catch (err: any) {
+      res.status(500).json({ message: err.message });
+    }
+  });
+
+  app.get("/api/agents", authMiddleware, adminMiddleware, async (_req, res) => {
+    try {
+      const allUsers = await storage.getUsers();
+      const safeUsers = allUsers.map(({ password, ...rest }) => rest);
+      res.json(safeUsers);
+    } catch (err: any) {
+      res.status(500).json({ message: err.message });
+    }
+  });
+
+  app.post("/api/agents", authMiddleware, adminMiddleware, async (req, res) => {
+    try {
+      const { username, password, displayName, role, permissions } = req.body;
+      if (!username || !password) return res.status(400).json({ message: "Username and password required" });
+
+      const existing = await storage.getUserByUsername(username);
+      if (existing) return res.status(400).json({ message: "Username already exists" });
+
+      const hashedPassword = await bcrypt.hash(password, 10);
+      const user = await storage.createUser({
+        username,
+        password: hashedPassword,
+        displayName: displayName || username,
+        role: role || "agent",
+        permissions: permissions || [],
+      });
+
+      const { password: _, ...safeUser } = user;
+      res.json(safeUser);
+    } catch (err: any) {
+      res.status(500).json({ message: err.message });
+    }
+  });
+
+  app.patch("/api/agents/:id", authMiddleware, adminMiddleware, async (req, res) => {
+    try {
+      const { password, ...data } = req.body;
+      const updateData: any = { ...data };
+
+      if (password) {
+        updateData.password = await bcrypt.hash(password, 10);
+      }
+
+      const user = await storage.updateUser(req.params.id, updateData);
+      const { password: _, ...safeUser } = user;
+      res.json(safeUser);
+    } catch (err: any) {
+      res.status(500).json({ message: err.message });
+    }
+  });
+
+  app.delete("/api/agents/:id", authMiddleware, adminMiddleware, async (req, res) => {
+    try {
+      const user = await storage.getUser(req.params.id);
+      if (user?.role === "admin") {
+        const allUsers = await storage.getUsers();
+        const adminCount = allUsers.filter(u => u.role === "admin").length;
+        if (adminCount <= 1) return res.status(400).json({ message: "Cannot delete the last admin" });
+      }
+      await storage.deleteUser(req.params.id);
+      res.json({ ok: true });
     } catch (err: any) {
       res.status(500).json({ message: err.message });
     }
@@ -88,7 +187,7 @@ export async function registerRoutes(
     }
   });
 
-  app.get("/api/members", authMiddleware, async (req, res) => {
+  app.get("/api/members", authMiddleware, permissionMiddleware("members"), async (req, res) => {
     try {
       const clubId = req.query.clubId as string;
       if (!clubId) return res.status(400).json({ message: "clubId required" });
@@ -99,7 +198,17 @@ export async function registerRoutes(
     }
   });
 
-  app.post("/api/members", authMiddleware, async (req, res) => {
+  app.get("/api/members/:id/profile", authMiddleware, permissionMiddleware("members"), async (req, res) => {
+    try {
+      const profile = await storage.getMemberProfile(req.params.id);
+      if (!profile) return res.status(404).json({ message: "Member not found" });
+      res.json(profile);
+    } catch (err: any) {
+      res.status(500).json({ message: err.message });
+    }
+  });
+
+  app.post("/api/members", authMiddleware, permissionMiddleware("members"), async (req, res) => {
     try {
       const data = { ...req.body };
       if (!data.accessCode) {
@@ -119,7 +228,7 @@ export async function registerRoutes(
     }
   });
 
-  app.patch("/api/members/:id", authMiddleware, async (req, res) => {
+  app.patch("/api/members/:id", authMiddleware, permissionMiddleware("members"), async (req, res) => {
     try {
       const member = await storage.updateMember(req.params.id, req.body);
       res.json(member);
@@ -128,7 +237,7 @@ export async function registerRoutes(
     }
   });
 
-  app.delete("/api/members/:id", authMiddleware, async (req, res) => {
+  app.delete("/api/members/:id", authMiddleware, permissionMiddleware("members"), async (req, res) => {
     try {
       await storage.deleteMember(req.params.id);
       res.json({ ok: true });
@@ -148,7 +257,7 @@ export async function registerRoutes(
     }
   });
 
-  app.get("/api/subscriptions", authMiddleware, async (req, res) => {
+  app.get("/api/subscriptions", authMiddleware, permissionMiddleware("subscriptions"), async (req, res) => {
     try {
       const clubId = req.query.clubId as string;
       if (!clubId) return res.status(400).json({ message: "clubId required" });
@@ -159,7 +268,7 @@ export async function registerRoutes(
     }
   });
 
-  app.post("/api/subscriptions", authMiddleware, async (req, res) => {
+  app.post("/api/subscriptions", authMiddleware, permissionMiddleware("subscriptions"), async (req, res) => {
     try {
       const sub = await storage.createSubscription(req.body);
       res.json(sub);
@@ -168,7 +277,7 @@ export async function registerRoutes(
     }
   });
 
-  app.get("/api/payments", authMiddleware, async (req, res) => {
+  app.get("/api/payments", authMiddleware, permissionMiddleware("payments"), async (req, res) => {
     try {
       const clubId = req.query.clubId as string;
       if (!clubId) return res.status(400).json({ message: "clubId required" });
@@ -179,7 +288,7 @@ export async function registerRoutes(
     }
   });
 
-  app.post("/api/payments", authMiddleware, async (req, res) => {
+  app.post("/api/payments", authMiddleware, permissionMiddleware("payments"), async (req, res) => {
     try {
       const payment = await storage.createPayment(req.body);
       res.json(payment);
@@ -188,7 +297,7 @@ export async function registerRoutes(
     }
   });
 
-  app.get("/api/expenses", authMiddleware, async (req, res) => {
+  app.get("/api/expenses", authMiddleware, permissionMiddleware("expenses"), async (req, res) => {
     try {
       const clubId = req.query.clubId as string;
       if (!clubId) return res.status(400).json({ message: "clubId required" });
@@ -199,7 +308,7 @@ export async function registerRoutes(
     }
   });
 
-  app.post("/api/expenses", authMiddleware, async (req, res) => {
+  app.post("/api/expenses", authMiddleware, permissionMiddleware("expenses"), async (req, res) => {
     try {
       const expense = await storage.createExpense(req.body);
       res.json(expense);
@@ -208,7 +317,7 @@ export async function registerRoutes(
     }
   });
 
-  app.patch("/api/expenses/:id", authMiddleware, async (req, res) => {
+  app.patch("/api/expenses/:id", authMiddleware, permissionMiddleware("expenses"), async (req, res) => {
     try {
       const expense = await storage.updateExpense(req.params.id, req.body);
       res.json(expense);
@@ -217,7 +326,7 @@ export async function registerRoutes(
     }
   });
 
-  app.delete("/api/expenses/:id", authMiddleware, async (req, res) => {
+  app.delete("/api/expenses/:id", authMiddleware, permissionMiddleware("expenses"), async (req, res) => {
     try {
       await storage.deleteExpense(req.params.id);
       res.json({ ok: true });
@@ -250,11 +359,12 @@ export async function registerRoutes(
     }
   });
 
-  app.get("/api/dashboard", authMiddleware, async (req, res) => {
+  app.get("/api/dashboard", authMiddleware, permissionMiddleware("dashboard"), async (req, res) => {
     try {
       const clubId = req.query.clubId as string;
+      const date = req.query.date as string | undefined;
       if (!clubId) return res.status(400).json({ message: "clubId required" });
-      const stats = await storage.getDashboardStats(clubId);
+      const stats = await storage.getDashboardStats(clubId, date);
       res.json(stats);
     } catch (err: any) {
       res.status(500).json({ message: err.message });

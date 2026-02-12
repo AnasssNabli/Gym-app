@@ -33,20 +33,22 @@ import {
   Dumbbell,
   LogOut,
   ChevronRight,
+  Shield,
 } from "lucide-react";
 
 const navItems = [
-  { title: "Dashboard", url: "/", icon: LayoutDashboard },
-  { title: "Clubs", url: "/clubs", icon: Building2 },
-  { title: "Members", url: "/members", icon: Users },
-  { title: "Subscriptions", url: "/subscriptions", icon: CreditCard },
-  { title: "Payments", url: "/payments", icon: Wallet },
-  { title: "Expenses", url: "/expenses", icon: Receipt },
+  { title: "Dashboard", url: "/", icon: LayoutDashboard, permission: "dashboard", needsClub: false },
+  { title: "Clubs", url: "/clubs", icon: Building2, permission: "clubs", needsClub: false },
+  { title: "Members", url: "/members", icon: Users, permission: "members", needsClub: true },
+  { title: "Subscriptions", url: "/subscriptions", icon: CreditCard, permission: "subscriptions", needsClub: true },
+  { title: "Payments", url: "/payments", icon: Wallet, permission: "payments", needsClub: true },
+  { title: "Expenses", url: "/expenses", icon: Receipt, permission: "expenses", needsClub: true },
+  { title: "Agents", url: "/agents", icon: Shield, permission: "agents", needsClub: false },
 ];
 
 export function AppSidebar() {
   const [location] = useLocation();
-  const { activeClubId, setActiveClubId, logout } = useAuth();
+  const { activeClubId, setActiveClubId, logout, user, hasPermission } = useAuth();
 
   const { data: clubs = [] } = useQuery<Club[]>({
     queryKey: ["/api/clubs"],
@@ -55,6 +57,8 @@ export function AppSidebar() {
       return res.json();
     },
   });
+
+  const visibleItems = navItems.filter(item => hasPermission(item.permission));
 
   return (
     <Sidebar>
@@ -65,7 +69,7 @@ export function AppSidebar() {
           </div>
           <div className="flex-1 min-w-0">
             <h2 className="text-base font-bold tracking-tight truncate" data-testid="text-app-title">GyManager</h2>
-            <p className="text-xs text-sidebar-foreground/60">Gym Management</p>
+            <p className="text-xs text-sidebar-foreground/60 truncate">{user?.displayName || user?.username}</p>
           </div>
         </div>
       </SidebarHeader>
@@ -96,10 +100,9 @@ export function AppSidebar() {
           <SidebarGroupLabel className="text-sidebar-foreground/50 uppercase text-xs tracking-wider">Navigation</SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
-              {navItems.map((item) => {
+              {visibleItems.map((item) => {
                 const isActive = location === item.url || (item.url !== "/" && location.startsWith(item.url));
-                const needsClub = item.url !== "/clubs" && item.url !== "/";
-                const isDisabled = needsClub && !activeClubId;
+                const isDisabled = item.needsClub && !activeClubId;
 
                 return (
                   <SidebarMenuItem key={item.title}>

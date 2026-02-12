@@ -1,5 +1,5 @@
 import { db } from "./db";
-import { eq, and, sql, gte, lte, desc } from "drizzle-orm";
+import { eq, and, sql, gte, lte, desc, ne } from "drizzle-orm";
 import {
   users, clubs, members, subscriptions, payments, expenses, accessLogs,
   type InsertUser, type User, type InsertClub, type Club,
@@ -10,7 +10,10 @@ import {
 export interface IStorage {
   getUser(id: string): Promise<User | undefined>;
   getUserByUsername(username: string): Promise<User | undefined>;
+  getUsers(): Promise<User[]>;
   createUser(user: InsertUser): Promise<User>;
+  updateUser(id: string, data: Partial<InsertUser>): Promise<User>;
+  deleteUser(id: string): Promise<void>;
 
   getClubs(): Promise<Club[]>;
   getClub(id: string): Promise<Club | undefined>;
@@ -28,10 +31,12 @@ export interface IStorage {
   getSubscriptions(clubId: string): Promise<(Subscription & { memberName: string })[]>;
   getSubscription(id: string): Promise<Subscription | undefined>;
   getActiveSubscription(memberId: string): Promise<Subscription | undefined>;
+  getMemberSubscriptions(memberId: string): Promise<Subscription[]>;
   createSubscription(sub: InsertSubscription): Promise<Subscription>;
   updateSubscription(id: string, sub: Partial<InsertSubscription>): Promise<Subscription>;
 
   getPayments(clubId: string): Promise<(Payment & { memberName: string })[]>;
+  getMemberPayments(memberId: string): Promise<Payment[]>;
   createPayment(payment: InsertPayment): Promise<Payment>;
 
   getExpenses(clubId: string): Promise<Expense[]>;
@@ -42,8 +47,10 @@ export interface IStorage {
 
   createAccessLog(log: { clubId: string; memberId: string | null; accessCode: string; status: "granted" | "denied" }): Promise<void>;
   getAccessLogs(clubId: string, date: string): Promise<AccessLog[]>;
+  getMemberAccessLogs(memberId: string): Promise<AccessLog[]>;
 
-  getDashboardStats(clubId: string): Promise<any>;
+  getDashboardStats(clubId: string, date?: string): Promise<any>;
+  getMemberProfile(memberId: string): Promise<any>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -57,9 +64,22 @@ export class DatabaseStorage implements IStorage {
     return user;
   }
 
+  async getUsers() {
+    return db.select().from(users).orderBy(users.username);
+  }
+
   async createUser(user: InsertUser) {
     const [created] = await db.insert(users).values(user).returning();
     return created;
+  }
+
+  async updateUser(id: string, data: Partial<InsertUser>) {
+    const [updated] = await db.update(users).set(data).where(eq(users.id, id)).returning();
+    return updated;
+  }
+
+  async deleteUser(id: string) {
+    await db.delete(users).where(eq(users.id, id));
   }
 
   async getClubs() {
@@ -86,7 +106,7 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getMembers(clubId: string) {
-    return db.select().from(members).where(eq(members.clubId, clubId));
+    return db.select().from(members).where(eq(members.clubId, clubId)).orderBy(members.firstName);
   }
 
   async getMember(id: string) {
@@ -138,6 +158,12 @@ export class DatabaseStorage implements IStorage {
     return sub;
   }
 
+  async getMemberSubscriptions(memberId: string) {
+    return db.select().from(subscriptions)
+      .where(eq(subscriptions.memberId, memberId))
+      .orderBy(desc(subscriptions.startDate));
+  }
+
   async createSubscription(sub: InsertSubscription) {
     const [created] = await db.insert(subscriptions).values(sub).returning();
     return created;
@@ -153,6 +179,12 @@ export class DatabaseStorage implements IStorage {
     const membersList = await db.select().from(members).where(eq(members.clubId, clubId));
     const memberMap = new Map(membersList.map(m => [m.id, `${m.firstName} ${m.lastName}`]));
     return pays.map(p => ({ ...p, memberName: memberMap.get(p.memberId) || "Unknown" }));
+  }
+
+  async getMemberPayments(memberId: string) {
+    return db.select().from(payments)
+      .where(eq(payments.memberId, memberId))
+      .orderBy(desc(payments.date));
   }
 
   async createPayment(payment: InsertPayment) {
@@ -194,12 +226,48 @@ export class DatabaseStorage implements IStorage {
 
   async getAccessLogs(clubId: string, date: string) {
     return db.select().from(accessLogs)
-      .where(and(eq(accessLogs.clubId, clubId)))
+      .where(eq(accessLogs.clubId, clubId))
       .orderBy(desc(accessLogs.accessTime));
   }
 
-  async getDashboardStats(clubId: string) {
+  async getMemberAccessLogs(memberId: string) {
+    return db.select().from(accessLogs)
+      .where(eq(accessLogs.memberId, memberId))
+      .orderBy(desc(accessLogs.accessTime));
+  }
+
+  async getMemberProfile(memberId: string) {
+    const member = await this.getMember(memberId);
+    if (!member) return null;
+
+    const memberSubs = await this.getMemberSubscriptions(memberId);
+    const memberPayments = await this.getMemberPayments(memberId);
+    const memberLogs = await this.getMemberAccessLogs(memberId);
+
     const today = new Date().toISOString().split("T")[0];
+    const activeSubs = memberSubs.filter(s =>
+      s.status === "active" && s.startDate <= today && s.endDate >= today
+    );
+
+    const totalSubscriptions = memberSubs.reduce((sum, s) => sum + parseFloat(s.totalAmount), 0);
+    const totalPaid = memberPayments.reduce((sum, p) => sum + parseFloat(p.amount), 0);
+
+    return {
+      member,
+      subscriptions: memberSubs,
+      activeSubscriptions: activeSubs,
+      payments: memberPayments,
+      accessLogs: memberLogs.slice(0, 50),
+      stats: {
+        totalSubscriptions,
+        totalPaid,
+        balance: parseFloat(member.balance || "0"),
+      },
+    };
+  }
+
+  async getDashboardStats(clubId: string, dateParam?: string) {
+    const today = dateParam || new Date().toISOString().split("T")[0];
     const monthStart = today.substring(0, 7) + "-01";
     const yearStart = today.substring(0, 4) + "-01-01";
 
@@ -207,10 +275,17 @@ export class DatabaseStorage implements IStorage {
     const allExpenses = await db.select().from(expenses).where(eq(expenses.clubId, clubId));
     const allSubs = await db.select().from(subscriptions).where(eq(subscriptions.clubId, clubId));
     const allLogs = await db.select().from(accessLogs).where(eq(accessLogs.clubId, clubId));
+    const allMembers = await db.select().from(members).where(eq(members.clubId, clubId));
 
-    const todayRevenue = allPayments.filter(p => p.date === today).reduce((s, p) => s + parseFloat(p.amount), 0);
+    const todayPayments = allPayments.filter(p => p.date === today);
+    const todayRevenue = todayPayments.reduce((s, p) => s + parseFloat(p.amount), 0);
     const monthRevenue = allPayments.filter(p => p.date >= monthStart).reduce((s, p) => s + parseFloat(p.amount), 0);
     const yearRevenue = allPayments.filter(p => p.date >= yearStart).reduce((s, p) => s + parseFloat(p.amount), 0);
+
+    const todayByMethod: Record<string, number> = { cash: 0, card: 0, transfer: 0, check: 0 };
+    todayPayments.forEach(p => {
+      todayByMethod[p.method] = (todayByMethod[p.method] || 0) + parseFloat(p.amount);
+    });
 
     const todayExpenses = allExpenses.filter(e => e.date === today).reduce((s, e) => s + parseFloat(e.amount), 0);
     const monthExpenses = allExpenses.filter(e => e.date >= monthStart).reduce((s, e) => s + parseFloat(e.amount), 0);
@@ -225,9 +300,14 @@ export class DatabaseStorage implements IStorage {
       return acc;
     }, { total: 0, memberIds: new Set<string>() });
 
+    const monthCredits = allSubs.filter(s => s.startDate >= monthStart).reduce((acc, s) => {
+      const credit = parseFloat(s.totalAmount) - parseFloat(s.paidAmount);
+      return acc + (credit > 0 ? credit : 0);
+    }, 0);
+
     const activeSubs = allSubs.filter(s => s.status === "active" && s.endDate >= today);
     const expiringToday = allSubs.filter(s => s.endDate === today && s.status === "active");
-    const monthEnd = new Date();
+    const monthEnd = new Date(today);
     monthEnd.setMonth(monthEnd.getMonth() + 1);
     const monthEndStr = monthEnd.toISOString().split("T")[0];
     const expiringMonth = allSubs.filter(s => s.endDate >= today && s.endDate <= monthEndStr && s.status === "active");
@@ -264,15 +344,52 @@ export class DatabaseStorage implements IStorage {
     const expensesByCategory = Array.from(expByCatMap.entries())
       .map(([category, amount]) => ({ category, amount }));
 
+    const subsByTypeMap = new Map<string, number>();
+    activeSubs.forEach(s => {
+      subsByTypeMap.set(s.type, (subsByTypeMap.get(s.type) || 0) + 1);
+    });
+    const subscriptionsByType = Array.from(subsByTypeMap.entries())
+      .map(([type, count]) => ({ type, count }));
+
+    const todaySubPayments = todayPayments.map(p => {
+      const member = allMembers.find(m => m.id === p.memberId);
+      const sub = allSubs.find(s => s.id === p.subscriptionId);
+      const credit = sub ? parseFloat(sub.totalAmount) - parseFloat(sub.paidAmount) : 0;
+      return {
+        id: p.id,
+        memberName: member ? `${member.firstName} ${member.lastName}` : "Unknown",
+        amount: parseFloat(p.amount),
+        method: p.method,
+        credit: credit > 0 ? credit : 0,
+        time: p.date,
+      };
+    });
+
+    const expiringTodayMembers = expiringToday.map(s => {
+      const member = allMembers.find(m => m.id === s.memberId);
+      return {
+        id: s.id,
+        memberName: member ? `${member.firstName} ${member.lastName}` : "Unknown",
+        memberId: s.memberId,
+        endDate: s.endDate,
+        type: s.type,
+      };
+    });
+
     return {
       revenue: { today: todayRevenue, month: monthRevenue, year: yearRevenue },
+      todayByMethod,
       expenses: { today: todayExpenses, month: monthExpenses, year: yearExpenses },
-      credits: { total: credits.total, membersCount: credits.memberIds.size },
+      credits: { total: credits.total, membersCount: credits.memberIds.size, month: monthCredits },
       subscriptions: { active: activeSubs.length, expiringToday: expiringToday.length, expiringMonth: expiringMonth.length },
       access: { todayGranted, todayDenied },
+      members: { total: allMembers.length, active: allMembers.filter(m => m.status === "active").length },
       revenueByDay,
       revenueByMethod,
       expensesByCategory,
+      subscriptionsByType,
+      todaySubPayments,
+      expiringTodayMembers,
     };
   }
 }

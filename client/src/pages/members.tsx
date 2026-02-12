@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
+import { useLocation } from "wouter";
 import { authFetch, useAuth } from "@/lib/auth";
 import { queryClient } from "@/lib/queryClient";
 import type { Member } from "@shared/schema";
@@ -9,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Textarea } from "@/components/ui/textarea";
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter,
 } from "@/components/ui/dialog";
@@ -19,18 +21,28 @@ import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from "@/components/ui/table";
 import { useToast } from "@/hooks/use-toast";
-import { Plus, Pencil, Trash2, Search, Users, QrCode, AlertCircle } from "lucide-react";
+import { Users, Plus, Search, Grid3X3, List, User, Edit, Trash2, AlertCircle, QrCode } from "lucide-react";
+
+const ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
 
 export default function MembersPage() {
   const { toast } = useToast();
   const { activeClubId } = useAuth();
+  const [, navigate] = useLocation();
+
   const [dialogOpen, setDialogOpen] = useState(false);
   const [qrDialog, setQrDialog] = useState<string | null>(null);
   const [editing, setEditing] = useState<Member | null>(null);
   const [search, setSearch] = useState("");
+  const [viewMode, setViewMode] = useState<"grid" | "table">("grid");
+  const [statusFilter, setStatusFilter] = useState("all");
+  const [genderFilter, setGenderFilter] = useState("all");
+  const [letterFilter, setLetterFilter] = useState("all");
+
   const [form, setForm] = useState({
     firstName: "", lastName: "", phone: "", cin: "",
-    birthDate: "", status: "active" as "active" | "inactive", accessCode: "",
+    birthDate: "", status: "active" as "active" | "inactive",
+    accessCode: "", gender: "" as string, notes: "" as string,
   });
 
   const { data: members = [], isLoading } = useQuery<Member[]>({
@@ -80,7 +92,7 @@ export default function MembersPage() {
 
   const openCreate = () => {
     setEditing(null);
-    setForm({ firstName: "", lastName: "", phone: "", cin: "", birthDate: "", status: "active", accessCode: "" });
+    setForm({ firstName: "", lastName: "", phone: "", cin: "", birthDate: "", status: "active", accessCode: "", gender: "", notes: "" });
     setDialogOpen(true);
   };
 
@@ -90,29 +102,39 @@ export default function MembersPage() {
       firstName: m.firstName, lastName: m.lastName,
       phone: m.phone || "", cin: m.cin || "", birthDate: m.birthDate || "",
       status: m.status, accessCode: m.accessCode,
+      gender: m.gender || "", notes: m.notes || "",
     });
     setDialogOpen(true);
   };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    const payload = { ...form };
+    if (!payload.gender) delete (payload as any).gender;
+    if (!payload.notes) delete (payload as any).notes;
+
     if (editing) {
-      updateMutation.mutate({ id: editing.id, clubId: activeClubId, ...form });
+      updateMutation.mutate({ id: editing.id, clubId: activeClubId, ...payload });
     } else {
-      createMutation.mutate({ clubId: activeClubId, ...form, registrationDate: new Date().toISOString().split("T")[0] });
+      createMutation.mutate({ clubId: activeClubId, ...payload, registrationDate: new Date().toISOString().split("T")[0] });
     }
   };
 
-  const filtered = members.filter((m) =>
-    `${m.firstName} ${m.lastName} ${m.accessCode}`.toLowerCase().includes(search.toLowerCase())
-  );
+  const filtered = members.filter((m) => {
+    const searchStr = `${m.firstName} ${m.lastName} ${m.cin || ""} ${m.accessCode}`.toLowerCase();
+    if (search && !searchStr.includes(search.toLowerCase())) return false;
+    if (statusFilter !== "all" && m.status !== statusFilter) return false;
+    if (genderFilter !== "all" && (m.gender || "").toLowerCase() !== genderFilter) return false;
+    if (letterFilter !== "all" && !m.lastName.toUpperCase().startsWith(letterFilter)) return false;
+    return true;
+  });
 
   if (!activeClubId) {
     return (
       <div className="flex-1 p-6 flex items-center justify-center">
         <div className="text-center glass-card p-8 max-w-md">
           <AlertCircle className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
-          <h2 className="text-xl font-semibold mb-2">No Club Selected</h2>
+          <h2 className="text-xl font-semibold mb-2" data-testid="text-no-club">No Club Selected</h2>
           <p className="text-sm text-muted-foreground">Select a club from the sidebar to manage members.</p>
         </div>
       </div>
@@ -120,7 +142,7 @@ export default function MembersPage() {
   }
 
   return (
-    <div className="flex-1 p-6 space-y-6 overflow-auto">
+    <div className="flex-1 p-6 space-y-4 overflow-auto">
       <div className="flex items-center justify-between gap-4 flex-wrap">
         <div>
           <h1 className="text-2xl font-bold tracking-tight" data-testid="text-members-title">Members</h1>
@@ -132,26 +154,147 @@ export default function MembersPage() {
         </Button>
       </div>
 
-      <div className="relative max-w-sm">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-        <Input
-          data-testid="input-search-members"
-          placeholder="Search members..."
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          className="pl-10 glass-input"
-        />
+      <div className="flex items-center gap-3 flex-wrap">
+        <div className="relative flex-1 min-w-[200px] max-w-sm">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+          <Input
+            data-testid="input-search-members"
+            placeholder="Search by name, CIN, or access code..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="pl-10 glass-input"
+          />
+        </div>
+
+        <Select value={statusFilter} onValueChange={setStatusFilter}>
+          <SelectTrigger data-testid="select-filter-status" className="w-[130px]">
+            <SelectValue placeholder="Status" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All Status</SelectItem>
+            <SelectItem value="active">Active</SelectItem>
+            <SelectItem value="inactive">Inactive</SelectItem>
+          </SelectContent>
+        </Select>
+
+        <Select value={genderFilter} onValueChange={setGenderFilter}>
+          <SelectTrigger data-testid="select-filter-gender" className="w-[130px]">
+            <SelectValue placeholder="Gender" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All Gender</SelectItem>
+            <SelectItem value="male">Male</SelectItem>
+            <SelectItem value="female">Female</SelectItem>
+          </SelectContent>
+        </Select>
+
+        <div className="flex items-center gap-1 ml-auto">
+          <Button
+            size="icon"
+            variant={viewMode === "grid" ? "default" : "ghost"}
+            onClick={() => setViewMode("grid")}
+            data-testid="button-view-grid"
+            className={viewMode === "grid" ? "" : "toggle-elevate"}
+          >
+            <Grid3X3 className="w-4 h-4" />
+          </Button>
+          <Button
+            size="icon"
+            variant={viewMode === "table" ? "default" : "ghost"}
+            onClick={() => setViewMode("table")}
+            data-testid="button-view-table"
+            className={viewMode === "table" ? "" : "toggle-elevate"}
+          >
+            <List className="w-4 h-4" />
+          </Button>
+        </div>
+      </div>
+
+      <div className="flex items-center gap-1 flex-wrap">
+        <Button
+          size="sm"
+          variant={letterFilter === "all" ? "default" : "ghost"}
+          onClick={() => setLetterFilter("all")}
+          data-testid="button-letter-all"
+        >
+          All
+        </Button>
+        {ALPHABET.map((letter) => (
+          <Button
+            key={letter}
+            size="sm"
+            variant={letterFilter === letter ? "default" : "ghost"}
+            onClick={() => setLetterFilter(letter)}
+            data-testid={`button-letter-${letter}`}
+          >
+            {letter}
+          </Button>
+        ))}
       </div>
 
       {isLoading ? (
-        <div className="space-y-2">
-          {[1, 2, 3].map((i) => <Skeleton key={i} className="h-14 rounded-md" />)}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+          {[1, 2, 3, 4, 5, 6].map((i) => (
+            <Skeleton key={i} className="h-48 rounded-md" />
+          ))}
         </div>
       ) : filtered.length === 0 ? (
         <div className="glass-card p-12 text-center">
           <Users className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
-          <h3 className="text-lg font-semibold mb-2">No members found</h3>
+          <h3 className="text-lg font-semibold mb-2" data-testid="text-no-members">No members found</h3>
           <p className="text-sm text-muted-foreground">{search ? "Try a different search" : "Add your first member"}</p>
+        </div>
+      ) : viewMode === "grid" ? (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+          {filtered.map((m) => (
+            <Card
+              key={m.id}
+              className="glass-card border-0 cursor-pointer hover-elevate overflow-visible"
+              onClick={() => navigate(`/members/${m.id}`)}
+              data-testid={`card-member-${m.id}`}
+            >
+              <CardContent className="p-5">
+                <div className="flex flex-col items-center text-center gap-3">
+                  <div className="w-16 h-16 rounded-full bg-muted flex items-center justify-center">
+                    <User className="w-8 h-8 text-muted-foreground" />
+                  </div>
+                  <div className="space-y-1">
+                    <h3 className="font-semibold text-base" data-testid={`text-member-name-${m.id}`}>
+                      {m.firstName} {m.lastName}
+                    </h3>
+                    <Badge
+                      variant={m.status === "active" ? "default" : "secondary"}
+                      className={m.status === "active" ? "bg-green-600 text-white no-default-hover-elevate" : "no-default-hover-elevate"}
+                      data-testid={`badge-member-status-${m.id}`}
+                    >
+                      {m.status === "active" ? "Active" : "Inactive"}
+                    </Badge>
+                  </div>
+                  <p className="text-sm text-muted-foreground" data-testid={`text-member-phone-${m.id}`}>
+                    {m.phone || "No phone"}
+                  </p>
+                </div>
+                <div className="flex justify-end gap-1 mt-3">
+                  <Button
+                    size="icon"
+                    variant="ghost"
+                    onClick={(e) => { e.stopPropagation(); openEdit(m); }}
+                    data-testid={`button-edit-member-${m.id}`}
+                  >
+                    <Edit className="w-4 h-4" />
+                  </Button>
+                  <Button
+                    size="icon"
+                    variant="ghost"
+                    onClick={(e) => { e.stopPropagation(); deleteMutation.mutate(m.id); }}
+                    data-testid={`button-delete-member-${m.id}`}
+                  >
+                    <Trash2 className="w-4 h-4 text-destructive" />
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+          ))}
         </div>
       ) : (
         <Card className="glass-card border-0">
@@ -162,18 +305,34 @@ export default function MembersPage() {
                   <TableHead>Name</TableHead>
                   <TableHead>Phone</TableHead>
                   <TableHead>CIN</TableHead>
-                  <TableHead>Access Code</TableHead>
                   <TableHead>Status</TableHead>
-                  <TableHead>Registered</TableHead>
+                  <TableHead>Access Code</TableHead>
                   <TableHead className="text-right">Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {filtered.map((m) => (
                   <TableRow key={m.id} data-testid={`row-member-${m.id}`}>
-                    <TableCell className="font-medium">{m.firstName} {m.lastName}</TableCell>
-                    <TableCell>{m.phone || "—"}</TableCell>
-                    <TableCell>{m.cin || "—"}</TableCell>
+                    <TableCell>
+                      <span
+                        className="font-medium cursor-pointer hover:underline"
+                        onClick={() => navigate(`/members/${m.id}`)}
+                        data-testid={`link-member-name-${m.id}`}
+                      >
+                        {m.firstName} {m.lastName}
+                      </span>
+                    </TableCell>
+                    <TableCell>{m.phone || "\u2014"}</TableCell>
+                    <TableCell>{m.cin || "\u2014"}</TableCell>
+                    <TableCell>
+                      <Badge
+                        variant={m.status === "active" ? "default" : "secondary"}
+                        className={m.status === "active" ? "bg-green-600 text-white no-default-hover-elevate" : "no-default-hover-elevate"}
+                        data-testid={`badge-member-status-${m.id}`}
+                      >
+                        {m.status === "active" ? "Active" : "Inactive"}
+                      </Badge>
+                    </TableCell>
                     <TableCell>
                       <div className="flex items-center gap-2">
                         <code className="text-xs bg-muted px-2 py-0.5 rounded">{m.accessCode}</code>
@@ -182,16 +341,10 @@ export default function MembersPage() {
                         </Button>
                       </div>
                     </TableCell>
-                    <TableCell>
-                      <Badge variant={m.status === "active" ? "default" : "secondary"}>
-                        {m.status}
-                      </Badge>
-                    </TableCell>
-                    <TableCell className="text-muted-foreground text-sm">{m.registrationDate}</TableCell>
                     <TableCell className="text-right">
                       <div className="flex justify-end gap-1">
                         <Button size="icon" variant="ghost" onClick={() => openEdit(m)} data-testid={`button-edit-member-${m.id}`}>
-                          <Pencil className="w-4 h-4" />
+                          <Edit className="w-4 h-4" />
                         </Button>
                         <Button size="icon" variant="ghost" onClick={() => deleteMutation.mutate(m.id)} data-testid={`button-delete-member-${m.id}`}>
                           <Trash2 className="w-4 h-4 text-destructive" />
@@ -239,6 +392,18 @@ export default function MembersPage() {
                 <Input data-testid="input-member-birthdate" type="date" value={form.birthDate} onChange={(e) => setForm({ ...form, birthDate: e.target.value })} />
               </div>
               <div className="space-y-2">
+                <Label>Gender</Label>
+                <Select value={form.gender} onValueChange={(v) => setForm({ ...form, gender: v })}>
+                  <SelectTrigger data-testid="select-member-gender"><SelectValue placeholder="Select gender" /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="male">Male</SelectItem>
+                    <SelectItem value="female">Female</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
                 <Label>Status</Label>
                 <Select value={form.status} onValueChange={(v: any) => setForm({ ...form, status: v })}>
                   <SelectTrigger data-testid="select-member-status"><SelectValue /></SelectTrigger>
@@ -248,10 +413,21 @@ export default function MembersPage() {
                   </SelectContent>
                 </Select>
               </div>
+              <div className="space-y-2">
+                <Label>Access Code {editing ? "" : "(auto if empty)"}</Label>
+                <Input data-testid="input-member-accesscode" value={form.accessCode} onChange={(e) => setForm({ ...form, accessCode: e.target.value })} placeholder="Auto-generated if empty" />
+              </div>
             </div>
             <div className="space-y-2">
-              <Label>Access Code {editing ? "" : "(leave blank to auto-generate)"}</Label>
-              <Input data-testid="input-member-accesscode" value={form.accessCode} onChange={(e) => setForm({ ...form, accessCode: e.target.value })} placeholder="Auto-generated if empty" />
+              <Label>Notes</Label>
+              <Textarea
+                data-testid="input-member-notes"
+                value={form.notes}
+                onChange={(e) => setForm({ ...form, notes: e.target.value })}
+                placeholder="Additional notes about this member..."
+                className="resize-none"
+                rows={3}
+              />
             </div>
             <DialogFooter>
               <Button type="submit" disabled={createMutation.isPending || updateMutation.isPending} data-testid="button-save-member">

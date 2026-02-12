@@ -1,44 +1,61 @@
 # GyManager - Multi-Club Gym Management System
 
 ## Overview
-A modern multi-club gym management web application with glassmorphism UI. Built with Express.js backend, React frontend, and PostgreSQL database.
+A modern multi-club gym management web application with glassmorphism UI. Built with Express.js backend, React frontend, and PostgreSQL database. Features role-based access control with dynamic permissions for staff agents.
 
 ## Architecture
 - **Frontend**: React + TypeScript + Tailwind CSS with glassmorphism theme + Vite
-- **Backend**: Express.js with JWT authentication
+- **Backend**: Express.js with JWT authentication + role-based permissions
 - **Database**: PostgreSQL via Drizzle ORM
 - **Styling**: Tailwind CSS with glassmorphism effects, dark/light mode
 
 ## Key Files
-- `shared/schema.ts` - All database schemas and types
-- `server/routes.ts` - All API routes with auth middleware
+- `shared/schema.ts` - All database schemas, types, and AVAILABLE_PERMISSIONS constant
+- `server/routes.ts` - All API routes with auth + permission middleware
 - `server/storage.ts` - Database storage layer (IStorage interface + DatabaseStorage)
 - `server/db.ts` - Database connection
 - `server/seed.ts` - Seed data
-- `client/src/App.tsx` - Root component with routing and auth
-- `client/src/lib/auth.tsx` - Auth context, JWT token management
-- `client/src/components/app-sidebar.tsx` - Sidebar with club selector
+- `client/src/App.tsx` - Root component with routing, auth, top bar (quick actions + global search)
+- `client/src/lib/auth.tsx` - Auth context, JWT token management, hasPermission helper
+- `client/src/components/app-sidebar.tsx` - Sidebar with club selector + permission-gated navigation
 - `client/src/pages/` - All page components
 
-## Auth
+## Auth & Permissions
 - JWT-based authentication with bcrypt password hashing
 - Default admin: username `admin`, password `admin123`
 - Token stored in localStorage, sent via Authorization header
+- User roles: `admin` (all access), `agent` (permission-based access)
+- Available permissions: dashboard, clubs, members, subscriptions, payments, expenses, agents
+- Permissions enforced both client-side (sidebar gating) and server-side (middleware)
 
 ## Database Tables
-- users, clubs, members, subscriptions, payments, expenses, access_logs
+- users (with role, permissions array, displayName)
+- clubs, members (with gender, notes, balance), subscriptions, payments, expenses, access_logs
 - All tables (except users) have club_id for multi-club isolation
 
 ## API Routes (all prefixed /api)
 - POST /api/auth/login
+- GET/POST/PATCH/DELETE /api/agents (admin only)
 - GET/POST/PATCH/DELETE /api/clubs
-- GET/POST/PATCH/DELETE /api/members
-- GET/POST /api/subscriptions
-- GET/POST /api/payments
-- GET/POST/PATCH/DELETE /api/expenses
+- GET/POST/PATCH/DELETE /api/members (permission: members)
+- GET /api/members/:id/profile (permission: members)
+- GET/POST /api/subscriptions (permission: subscriptions)
+- GET/POST /api/payments (permission: payments)
+- GET/POST/PATCH/DELETE /api/expenses (permission: expenses)
 - POST /api/access/check
-- GET /api/dashboard
+- GET /api/dashboard (permission: dashboard)
 - GET /api/members/qr/:code
+
+## Pages
+- Login - Glassmorphism login form
+- Dashboard - Enhanced stats: revenue breakdown, cash/card/transfer, credits, expenses, today's payments table, operations donut chart, expiring subscriptions, revenue trend, subscription types
+- Clubs - CRUD management
+- Members - Grid/card view with search, status/gender filters, A-Z alphabetical filter, table view toggle
+- Member Profile (/members/:id) - Detailed card with personal/club info, notes, active subscriptions, tabs for history
+- Subscriptions - Management with member linking
+- Payments - Record payments against subscriptions
+- Expenses - Track operational costs by category
+- Agents - Staff user management with dynamic permission checkboxes
 
 ## Running
 - `npm run dev` starts the app on port 5000
