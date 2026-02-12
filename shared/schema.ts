@@ -1,7 +1,13 @@
 import { sql } from "drizzle-orm";
-import { pgTable, text, varchar } from "drizzle-orm/pg-core";
+import { pgTable, text, varchar, integer, date, timestamp, numeric, pgEnum } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
+
+export const memberStatusEnum = pgEnum("member_status", ["active", "inactive"]);
+export const subscriptionStatusEnum = pgEnum("subscription_status", ["active", "expired", "cancelled"]);
+export const paymentMethodEnum = pgEnum("payment_method", ["cash", "card", "transfer", "check"]);
+export const expenseCategoryEnum = pgEnum("expense_category", ["rent", "salary", "electricity", "equipment", "maintenance", "other"]);
+export const accessStatusEnum = pgEnum("access_status", ["granted", "denied"]);
 
 export const users = pgTable("users", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
@@ -9,10 +15,88 @@ export const users = pgTable("users", {
   password: text("password").notNull(),
 });
 
-export const insertUserSchema = createInsertSchema(users).pick({
-  username: true,
-  password: true,
+export const clubs = pgTable("clubs", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  name: text("name").notNull(),
+  address: text("address"),
+  phone: text("phone"),
+  email: text("email"),
 });
+
+export const members = pgTable("members", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  clubId: varchar("club_id").notNull().references(() => clubs.id),
+  firstName: text("first_name").notNull(),
+  lastName: text("last_name").notNull(),
+  phone: text("phone"),
+  cin: text("cin"),
+  birthDate: text("birth_date"),
+  registrationDate: text("registration_date").notNull(),
+  status: memberStatusEnum("status").notNull().default("active"),
+  accessCode: text("access_code").notNull(),
+  photo: text("photo"),
+});
+
+export const subscriptions = pgTable("subscriptions", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  clubId: varchar("club_id").notNull().references(() => clubs.id),
+  memberId: varchar("member_id").notNull().references(() => members.id),
+  type: text("type").notNull(),
+  startDate: text("start_date").notNull(),
+  endDate: text("end_date").notNull(),
+  totalAmount: numeric("total_amount", { precision: 10, scale: 2 }).notNull(),
+  paidAmount: numeric("paid_amount", { precision: 10, scale: 2 }).notNull().default("0"),
+  status: subscriptionStatusEnum("status").notNull().default("active"),
+});
+
+export const payments = pgTable("payments", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  clubId: varchar("club_id").notNull().references(() => clubs.id),
+  subscriptionId: varchar("subscription_id").notNull().references(() => subscriptions.id),
+  memberId: varchar("member_id").notNull().references(() => members.id),
+  amount: numeric("amount", { precision: 10, scale: 2 }).notNull(),
+  method: paymentMethodEnum("method").notNull(),
+  reference: text("reference"),
+  comment: text("comment"),
+  date: text("date").notNull(),
+});
+
+export const expenses = pgTable("expenses", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  clubId: varchar("club_id").notNull().references(() => clubs.id),
+  title: text("title").notNull(),
+  category: expenseCategoryEnum("category").notNull(),
+  amount: numeric("amount", { precision: 10, scale: 2 }).notNull(),
+  date: text("date").notNull(),
+  description: text("description"),
+});
+
+export const accessLogs = pgTable("access_logs", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  clubId: varchar("club_id").notNull().references(() => clubs.id),
+  memberId: varchar("member_id").references(() => members.id),
+  accessCode: text("access_code").notNull(),
+  accessTime: timestamp("access_time").notNull().defaultNow(),
+  status: accessStatusEnum("status").notNull(),
+});
+
+export const insertUserSchema = createInsertSchema(users).pick({ username: true, password: true });
+export const insertClubSchema = createInsertSchema(clubs).omit({ id: true });
+export const insertMemberSchema = createInsertSchema(members).omit({ id: true });
+export const insertSubscriptionSchema = createInsertSchema(subscriptions).omit({ id: true });
+export const insertPaymentSchema = createInsertSchema(payments).omit({ id: true });
+export const insertExpenseSchema = createInsertSchema(expenses).omit({ id: true });
 
 export type InsertUser = z.infer<typeof insertUserSchema>;
 export type User = typeof users.$inferSelect;
+export type InsertClub = z.infer<typeof insertClubSchema>;
+export type Club = typeof clubs.$inferSelect;
+export type InsertMember = z.infer<typeof insertMemberSchema>;
+export type Member = typeof members.$inferSelect;
+export type InsertSubscription = z.infer<typeof insertSubscriptionSchema>;
+export type Subscription = typeof subscriptions.$inferSelect;
+export type InsertPayment = z.infer<typeof insertPaymentSchema>;
+export type Payment = typeof payments.$inferSelect;
+export type InsertExpense = z.infer<typeof insertExpenseSchema>;
+export type Expense = typeof expenses.$inferSelect;
+export type AccessLog = typeof accessLogs.$inferSelect;

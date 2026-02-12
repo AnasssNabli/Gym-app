@@ -1,0 +1,82 @@
+import { createContext, useContext, useState, useEffect, type ReactNode } from "react";
+import { apiRequest } from "./queryClient";
+
+interface AuthContextType {
+  user: { id: string; username: string } | null;
+  activeClubId: string | null;
+  setActiveClubId: (id: string | null) => void;
+  login: (username: string, password: string) => Promise<void>;
+  logout: () => void;
+  isLoading: boolean;
+}
+
+const AuthContext = createContext<AuthContextType | null>(null);
+
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const [user, setUser] = useState<{ id: string; username: string } | null>(null);
+  const [activeClubId, setActiveClubId] = useState<string | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    const token = localStorage.getItem("gym_token");
+    const savedUser = localStorage.getItem("gym_user");
+    const savedClub = localStorage.getItem("gym_active_club");
+    if (token && savedUser) {
+      setUser(JSON.parse(savedUser));
+      if (savedClub) setActiveClubId(savedClub);
+    }
+    setIsLoading(false);
+  }, []);
+
+  const login = async (username: string, password: string) => {
+    const res = await apiRequest("POST", "/api/auth/login", { username, password });
+    const data = await res.json();
+    localStorage.setItem("gym_token", data.token);
+    localStorage.setItem("gym_user", JSON.stringify(data.user));
+    setUser(data.user);
+  };
+
+  const logout = () => {
+    localStorage.removeItem("gym_token");
+    localStorage.removeItem("gym_user");
+    localStorage.removeItem("gym_active_club");
+    setUser(null);
+    setActiveClubId(null);
+  };
+
+  const handleSetActiveClubId = (id: string | null) => {
+    setActiveClubId(id);
+    if (id) localStorage.setItem("gym_active_club", id);
+    else localStorage.removeItem("gym_active_club");
+  };
+
+  return (
+    <AuthContext.Provider value={{ user, activeClubId, setActiveClubId: handleSetActiveClubId, login, logout, isLoading }}>
+      {children}
+    </AuthContext.Provider>
+  );
+}
+
+export function useAuth() {
+  const ctx = useContext(AuthContext);
+  if (!ctx) throw new Error("useAuth must be used within AuthProvider");
+  return ctx;
+}
+
+export function getAuthHeaders(): Record<string, string> {
+  const token = localStorage.getItem("gym_token");
+  return token ? { Authorization: `Bearer ${token}` } : {};
+}
+
+export async function authFetch(url: string, options: RequestInit = {}) {
+  const headers = { ...getAuthHeaders(), ...options.headers } as Record<string, string>;
+  if (options.body && typeof options.body === "string") {
+    headers["Content-Type"] = "application/json";
+  }
+  const res = await fetch(url, { ...options, headers, credentials: "include" });
+  if (!res.ok) {
+    const text = (await res.text()) || res.statusText;
+    throw new Error(`${res.status}: ${text}`);
+  }
+  return res;
+}

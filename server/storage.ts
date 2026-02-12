@@ -1,38 +1,280 @@
-import { type User, type InsertUser } from "@shared/schema";
-import { randomUUID } from "crypto";
-
-// modify the interface with any CRUD methods
-// you might need
+import { db } from "./db";
+import { eq, and, sql, gte, lte, desc } from "drizzle-orm";
+import {
+  users, clubs, members, subscriptions, payments, expenses, accessLogs,
+  type InsertUser, type User, type InsertClub, type Club,
+  type InsertMember, type Member, type InsertSubscription, type Subscription,
+  type InsertPayment, type Payment, type InsertExpense, type Expense, type AccessLog,
+} from "@shared/schema";
 
 export interface IStorage {
   getUser(id: string): Promise<User | undefined>;
   getUserByUsername(username: string): Promise<User | undefined>;
   createUser(user: InsertUser): Promise<User>;
+
+  getClubs(): Promise<Club[]>;
+  getClub(id: string): Promise<Club | undefined>;
+  createClub(club: InsertClub): Promise<Club>;
+  updateClub(id: string, club: Partial<InsertClub>): Promise<Club>;
+  deleteClub(id: string): Promise<void>;
+
+  getMembers(clubId: string): Promise<Member[]>;
+  getMember(id: string): Promise<Member | undefined>;
+  getMemberByAccessCode(clubId: string, accessCode: string): Promise<Member | undefined>;
+  createMember(member: InsertMember): Promise<Member>;
+  updateMember(id: string, member: Partial<InsertMember>): Promise<Member>;
+  deleteMember(id: string): Promise<void>;
+
+  getSubscriptions(clubId: string): Promise<(Subscription & { memberName: string })[]>;
+  getSubscription(id: string): Promise<Subscription | undefined>;
+  getActiveSubscription(memberId: string): Promise<Subscription | undefined>;
+  createSubscription(sub: InsertSubscription): Promise<Subscription>;
+  updateSubscription(id: string, sub: Partial<InsertSubscription>): Promise<Subscription>;
+
+  getPayments(clubId: string): Promise<(Payment & { memberName: string })[]>;
+  createPayment(payment: InsertPayment): Promise<Payment>;
+
+  getExpenses(clubId: string): Promise<Expense[]>;
+  getExpense(id: string): Promise<Expense | undefined>;
+  createExpense(expense: InsertExpense): Promise<Expense>;
+  updateExpense(id: string, expense: Partial<InsertExpense>): Promise<Expense>;
+  deleteExpense(id: string): Promise<void>;
+
+  createAccessLog(log: { clubId: string; memberId: string | null; accessCode: string; status: "granted" | "denied" }): Promise<void>;
+  getAccessLogs(clubId: string, date: string): Promise<AccessLog[]>;
+
+  getDashboardStats(clubId: string): Promise<any>;
 }
 
-export class MemStorage implements IStorage {
-  private users: Map<string, User>;
-
-  constructor() {
-    this.users = new Map();
-  }
-
-  async getUser(id: string): Promise<User | undefined> {
-    return this.users.get(id);
-  }
-
-  async getUserByUsername(username: string): Promise<User | undefined> {
-    return Array.from(this.users.values()).find(
-      (user) => user.username === username,
-    );
-  }
-
-  async createUser(insertUser: InsertUser): Promise<User> {
-    const id = randomUUID();
-    const user: User = { ...insertUser, id };
-    this.users.set(id, user);
+export class DatabaseStorage implements IStorage {
+  async getUser(id: string) {
+    const [user] = await db.select().from(users).where(eq(users.id, id));
     return user;
   }
+
+  async getUserByUsername(username: string) {
+    const [user] = await db.select().from(users).where(eq(users.username, username));
+    return user;
+  }
+
+  async createUser(user: InsertUser) {
+    const [created] = await db.insert(users).values(user).returning();
+    return created;
+  }
+
+  async getClubs() {
+    return db.select().from(clubs);
+  }
+
+  async getClub(id: string) {
+    const [club] = await db.select().from(clubs).where(eq(clubs.id, id));
+    return club;
+  }
+
+  async createClub(club: InsertClub) {
+    const [created] = await db.insert(clubs).values(club).returning();
+    return created;
+  }
+
+  async updateClub(id: string, data: Partial<InsertClub>) {
+    const [updated] = await db.update(clubs).set(data).where(eq(clubs.id, id)).returning();
+    return updated;
+  }
+
+  async deleteClub(id: string) {
+    await db.delete(clubs).where(eq(clubs.id, id));
+  }
+
+  async getMembers(clubId: string) {
+    return db.select().from(members).where(eq(members.clubId, clubId));
+  }
+
+  async getMember(id: string) {
+    const [member] = await db.select().from(members).where(eq(members.id, id));
+    return member;
+  }
+
+  async getMemberByAccessCode(clubId: string, accessCode: string) {
+    const [member] = await db.select().from(members)
+      .where(and(eq(members.clubId, clubId), eq(members.accessCode, accessCode)));
+    return member;
+  }
+
+  async createMember(member: InsertMember) {
+    const [created] = await db.insert(members).values(member).returning();
+    return created;
+  }
+
+  async updateMember(id: string, data: Partial<InsertMember>) {
+    const [updated] = await db.update(members).set(data).where(eq(members.id, id)).returning();
+    return updated;
+  }
+
+  async deleteMember(id: string) {
+    await db.delete(members).where(eq(members.id, id));
+  }
+
+  async getSubscriptions(clubId: string) {
+    const subs = await db.select().from(subscriptions).where(eq(subscriptions.clubId, clubId)).orderBy(desc(subscriptions.startDate));
+    const membersList = await db.select().from(members).where(eq(members.clubId, clubId));
+    const memberMap = new Map(membersList.map(m => [m.id, `${m.firstName} ${m.lastName}`]));
+    return subs.map(s => ({ ...s, memberName: memberMap.get(s.memberId) || "Unknown" }));
+  }
+
+  async getSubscription(id: string) {
+    const [sub] = await db.select().from(subscriptions).where(eq(subscriptions.id, id));
+    return sub;
+  }
+
+  async getActiveSubscription(memberId: string) {
+    const today = new Date().toISOString().split("T")[0];
+    const [sub] = await db.select().from(subscriptions)
+      .where(and(
+        eq(subscriptions.memberId, memberId),
+        eq(subscriptions.status, "active"),
+        lte(subscriptions.startDate, today),
+        gte(subscriptions.endDate, today),
+      ));
+    return sub;
+  }
+
+  async createSubscription(sub: InsertSubscription) {
+    const [created] = await db.insert(subscriptions).values(sub).returning();
+    return created;
+  }
+
+  async updateSubscription(id: string, data: Partial<InsertSubscription>) {
+    const [updated] = await db.update(subscriptions).set(data).where(eq(subscriptions.id, id)).returning();
+    return updated;
+  }
+
+  async getPayments(clubId: string) {
+    const pays = await db.select().from(payments).where(eq(payments.clubId, clubId)).orderBy(desc(payments.date));
+    const membersList = await db.select().from(members).where(eq(members.clubId, clubId));
+    const memberMap = new Map(membersList.map(m => [m.id, `${m.firstName} ${m.lastName}`]));
+    return pays.map(p => ({ ...p, memberName: memberMap.get(p.memberId) || "Unknown" }));
+  }
+
+  async createPayment(payment: InsertPayment) {
+    const [created] = await db.insert(payments).values(payment).returning();
+    const sub = await this.getSubscription(payment.subscriptionId);
+    if (sub) {
+      const newPaid = parseFloat(sub.paidAmount) + parseFloat(payment.amount);
+      await this.updateSubscription(sub.id, { paidAmount: newPaid.toFixed(2) } as any);
+    }
+    return created;
+  }
+
+  async getExpenses(clubId: string) {
+    return db.select().from(expenses).where(eq(expenses.clubId, clubId)).orderBy(desc(expenses.date));
+  }
+
+  async getExpense(id: string) {
+    const [exp] = await db.select().from(expenses).where(eq(expenses.id, id));
+    return exp;
+  }
+
+  async createExpense(expense: InsertExpense) {
+    const [created] = await db.insert(expenses).values(expense).returning();
+    return created;
+  }
+
+  async updateExpense(id: string, data: Partial<InsertExpense>) {
+    const [updated] = await db.update(expenses).set(data).where(eq(expenses.id, id)).returning();
+    return updated;
+  }
+
+  async deleteExpense(id: string) {
+    await db.delete(expenses).where(eq(expenses.id, id));
+  }
+
+  async createAccessLog(log: { clubId: string; memberId: string | null; accessCode: string; status: "granted" | "denied" }) {
+    await db.insert(accessLogs).values(log);
+  }
+
+  async getAccessLogs(clubId: string, date: string) {
+    return db.select().from(accessLogs)
+      .where(and(eq(accessLogs.clubId, clubId)))
+      .orderBy(desc(accessLogs.accessTime));
+  }
+
+  async getDashboardStats(clubId: string) {
+    const today = new Date().toISOString().split("T")[0];
+    const monthStart = today.substring(0, 7) + "-01";
+    const yearStart = today.substring(0, 4) + "-01-01";
+
+    const allPayments = await db.select().from(payments).where(eq(payments.clubId, clubId));
+    const allExpenses = await db.select().from(expenses).where(eq(expenses.clubId, clubId));
+    const allSubs = await db.select().from(subscriptions).where(eq(subscriptions.clubId, clubId));
+    const allLogs = await db.select().from(accessLogs).where(eq(accessLogs.clubId, clubId));
+
+    const todayRevenue = allPayments.filter(p => p.date === today).reduce((s, p) => s + parseFloat(p.amount), 0);
+    const monthRevenue = allPayments.filter(p => p.date >= monthStart).reduce((s, p) => s + parseFloat(p.amount), 0);
+    const yearRevenue = allPayments.filter(p => p.date >= yearStart).reduce((s, p) => s + parseFloat(p.amount), 0);
+
+    const todayExpenses = allExpenses.filter(e => e.date === today).reduce((s, e) => s + parseFloat(e.amount), 0);
+    const monthExpenses = allExpenses.filter(e => e.date >= monthStart).reduce((s, e) => s + parseFloat(e.amount), 0);
+    const yearExpenses = allExpenses.filter(e => e.date >= yearStart).reduce((s, e) => s + parseFloat(e.amount), 0);
+
+    const credits = allSubs.reduce((acc, s) => {
+      const credit = parseFloat(s.totalAmount) - parseFloat(s.paidAmount);
+      if (credit > 0) {
+        acc.total += credit;
+        acc.memberIds.add(s.memberId);
+      }
+      return acc;
+    }, { total: 0, memberIds: new Set<string>() });
+
+    const activeSubs = allSubs.filter(s => s.status === "active" && s.endDate >= today);
+    const expiringToday = allSubs.filter(s => s.endDate === today && s.status === "active");
+    const monthEnd = new Date();
+    monthEnd.setMonth(monthEnd.getMonth() + 1);
+    const monthEndStr = monthEnd.toISOString().split("T")[0];
+    const expiringMonth = allSubs.filter(s => s.endDate >= today && s.endDate <= monthEndStr && s.status === "active");
+
+    const todayStart = new Date(today);
+    const todayEnd = new Date(today + "T23:59:59");
+    const todayLogs = allLogs.filter(l => {
+      const t = new Date(l.accessTime);
+      return t >= todayStart && t <= todayEnd;
+    });
+    const todayGranted = todayLogs.filter(l => l.status === "granted").length;
+    const todayDenied = todayLogs.filter(l => l.status === "denied").length;
+
+    const revenueByDayMap = new Map<string, number>();
+    allPayments.filter(p => p.date >= monthStart).forEach(p => {
+      const d = p.date;
+      revenueByDayMap.set(d, (revenueByDayMap.get(d) || 0) + parseFloat(p.amount));
+    });
+    const revenueByDay = Array.from(revenueByDayMap.entries())
+      .map(([date, amount]) => ({ date, amount }))
+      .sort((a, b) => a.date.localeCompare(b.date));
+
+    const revenueByMethodMap = new Map<string, number>();
+    allPayments.forEach(p => {
+      revenueByMethodMap.set(p.method, (revenueByMethodMap.get(p.method) || 0) + parseFloat(p.amount));
+    });
+    const revenueByMethod = Array.from(revenueByMethodMap.entries())
+      .map(([method, amount]) => ({ method, amount }));
+
+    const expByCatMap = new Map<string, number>();
+    allExpenses.forEach(e => {
+      expByCatMap.set(e.category, (expByCatMap.get(e.category) || 0) + parseFloat(e.amount));
+    });
+    const expensesByCategory = Array.from(expByCatMap.entries())
+      .map(([category, amount]) => ({ category, amount }));
+
+    return {
+      revenue: { today: todayRevenue, month: monthRevenue, year: yearRevenue },
+      expenses: { today: todayExpenses, month: monthExpenses, year: yearExpenses },
+      credits: { total: credits.total, membersCount: credits.memberIds.size },
+      subscriptions: { active: activeSubs.length, expiringToday: expiringToday.length, expiringMonth: expiringMonth.length },
+      access: { todayGranted, todayDenied },
+      revenueByDay,
+      revenueByMethod,
+      expensesByCategory,
+    };
+  }
 }
 
-export const storage = new MemStorage();
+export const storage = new DatabaseStorage();
