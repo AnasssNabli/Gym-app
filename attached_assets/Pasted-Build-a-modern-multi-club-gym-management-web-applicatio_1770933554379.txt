@@ -1,0 +1,162 @@
+Build a modern multi-club gym management web application.
+There is one ADMIN user who can create and manage multiple clubs.
+Each club must have isolated data (members, subscriptions, payments, expenses, statistics).
+Use:
+Next.js
+Prisma ORM
+PostgreSQL
+Tailwind CSS
+1. Authentication
+Admin login
+Secure password (bcrypt)
+JWT authentication
+Admin can create and switch between multiple clubs
+2. Multi-Club System
+Admin can create clubs
+Admin can edit club information
+Admin can switch between clubs
+All data must be filtered by club_id
+Each table (except users) must contain club_id
+3. Members Management
+Admin can:
+Add member
+Edit member
+Delete member
+Upload photo
+Member Fields:
+First name
+Last name
+Phone
+CIN
+Birth date
+Registration date
+Status (Active / Inactive)
+Access Code (unique per club)
+QR Code (generated automatically from Access Code)
+Access Code Rules:
+Must be unique per club
+Can be auto-generated
+Can be manually entered
+Used for entry system (pointeuse)
+4. Access Control API (Important)
+Create endpoint:
+POST /api/access/check
+Input:
+access_code
+club_id
+Logic:
+Find member by access_code
+Check if member status = Active
+Check if subscription is valid (not expired)
+If valid → return ACCESS_GRANTED
+If not → return ACCESS_DENIED
+Also create table:
+access_logs:
+id
+club_id
+member_id
+access_code
+access_time
+status (granted / denied)
+5. Subscriptions
+Monthly
+3 months
+6 months
+Yearly
+Custom duration
+Fields:
+member_id
+club_id
+start_date
+end_date (auto calculated)
+total_amount
+paid_amount
+credit (auto calculated)
+status
+A member can have multiple subscriptions.
+6. Payments
+Add payment
+Payment methods:
+Cash
+Card
+Transfer
+Check
+Reference number
+Comment
+Date
+Logic:
+Update subscription paid_amount
+Auto calculate credit
+7. EXPENSES MODULE (Important)
+Admin can:
+Add expense
+Edit expense
+Delete expense
+Expense Fields:
+id
+club_id
+title
+category (Rent, Salary, Electricity, Equipment, Maintenance, Other)
+amount
+date
+description
+Expense Statistics:
+Today expenses
+This month expenses
+This year expenses
+Expenses by category (chart)
+8. Dashboard Statistics
+Dashboard must show:
+Revenue:
+Today revenue
+This month revenue
+This year revenue
+Expenses:
+Today expenses
+This month expenses
+Credits:
+Total unpaid credit
+Members with unpaid credit
+Subscriptions:
+Active subscriptions
+Expiring today
+Expiring this month
+Access:
+Number of entries today
+Number of denied entries
+Charts:
+Revenue per day (line chart)
+Revenue by payment method (pie chart)
+Expenses by category (pie chart)
+9. UI Requirements
+Modern admin dashboard
+Sidebar navigation
+Statistic cards
+Modals for add/edit
+Responsive design
+Clean professional layout
+Pages:
+Login
+Dashboard
+Clubs
+Members
+Subscriptions
+Payments
+Expenses
+Statistics
+10. Database Tables
+users
+clubs
+members
+subscriptions
+payments
+expenses
+access_logs
+Each table must include club_id (except users).
+11. Generate
+Prisma schema
+Database relations
+API routes
+Basic frontend pages
+Clean folder structure
+Scalable architecture
