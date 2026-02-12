@@ -38,10 +38,13 @@ export default function AgentsPage() {
     permissions: [] as string[],
   });
 
+  const { activeClubId } = useAuth();
+
   const { data: agents = [], isLoading } = useQuery<any[]>({
-    queryKey: ["/api/agents"],
+    queryKey: ["/api/agents", activeClubId],
     queryFn: async () => {
-      const res = await authFetch("/api/agents");
+      const url = activeClubId ? `/api/agents?clubId=${activeClubId}` : "/api/agents";
+      const res = await authFetch(url);
       return res.json();
     },
   });
@@ -52,7 +55,7 @@ export default function AgentsPage() {
       return res.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/agents"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/agents", activeClubId] });
       setDialogOpen(false);
       toast({ title: "Agent created" });
     },
@@ -65,7 +68,7 @@ export default function AgentsPage() {
       return res.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/agents"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/agents", activeClubId] });
       setDialogOpen(false);
       toast({ title: "Agent updated" });
     },
@@ -77,7 +80,7 @@ export default function AgentsPage() {
       await authFetch(`/api/agents/${id}`, { method: "DELETE" });
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/agents"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/agents", activeClubId] });
       setDeleteDialogOpen(false);
       setDeletingAgent(null);
       toast({ title: "Agent deleted" });
@@ -115,6 +118,7 @@ export default function AgentsPage() {
       displayName: form.displayName,
       role: form.role,
       permissions: form.role === "admin" ? [...AVAILABLE_PERMISSIONS] : form.permissions,
+      clubId: activeClubId,
     };
     if (form.password) {
       data.password = form.password;

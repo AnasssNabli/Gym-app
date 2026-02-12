@@ -85,9 +85,10 @@ export async function registerRoutes(
     }
   });
 
-  app.get("/api/agents", authMiddleware, adminMiddleware, async (_req, res) => {
+  app.get("/api/agents", authMiddleware, adminMiddleware, async (req, res) => {
     try {
-      const allUsers = await storage.getUsers();
+      const clubId = req.query.clubId as string | undefined;
+      const allUsers = await storage.getUsers(clubId);
       const safeUsers = allUsers.map(({ password, ...rest }) => rest);
       res.json(safeUsers);
     } catch (err: any) {
@@ -97,7 +98,7 @@ export async function registerRoutes(
 
   app.post("/api/agents", authMiddleware, adminMiddleware, async (req, res) => {
     try {
-      const { username, password, displayName, role, permissions } = req.body;
+      const { username, password, displayName, role, permissions, clubId } = req.body;
       if (!username || !password) return res.status(400).json({ message: "Username and password required" });
 
       const existing = await storage.getUserByUsername(username);
@@ -110,6 +111,7 @@ export async function registerRoutes(
         displayName: displayName || username,
         role: role || "agent",
         permissions: permissions || [],
+        clubId: clubId || null,
       });
 
       const { password: _, ...safeUser } = user;

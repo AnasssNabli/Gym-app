@@ -10,7 +10,7 @@ import {
 export interface IStorage {
   getUser(id: string): Promise<User | undefined>;
   getUserByUsername(username: string): Promise<User | undefined>;
-  getUsers(): Promise<User[]>;
+  getUsers(clubId?: string): Promise<User[]>;
   createUser(user: InsertUser): Promise<User>;
   updateUser(id: string, data: Partial<InsertUser>): Promise<User>;
   deleteUser(id: string): Promise<void>;
@@ -64,7 +64,12 @@ export class DatabaseStorage implements IStorage {
     return user;
   }
 
-  async getUsers() {
+  async getUsers(clubId?: string) {
+    if (clubId) {
+      return db.select().from(users).where(
+        sql`(${users.clubId} = ${clubId} OR ${users.clubId} IS NULL)`
+      ).orderBy(users.username);
+    }
     return db.select().from(users).orderBy(users.username);
   }
 

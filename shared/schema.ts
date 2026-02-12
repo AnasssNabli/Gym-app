@@ -18,6 +18,7 @@ export const users = pgTable("users", {
   displayName: text("display_name"),
   role: userRoleEnum("role").notNull().default("admin"),
   permissions: text("permissions").array(),
+  clubId: varchar("club_id"),
   createdAt: timestamp("created_at").defaultNow(),
 });
 
@@ -103,6 +104,7 @@ export const insertUserSchema = createInsertSchema(users).pick({ username: true,
   displayName: z.string().optional(),
   role: z.enum(["admin", "agent"]).optional(),
   permissions: z.array(z.string()).optional(),
+  clubId: z.string().optional().nullable(),
 });
 export const insertClubSchema = createInsertSchema(clubs).omit({ id: true });
 export const insertMemberSchema = createInsertSchema(members).omit({ id: true });
