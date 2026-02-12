@@ -4,6 +4,9 @@ import { storage } from "./storage";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import QRCode from "qrcode";
+import multer from "multer";
+import path from "path";
+import express from "express";
 
 const JWT_SECRET = process.env.SESSION_SECRET || "gymanager-secret-key";
 
@@ -51,10 +54,33 @@ function generateAccessCode(): string {
   return code;
 }
 
+const uploadStorage = multer.diskStorage({
+  destination: (_req, _file, cb) => cb(null, path.join(process.cwd(), "uploads")),
+  filename: (_req, file, cb) => {
+    const ext = path.extname(file.originalname) || ".jpg";
+    cb(null, `${Date.now()}-${Math.random().toString(36).slice(2)}${ext}`);
+  },
+});
+const upload = multer({
+  storage: uploadStorage,
+  limits: { fileSize: 5 * 1024 * 1024 },
+  fileFilter: (_req, file, cb) => {
+    if (file.mimetype.startsWith("image/")) cb(null, true);
+    else cb(new Error("Only image files are allowed"));
+  },
+});
+
 export async function registerRoutes(
   httpServer: Server,
   app: Express
 ): Promise<Server> {
+
+  app.use("/uploads", express.static(path.join(process.cwd(), "uploads")));
+
+  app.post("/api/upload", authMiddleware, upload.single("photo"), (req, res) => {
+    if (!req.file) return res.status(400).json({ message: "No file uploaded" });
+    res.json({ url: `/uploads/${req.file.filename}` });
+  });
 
   app.post("/api/auth/login", async (req, res) => {
     try {

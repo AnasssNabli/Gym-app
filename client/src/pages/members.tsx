@@ -21,7 +21,8 @@ import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from "@/components/ui/table";
 import { useToast } from "@/hooks/use-toast";
-import { Users, Plus, Search, Grid3X3, List, User, Edit, Trash2, AlertCircle, QrCode } from "lucide-react";
+import { Users, Plus, Search, Grid3X3, List, User, Edit, Trash2, AlertCircle, QrCode, Camera } from "lucide-react";
+import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 
 const ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
 
@@ -43,7 +44,10 @@ export default function MembersPage() {
     firstName: "", lastName: "", phone: "", cin: "",
     birthDate: "", status: "active" as "active" | "inactive",
     accessCode: "", gender: "" as string, notes: "" as string,
+    registrationDate: new Date().toISOString().split("T")[0],
+    photo: "" as string,
   });
+  const [uploading, setUploading] = useState(false);
 
   const { data: members = [], isLoading } = useQuery<Member[]>({
     queryKey: ["/api/members", activeClubId],
@@ -92,7 +96,7 @@ export default function MembersPage() {
 
   const openCreate = () => {
     setEditing(null);
-    setForm({ firstName: "", lastName: "", phone: "", cin: "", birthDate: "", status: "active", accessCode: "", gender: "", notes: "" });
+    setForm({ firstName: "", lastName: "", phone: "", cin: "", birthDate: "", status: "active", accessCode: "", gender: "", notes: "", registrationDate: new Date().toISOString().split("T")[0], photo: "" });
     setDialogOpen(true);
   };
 
@@ -103,20 +107,46 @@ export default function MembersPage() {
       phone: m.phone || "", cin: m.cin || "", birthDate: m.birthDate || "",
       status: m.status, accessCode: m.accessCode,
       gender: m.gender || "", notes: m.notes || "",
+      registrationDate: m.registrationDate || "", photo: m.photo || "",
     });
     setDialogOpen(true);
   };
 
+  const handlePhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploading(true);
+    try {
+      const formData = new FormData();
+      formData.append("photo", file);
+      const token = localStorage.getItem("gym_token");
+      const res = await fetch("/api/upload", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}` },
+        body: formData,
+      });
+      if (!res.ok) throw new Error("Upload failed");
+      const data = await res.json();
+      setForm((prev) => ({ ...prev, photo: data.url }));
+      toast({ title: "Photo uploaded" });
+    } catch {
+      toast({ title: "Error", description: "Failed to upload photo", variant: "destructive" });
+    } finally {
+      setUploading(false);
+    }
+  };
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    const payload = { ...form };
-    if (!payload.gender) delete (payload as any).gender;
-    if (!payload.notes) delete (payload as any).notes;
+    const payload: any = { ...form };
+    if (!payload.gender) delete payload.gender;
+    if (!payload.notes) delete payload.notes;
+    if (!payload.photo) delete payload.photo;
 
     if (editing) {
       updateMutation.mutate({ id: editing.id, clubId: activeClubId, ...payload });
     } else {
-      createMutation.mutate({ clubId: activeClubId, ...payload, registrationDate: new Date().toISOString().split("T")[0] });
+      createMutation.mutate({ clubId: activeClubId, ...payload });
     }
   };
 
@@ -255,9 +285,12 @@ export default function MembersPage() {
             >
               <CardContent className="p-5">
                 <div className="flex flex-col items-center text-center gap-3">
-                  <div className="w-16 h-16 rounded-full bg-muted flex items-center justify-center">
-                    <User className="w-8 h-8 text-muted-foreground" />
-                  </div>
+                  <Avatar className="w-16 h-16">
+                    {m.photo ? <AvatarImage src={m.photo} alt={`${m.firstName} ${m.lastName}`} /> : null}
+                    <AvatarFallback className="text-lg">
+                      {m.firstName[0]?.toUpperCase()}{m.lastName[0]?.toUpperCase()}
+                    </AvatarFallback>
+                  </Avatar>
                   <div className="space-y-1">
                     <h3 className="font-semibold text-base" data-testid={`text-member-name-${m.id}`}>
                       {m.firstName} {m.lastName}
@@ -366,6 +399,25 @@ export default function MembersPage() {
             <DialogDescription>{editing ? "Update member information" : "Register a new member"}</DialogDescription>
           </DialogHeader>
           <form onSubmit={handleSubmit} className="space-y-4">
+            <div className="flex justify-center">
+              <div className="relative">
+                <Avatar className="w-20 h-20">
+                  {form.photo ? (
+                    <AvatarImage src={form.photo} alt="Member photo" />
+                  ) : null}
+                  <AvatarFallback className="text-lg">
+                    {form.firstName?.[0]?.toUpperCase() || ""}{form.lastName?.[0]?.toUpperCase() || ""}
+                  </AvatarFallback>
+                </Avatar>
+                <label
+                  className="absolute bottom-0 right-0 w-7 h-7 rounded-full bg-primary text-primary-foreground flex items-center justify-center cursor-pointer"
+                  data-testid="button-upload-photo"
+                >
+                  <Camera className="w-3.5 h-3.5" />
+                  <input type="file" accept="image/*" className="hidden" onChange={handlePhotoUpload} disabled={uploading} />
+                </label>
+              </div>
+            </div>
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label>First Name *</Label>
@@ -404,6 +456,10 @@ export default function MembersPage() {
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
+                <Label>Registration Date *</Label>
+                <Input data-testid="input-member-regdate" type="date" value={form.registrationDate} onChange={(e) => setForm({ ...form, registrationDate: e.target.value })} required />
+              </div>
+              <div className="space-y-2">
                 <Label>Status</Label>
                 <Select value={form.status} onValueChange={(v: any) => setForm({ ...form, status: v })}>
                   <SelectTrigger data-testid="select-member-status"><SelectValue /></SelectTrigger>
@@ -413,6 +469,8 @@ export default function MembersPage() {
                   </SelectContent>
                 </Select>
               </div>
+            </div>
+            <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label>Access Code {editing ? "" : "(auto if empty)"}</Label>
                 <Input data-testid="input-member-accesscode" value={form.accessCode} onChange={(e) => setForm({ ...form, accessCode: e.target.value })} placeholder="Auto-generated if empty" />
@@ -430,8 +488,8 @@ export default function MembersPage() {
               />
             </div>
             <DialogFooter>
-              <Button type="submit" disabled={createMutation.isPending || updateMutation.isPending} data-testid="button-save-member">
-                {editing ? "Update" : "Add Member"}
+              <Button type="submit" disabled={createMutation.isPending || updateMutation.isPending || uploading} data-testid="button-save-member">
+                {uploading ? "Uploading..." : editing ? "Update" : "Add Member"}
               </Button>
             </DialogFooter>
           </form>
