@@ -321,7 +321,7 @@ export default function SubscriptionsPage() {
                     <Select value={form.packId} onValueChange={handlePackChange}>
                       <SelectTrigger data-testid="select-subscription-pack"><SelectValue placeholder="Select a pack" /></SelectTrigger>
                       <SelectContent>
-                        {packsList.map((p) => (
+                        {[...packsList].sort((a, b) => a.durationDays - b.durationDays).map((p) => (
                           <SelectItem key={p.id} value={p.id}>{p.name} - {p.price} MAD</SelectItem>
                         ))}
                       </SelectContent>

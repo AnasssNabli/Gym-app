@@ -570,7 +570,7 @@ export default function MemberProfilePage() {
                 <Select value={subForm.packId} onValueChange={handlePackChange}>
                   <SelectTrigger data-testid="select-sub-pack"><SelectValue placeholder="Select a pack" /></SelectTrigger>
                   <SelectContent>
-                    {packsList.map((p) => (
+                    {[...packsList].sort((a, b) => a.durationDays - b.durationDays).map((p) => (
                       <SelectItem key={p.id} value={p.id}>{p.name} - {p.durationDays}d - {p.price} MAD</SelectItem>
                     ))}
                   </SelectContent>
