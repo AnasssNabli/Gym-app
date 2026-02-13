@@ -165,6 +165,9 @@ export class DatabaseStorage implements IStorage {
   }
 
   async deleteMember(id: string) {
+    await db.delete(accessLogs).where(eq(accessLogs.memberId, id));
+    await db.delete(payments).where(eq(payments.memberId, id));
+    await db.delete(subscriptions).where(eq(subscriptions.memberId, id));
     await db.delete(members).where(eq(members.id, id));
   }
 

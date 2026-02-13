@@ -44,6 +44,7 @@ export const members = pgTable("members", {
   registrationDate: text("registration_date").notNull(),
   status: memberStatusEnum("status").notNull().default("inactive"),
   accessCode: text("access_code").notNull(),
+  address: text("address"),
   photo: text("photo"),
   notes: text("notes"),
   balance: numeric("balance", { precision: 10, scale: 2 }).default("0"),

@@ -45,7 +45,7 @@ export default function MembersPage() {
   const [form, setForm] = useState({
     firstName: "", lastName: "", phone: "", cin: "",
     birthDate: "", status: "inactive" as "active" | "inactive",
-    accessCode: "", gender: "" as string, notes: "" as string,
+    accessCode: "", gender: "" as string, address: "" as string, notes: "" as string,
     registrationDate: new Date().toISOString().split("T")[0],
     photo: "" as string,
   });
@@ -98,7 +98,7 @@ export default function MembersPage() {
 
   const openCreate = () => {
     setEditing(null);
-    setForm({ firstName: "", lastName: "", phone: "", cin: "", birthDate: "", status: "inactive", accessCode: "", gender: "", notes: "", registrationDate: new Date().toISOString().split("T")[0], photo: "" });
+    setForm({ firstName: "", lastName: "", phone: "", cin: "", birthDate: "", status: "inactive", accessCode: "", gender: "", address: "", notes: "", registrationDate: new Date().toISOString().split("T")[0], photo: "" });
     setDialogOpen(true);
   };
 
@@ -108,7 +108,7 @@ export default function MembersPage() {
       firstName: m.firstName, lastName: m.lastName,
       phone: m.phone || "", cin: m.cin || "", birthDate: m.birthDate || "",
       status: m.status, accessCode: m.accessCode,
-      gender: m.gender || "", notes: m.notes || "",
+      gender: m.gender || "", address: (m as any).address || "", notes: m.notes || "",
       registrationDate: m.registrationDate || "", photo: m.photo || "",
     });
     setDialogOpen(true);
@@ -466,6 +466,10 @@ export default function MembersPage() {
                   </SelectContent>
                 </Select>
               </div>
+            </div>
+            <div className="space-y-2">
+              <Label>Address</Label>
+              <Input data-testid="input-member-address" value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} placeholder="Member address" />
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
