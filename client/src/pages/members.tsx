@@ -287,8 +287,8 @@ export default function MembersPage() {
             >
               <CardContent className="p-5">
                 <div className="flex flex-col items-center text-center gap-3">
-                  <p className="text-xs text-muted-foreground font-mono" data-testid={`text-member-number-${m.id}`}>
-                    #{m.memberNumber}
+                  <p className="text-xs text-primary font-mono font-bold" data-testid={`text-member-code-${m.id}`}>
+                    {m.accessCode || `#${m.memberNumber}`}
                   </p>
                   <Avatar className="w-16 h-16">
                     {m.photo ? <AvatarImage src={m.photo} alt={`${m.firstName} ${m.lastName}`} /> : null}
