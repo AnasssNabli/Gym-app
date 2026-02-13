@@ -301,7 +301,7 @@ export default function MembersPage() {
                       {m.firstName} {m.lastName}
                     </h3>
                     <Badge
-                      variant={m.status === "active" ? "default" : "secondary"}
+                      variant={m.status === "active" ? "default" : "destructive"}
                       className={m.status === "active" ? "bg-green-600 text-white no-default-hover-elevate" : "no-default-hover-elevate"}
                       data-testid={`badge-member-status-${m.id}`}
                     >
@@ -372,7 +372,7 @@ export default function MembersPage() {
                     <TableCell>{m.cin || "\u2014"}</TableCell>
                     <TableCell>
                       <Badge
-                        variant={m.status === "active" ? "default" : "secondary"}
+                        variant={m.status === "active" ? "default" : "destructive"}
                         className={m.status === "active" ? "bg-green-600 text-white no-default-hover-elevate" : "no-default-hover-elevate"}
                         data-testid={`badge-member-status-${m.id}`}
                       >
