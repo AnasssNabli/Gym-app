@@ -312,6 +312,19 @@ export async function registerRoutes(
       if (sub.memberId) {
         await storage.updateMember(sub.memberId, { status: "active" });
       }
+      const paidAmount = parseFloat(req.body.paidAmount || "0");
+      if (paidAmount > 0 && sub.id && sub.memberId && sub.clubId) {
+        await storage.createPayment({
+          clubId: sub.clubId,
+          subscriptionId: sub.id,
+          memberId: sub.memberId,
+          amount: paidAmount.toFixed(2),
+          method: req.body.paymentMethod || "cash",
+          reference: "",
+          comment: "Auto-created with subscription",
+          date: req.body.startDate || new Date().toISOString().split("T")[0],
+        });
+      }
       res.json(sub);
     } catch (err: any) {
       res.status(500).json({ message: err.message });

@@ -81,6 +81,7 @@ export default function MemberProfilePage() {
   const [subForm, setSubForm] = useState({
     packId: "", type: "", startDate: format(new Date(), "yyyy-MM-dd"),
     endDate: "", totalAmount: "", paidAmount: "0", isRenewal: false, isTrialSession: false,
+    paymentMethod: "cash",
   });
 
   const { data: packsList = [] } = useQuery<Pack[]>({
@@ -140,13 +141,13 @@ export default function MemberProfilePage() {
       setSubForm({
         packId: "", type: "Séance Essai", startDate: today,
         endDate, totalAmount: TRIAL_PRICE.toString(), paidAmount: TRIAL_PRICE.toString(),
-        isRenewal: false, isTrialSession: true,
+        isRenewal: false, isTrialSession: true, paymentMethod: "cash",
       });
     } else {
       setSubForm({
         packId: "", type: "", startDate: today,
         endDate: "", totalAmount: "", paidAmount: "0",
-        isRenewal: false, isTrialSession: false,
+        isRenewal: false, isTrialSession: false, paymentMethod: "cash",
       });
     }
     setSubDialogOpen(true);
@@ -164,6 +165,7 @@ export default function MemberProfilePage() {
       paidAmount: subForm.paidAmount,
       isRenewal: subForm.isRenewal,
       isTrialSession: subForm.isTrialSession,
+      paymentMethod: subForm.paymentMethod,
     });
   };
 
@@ -596,6 +598,20 @@ export default function MemberProfilePage() {
                 <Label>Paid Amount (MAD)</Label>
                 <Input type="number" value={subForm.paidAmount} onChange={(e) => setSubForm({ ...subForm, paidAmount: e.target.value })} data-testid="input-sub-paid" />
               </div>
+            </div>
+            <div className="space-y-2">
+              <Label>Payment Method</Label>
+              <Select value={subForm.paymentMethod} onValueChange={(v) => setSubForm({ ...subForm, paymentMethod: v })}>
+                <SelectTrigger data-testid="select-payment-method">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="cash">Cash</SelectItem>
+                  <SelectItem value="card">Card</SelectItem>
+                  <SelectItem value="transfer">Transfer</SelectItem>
+                  <SelectItem value="check">Check</SelectItem>
+                </SelectContent>
+              </Select>
             </div>
             {!isTrialMode && (
               <div className="flex items-center gap-3">
