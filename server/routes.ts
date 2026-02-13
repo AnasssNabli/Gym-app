@@ -309,6 +309,9 @@ export async function registerRoutes(
   app.post("/api/subscriptions", authMiddleware, permissionMiddleware("subscriptions"), async (req, res) => {
     try {
       const sub = await storage.createSubscription(req.body);
+      if (sub.memberId) {
+        await storage.updateMember(sub.memberId, { status: "active" });
+      }
       res.json(sub);
     } catch (err: any) {
       res.status(500).json({ message: err.message });

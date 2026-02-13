@@ -44,7 +44,7 @@ export default function MembersPage() {
 
   const [form, setForm] = useState({
     firstName: "", lastName: "", phone: "", cin: "",
-    birthDate: "", status: "active" as "active" | "inactive",
+    birthDate: "", status: "inactive" as "active" | "inactive",
     accessCode: "", gender: "" as string, notes: "" as string,
     registrationDate: new Date().toISOString().split("T")[0],
     photo: "" as string,
@@ -98,7 +98,7 @@ export default function MembersPage() {
 
   const openCreate = () => {
     setEditing(null);
-    setForm({ firstName: "", lastName: "", phone: "", cin: "", birthDate: "", status: "active", accessCode: "", gender: "", notes: "", registrationDate: new Date().toISOString().split("T")[0], photo: "" });
+    setForm({ firstName: "", lastName: "", phone: "", cin: "", birthDate: "", status: "inactive", accessCode: "", gender: "", notes: "", registrationDate: new Date().toISOString().split("T")[0], photo: "" });
     setDialogOpen(true);
   };
 
