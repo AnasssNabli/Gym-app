@@ -229,13 +229,7 @@ export async function registerRoutes(
     }
   });
 
-  app.get("/api/members", authMiddleware, (req: Request, res: Response, next: NextFunction) => {
-    const user = (req as any).user;
-    if (user.role === "admin") return next();
-    const perms: string[] = user.permissions || [];
-    if (perms.includes("members") || perms.includes("subscriptions") || perms.includes("payments")) return next();
-    return res.status(403).json({ message: "Access denied: members, subscriptions or payments permission required" });
-  }, async (req, res) => {
+  app.get("/api/members", authMiddleware, async (req, res) => {
     try {
       const clubId = req.query.clubId as string;
       if (!clubId) return res.status(400).json({ message: "clubId required" });
