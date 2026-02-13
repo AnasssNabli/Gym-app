@@ -307,7 +307,7 @@ export default function MemberProfilePage() {
           <h1 className="text-2xl font-bold tracking-tight" data-testid="text-member-name">
             {member.firstName} {member.lastName}
           </h1>
-          <Badge variant={member.status === "active" ? "default" : "secondary"} data-testid="badge-member-status">
+          <Badge variant={member.status === "active" ? "default" : "destructive"} className={member.status === "active" ? "bg-green-600 text-white" : ""} data-testid="badge-member-status">
             {member.status === "active" ? "Active" : "Inactive"}
           </Badge>
         </div>
