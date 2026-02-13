@@ -1,6 +1,6 @@
 import type { Express, Request, Response, NextFunction } from "express";
 import { createServer, type Server } from "http";
-import { storage } from "./storage";
+import { storage, type IStorage } from "./storage";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import QRCode from "qrcode";
@@ -45,13 +45,17 @@ function permissionMiddleware(permission: string) {
   };
 }
 
-function generateAccessCode(): string {
-  const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
-  let code = "";
-  for (let i = 0; i < 8; i++) {
-    code += chars.charAt(Math.floor(Math.random() * chars.length));
+async function generateAccessCode(clubId: string, storage: IStorage): Promise<string> {
+  const members = await storage.getMembers(clubId);
+  let maxNum = 100;
+  for (const m of members) {
+    const match = m.accessCode?.match(/^FC(\d+)$/);
+    if (match) {
+      const num = parseInt(match[1], 10);
+      if (num >= maxNum) maxNum = num + 1;
+    }
   }
-  return code;
+  return `FC${maxNum}`;
 }
 
 const uploadStorage = multer.diskStorage({
@@ -250,11 +254,7 @@ export async function registerRoutes(
     try {
       const data = { ...req.body };
       if (!data.accessCode) {
-        let code: string;
-        do {
-          code = generateAccessCode();
-        } while (await storage.getMemberByAccessCode(data.clubId, code));
-        data.accessCode = code;
+        data.accessCode = await generateAccessCode(data.clubId, storage);
       } else {
         const existing = await storage.getMemberByAccessCode(data.clubId, data.accessCode);
         if (existing) return res.status(400).json({ message: "Access code already in use" });
