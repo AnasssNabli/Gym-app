@@ -322,7 +322,7 @@ export async function registerRoutes(
           method: req.body.paymentMethod || "cash",
           reference: "",
           comment: "Auto-created with subscription",
-          date: req.body.startDate || new Date().toISOString().split("T")[0],
+          date: new Date().toISOString(),
         });
       }
       res.json(sub);

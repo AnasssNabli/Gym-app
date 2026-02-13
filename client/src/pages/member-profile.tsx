@@ -576,7 +576,11 @@ export default function MemberProfilePage() {
                           <Badge variant="secondary">{p.method}</Badge>
                         </TableCell>
                         <TableCell className="text-sm">{p.reference || "—"}</TableCell>
-                        <TableCell className="text-sm">{p.date}</TableCell>
+                        <TableCell className="text-sm">
+                          {p.date.includes("T")
+                            ? new Date(p.date).toLocaleString("fr-MA", { timeZone: "Africa/Casablanca", dateStyle: "short", timeStyle: "short" })
+                            : p.date}
+                        </TableCell>
                       </TableRow>
                     ))}
                   </TableBody>

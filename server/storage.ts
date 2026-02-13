@@ -341,7 +341,7 @@ export class DatabaseStorage implements IStorage {
     const allSubs = await db.select().from(subscriptions).where(eq(subscriptions.clubId, clubId));
     const allMembers = await db.select().from(members).where(eq(members.clubId, clubId));
 
-    const dayPayments = allPayments.filter(p => p.date === date);
+    const dayPayments = allPayments.filter(p => p.date.startsWith(date));
     const dayExpenses = allExpenses.filter(e => e.date === date);
 
     const totalIncome = dayPayments.reduce((s, p) => s + parseFloat(p.amount), 0);
@@ -436,7 +436,7 @@ export class DatabaseStorage implements IStorage {
     const allLogs = await db.select().from(accessLogs).where(eq(accessLogs.clubId, clubId));
     const allMembers = await db.select().from(members).where(eq(members.clubId, clubId));
 
-    const todayPayments = allPayments.filter(p => p.date === today);
+    const todayPayments = allPayments.filter(p => p.date.startsWith(today));
     const todayRevenue = todayPayments.reduce((s, p) => s + parseFloat(p.amount), 0);
     const monthRevenue = allPayments.filter(p => p.date >= monthStart).reduce((s, p) => s + parseFloat(p.amount), 0);
     const yearRevenue = allPayments.filter(p => p.date >= yearStart).reduce((s, p) => s + parseFloat(p.amount), 0);

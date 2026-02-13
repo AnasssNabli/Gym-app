@@ -263,7 +263,11 @@ export default function ClosuresPage() {
                             <TableCell className="text-sm">{p.type}</TableCell>
                             <TableCell className="font-semibold">{fmt(p.amount)}</TableCell>
                             <TableCell><Badge variant="secondary" className="text-xs">{p.method}</Badge></TableCell>
-                            <TableCell className="text-sm text-muted-foreground">{p.date}</TableCell>
+                            <TableCell className="text-sm text-muted-foreground">
+                              {p.date.includes("T")
+                                ? new Date(p.date).toLocaleString("fr-MA", { timeZone: "Africa/Casablanca", dateStyle: "short", timeStyle: "short" })
+                                : p.date}
+                            </TableCell>
                           </TableRow>
                         ))}
                       </TableBody>
