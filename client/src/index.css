@@ -183,13 +183,13 @@
   color: #ffffff;
 }
 
-:root .glass {
-  background: rgba(0, 0, 0, 0.45);
+:root:not(.dark) .glass {
+  background: rgba(255, 255, 255, 0.35);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
-  border: 1px solid rgba(255, 255, 255, 0.15);
-  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.1);
-  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.06);
+  color: hsl(var(--foreground));
 }
 
 .glass-card {
@@ -202,29 +202,21 @@
   color: #ffffff;
 }
 
-.glass-card * {
-  color: inherit;
-}
-
 .glass-card .text-muted-foreground {
   color: rgba(255, 255, 255, 0.7);
 }
 
-:root .glass-card {
-  background: rgba(0, 0, 0, 0.5);
+:root:not(.dark) .glass-card {
+  background: rgba(255, 255, 255, 0.4);
   backdrop-filter: blur(24px);
   -webkit-backdrop-filter: blur(24px);
-  border: 1px solid rgba(255, 255, 255, 0.15);
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.15);
-  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.08);
+  color: hsl(var(--foreground));
 }
 
-:root .glass-card * {
-  color: inherit;
-}
-
-:root .glass-card .text-muted-foreground {
-  color: rgba(255, 255, 255, 0.7);
+:root:not(.dark) .glass-card .text-muted-foreground {
+  color: hsl(var(--muted-foreground));
 }
 
 .glass-input {
@@ -235,17 +227,21 @@
   color: #ffffff;
 }
 
-:root .glass-input {
-  background: rgba(0, 0, 0, 0.35);
+:root:not(.dark) .glass-input {
+  background: rgba(255, 255, 255, 0.45);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  color: #ffffff;
-  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  color: hsl(var(--foreground));
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.04);
 }
 
 .glass-input::placeholder {
   color: rgba(255, 255, 255, 0.5);
+}
+
+:root:not(.dark) .glass-input::placeholder {
+  color: hsl(var(--muted-foreground));
 }
 
 .gradient-bg {
