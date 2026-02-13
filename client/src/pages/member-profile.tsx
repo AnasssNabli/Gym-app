@@ -613,12 +613,6 @@ export default function MemberProfilePage() {
                 </SelectContent>
               </Select>
             </div>
-            {!isTrialMode && (
-              <div className="flex items-center gap-3">
-                <Switch checked={subForm.isRenewal} onCheckedChange={(v) => setSubForm({ ...subForm, isRenewal: v })} data-testid="switch-sub-renewal" />
-                <Label>Renewal</Label>
-              </div>
-            )}
             <DialogFooter>
               <Button type="submit" disabled={subMutation.isPending} data-testid="button-submit-subscription">
                 {subMutation.isPending ? "Creating..." : isTrialMode ? "Add Trial Session" : "Add Subscription"}
