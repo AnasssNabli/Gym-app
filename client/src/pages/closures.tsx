@@ -35,7 +35,7 @@ interface ClosureData {
   newSubscriptions: number;
   renewals: number;
   trialSessions: number;
-  paymentDetails: { id: string; memberName: string; amount: number; method: string; type: string; isRenewal: boolean; isTrialSession: boolean }[];
+  paymentDetails: { id: string; memberName: string; amount: number; method: string; type: string; isRenewal: boolean; isTrialSession: boolean; date: string }[];
   expenseDetails: { id: string; title: string; category: string; amount: number }[];
   existingClosure: DailyClosure | null;
 }
@@ -249,6 +249,7 @@ export default function ClosuresPage() {
                           <TableHead>Type</TableHead>
                           <TableHead>Amount</TableHead>
                           <TableHead>Method</TableHead>
+                          <TableHead>Date</TableHead>
                         </TableRow>
                       </TableHeader>
                       <TableBody>
@@ -262,6 +263,7 @@ export default function ClosuresPage() {
                             <TableCell className="text-sm">{p.type}</TableCell>
                             <TableCell className="font-semibold">{fmt(p.amount)}</TableCell>
                             <TableCell><Badge variant="secondary" className="text-xs">{p.method}</Badge></TableCell>
+                            <TableCell className="text-sm text-muted-foreground">{p.date}</TableCell>
                           </TableRow>
                         ))}
                       </TableBody>

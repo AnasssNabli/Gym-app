@@ -370,6 +370,7 @@ export class DatabaseStorage implements IStorage {
         type: sub?.type || "",
         isRenewal: sub?.isRenewal || false,
         isTrialSession: sub?.isTrialSession || false,
+        date: p.date,
       };
     });
 
