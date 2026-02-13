@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { pgTable, text, varchar, integer, date, timestamp, numeric, pgEnum, boolean } from "drizzle-orm/pg-core";
+import { pgTable, text, varchar, integer, serial, date, timestamp, numeric, pgEnum, boolean } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
@@ -32,6 +32,7 @@ export const clubs = pgTable("clubs", {
 
 export const members = pgTable("members", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  memberNumber: serial("member_number"),
   clubId: varchar("club_id").notNull().references(() => clubs.id),
   firstName: text("first_name").notNull(),
   lastName: text("last_name").notNull(),

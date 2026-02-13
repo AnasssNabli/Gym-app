@@ -4,6 +4,8 @@ import { useLocation } from "wouter";
 import { authFetch, useAuth } from "@/lib/auth";
 import { queryClient } from "@/lib/queryClient";
 import type { Member } from "@shared/schema";
+
+type MemberWithExpiry = Member & { subscriptionEndDate?: string | null };
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -21,7 +23,7 @@ import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from "@/components/ui/table";
 import { useToast } from "@/hooks/use-toast";
-import { Users, Plus, Search, Grid3X3, List, User, Edit, Trash2, AlertCircle, QrCode, Camera } from "lucide-react";
+import { Users, Plus, Search, Grid3X3, List, User, Edit, Trash2, AlertCircle, QrCode, Camera, CalendarClock, Hash } from "lucide-react";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 
 const ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
@@ -49,7 +51,7 @@ export default function MembersPage() {
   });
   const [uploading, setUploading] = useState(false);
 
-  const { data: members = [], isLoading } = useQuery<Member[]>({
+  const { data: members = [], isLoading } = useQuery<MemberWithExpiry[]>({
     queryKey: ["/api/members", activeClubId],
     queryFn: async () => {
       if (!activeClubId) return [];
@@ -285,6 +287,9 @@ export default function MembersPage() {
             >
               <CardContent className="p-5">
                 <div className="flex flex-col items-center text-center gap-3">
+                  <p className="text-xs text-muted-foreground font-mono" data-testid={`text-member-number-${m.id}`}>
+                    #{m.memberNumber}
+                  </p>
                   <Avatar className="w-16 h-16">
                     {m.photo ? <AvatarImage src={m.photo} alt={`${m.firstName} ${m.lastName}`} /> : null}
                     <AvatarFallback className="text-lg">
@@ -306,6 +311,14 @@ export default function MembersPage() {
                   <p className="text-sm text-muted-foreground" data-testid={`text-member-phone-${m.id}`}>
                     {m.phone || "No phone"}
                   </p>
+                  {m.subscriptionEndDate ? (
+                    <div className="flex items-center gap-1 text-xs text-muted-foreground" data-testid={`text-member-expiry-${m.id}`}>
+                      <CalendarClock className="w-3 h-3" />
+                      <span>Exp: {m.subscriptionEndDate}</span>
+                    </div>
+                  ) : (
+                    <p className="text-xs text-destructive" data-testid={`text-member-no-sub-${m.id}`}>No active subscription</p>
+                  )}
                 </div>
                 <div className="flex justify-end gap-1 mt-3">
                   <Button
