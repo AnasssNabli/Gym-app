@@ -202,10 +202,10 @@ export default function AgentsPage() {
                     <TableCell>
                       <div className="flex gap-1 flex-wrap">
                         {agent.role === "admin" ? (
-                          <Badge variant="outline" className="text-xs">All permissions</Badge>
+                          <Badge variant="secondary" className="text-xs no-default-hover-elevate">All permissions</Badge>
                         ) : (agent.permissions || []).length > 0 ? (
                           (agent.permissions || []).map((p: string) => (
-                            <Badge key={p} variant="outline" className="text-xs capitalize">{p}</Badge>
+                            <Badge key={p} variant="secondary" className="text-xs capitalize no-default-hover-elevate">{p}</Badge>
                           ))
                         ) : (
                           <span className="text-sm text-muted-foreground">None</span>
