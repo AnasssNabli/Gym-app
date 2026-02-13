@@ -406,94 +406,104 @@ export default function MembersPage() {
       )}
 
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <DialogContent className="glass-card border-0 max-w-lg">
-          <DialogHeader>
-            <DialogTitle>{editing ? "Edit Member" : "Add Member"}</DialogTitle>
-            <DialogDescription>{editing ? "Update member information" : "Register a new member"}</DialogDescription>
-          </DialogHeader>
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <div className="flex justify-center">
-              <div className="relative">
-                <Avatar className="w-20 h-20">
-                  {form.photo ? (
-                    <AvatarImage src={form.photo} alt="Member photo" />
-                  ) : null}
-                  <AvatarFallback className="text-lg">
-                    {form.firstName?.[0]?.toUpperCase() || ""}{form.lastName?.[0]?.toUpperCase() || ""}
-                  </AvatarFallback>
-                </Avatar>
-                <label
-                  className="absolute bottom-0 right-0 w-7 h-7 rounded-full bg-primary text-primary-foreground flex items-center justify-center cursor-pointer"
-                  data-testid="button-upload-photo"
-                >
-                  <Camera className="w-3.5 h-3.5" />
-                  <input type="file" accept="image/*" className="hidden" onChange={handlePhotoUpload} disabled={uploading} />
-                </label>
+        <DialogContent className="glass-card border border-primary/30 max-w-lg max-h-[90vh] overflow-y-auto p-0">
+          <div className="p-6 space-y-5">
+            <DialogHeader className="text-center space-y-1">
+              <DialogTitle className="text-xl font-bold">{editing ? "Edit Member" : "Add Member"}</DialogTitle>
+              <DialogDescription className="text-sm opacity-70">{editing ? "Update member information" : "Register a new member"}</DialogDescription>
+            </DialogHeader>
+
+            <form onSubmit={handleSubmit} className="space-y-5">
+              <div className="flex justify-center">
+                <div className="relative">
+                  <Avatar className="w-20 h-20 ring-2 ring-primary/40">
+                    {form.photo ? (
+                      <AvatarImage src={form.photo} alt="Member photo" />
+                    ) : null}
+                    <AvatarFallback className="text-lg bg-primary/10">
+                      {form.firstName?.[0]?.toUpperCase() || ""}{form.lastName?.[0]?.toUpperCase() || ""}
+                    </AvatarFallback>
+                  </Avatar>
+                  <label
+                    className="absolute bottom-0 right-0 w-7 h-7 rounded-full bg-primary text-primary-foreground flex items-center justify-center cursor-pointer"
+                    data-testid="button-upload-photo"
+                  >
+                    <Camera className="w-3.5 h-3.5" />
+                    <input type="file" accept="image/*" className="hidden" onChange={handlePhotoUpload} disabled={uploading} />
+                  </label>
+                </div>
               </div>
-            </div>
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label>First Name *</Label>
-                <Input data-testid="input-member-firstname" value={form.firstName} onChange={(e) => setForm({ ...form, firstName: e.target.value })} required />
+
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-1.5">
+                  <Label className="text-sm font-semibold">First Name *</Label>
+                  <Input data-testid="input-member-firstname" className="member-dialog-input" value={form.firstName} onChange={(e) => setForm({ ...form, firstName: e.target.value })} required placeholder="First name" />
+                </div>
+                <div className="space-y-1.5">
+                  <Label className="text-sm font-semibold">Last Name *</Label>
+                  <Input data-testid="input-member-lastname" className="member-dialog-input" value={form.lastName} onChange={(e) => setForm({ ...form, lastName: e.target.value })} required placeholder="Last name" />
+                </div>
               </div>
-              <div className="space-y-2">
-                <Label>Last Name *</Label>
-                <Input data-testid="input-member-lastname" value={form.lastName} onChange={(e) => setForm({ ...form, lastName: e.target.value })} required />
+
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-1.5">
+                  <Label className="text-sm font-semibold">Phone</Label>
+                  <Input data-testid="input-member-phone" className="member-dialog-input" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} placeholder="+212 6XX XXX XXX" />
+                </div>
+                <div className="space-y-1.5">
+                  <Label className="text-sm font-semibold">CIN</Label>
+                  <Input data-testid="input-member-cin" className="member-dialog-input" value={form.cin} onChange={(e) => setForm({ ...form, cin: e.target.value })} placeholder="CIN number" />
+                </div>
               </div>
-            </div>
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label>Phone</Label>
-                <Input data-testid="input-member-phone" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
+
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-1.5">
+                  <Label className="text-sm font-semibold">Birth Date</Label>
+                  <Input data-testid="input-member-birthdate" className="member-dialog-input" type="date" value={form.birthDate} onChange={(e) => setForm({ ...form, birthDate: e.target.value })} />
+                </div>
+                <div className="space-y-1.5">
+                  <Label className="text-sm font-semibold">Gender</Label>
+                  <Select value={form.gender} onValueChange={(v) => setForm({ ...form, gender: v })}>
+                    <SelectTrigger data-testid="select-member-gender" className="member-dialog-input"><SelectValue placeholder="Select gender" /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="male">Male</SelectItem>
+                      <SelectItem value="female">Female</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
               </div>
-              <div className="space-y-2">
-                <Label>CIN</Label>
-                <Input data-testid="input-member-cin" value={form.cin} onChange={(e) => setForm({ ...form, cin: e.target.value })} />
+
+              <div className="space-y-1.5">
+                <Label className="text-sm font-semibold">Address</Label>
+                <Input data-testid="input-member-address" className="member-dialog-input" value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} placeholder="Member address" />
               </div>
-            </div>
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label>Birth Date</Label>
-                <Input data-testid="input-member-birthdate" type="date" value={form.birthDate} onChange={(e) => setForm({ ...form, birthDate: e.target.value })} />
+
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-1.5">
+                  <Label className="text-sm font-semibold">Access Code {editing ? "" : "(auto if empty)"}</Label>
+                  <Input data-testid="input-member-accesscode" className="member-dialog-input" value={form.accessCode} onChange={(e) => setForm({ ...form, accessCode: e.target.value })} placeholder="Auto-generated" />
+                </div>
               </div>
-              <div className="space-y-2">
-                <Label>Gender</Label>
-                <Select value={form.gender} onValueChange={(v) => setForm({ ...form, gender: v })}>
-                  <SelectTrigger data-testid="select-member-gender"><SelectValue placeholder="Select gender" /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="male">Male</SelectItem>
-                    <SelectItem value="female">Female</SelectItem>
-                  </SelectContent>
-                </Select>
+
+              <div className="space-y-1.5">
+                <Label className="text-sm font-semibold">Notes</Label>
+                <Textarea
+                  data-testid="input-member-notes"
+                  value={form.notes}
+                  onChange={(e) => setForm({ ...form, notes: e.target.value })}
+                  placeholder="Additional notes about this member..."
+                  className="member-dialog-input resize-none"
+                  rows={3}
+                />
               </div>
-            </div>
-            <div className="space-y-2">
-              <Label>Address</Label>
-              <Input data-testid="input-member-address" value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} placeholder="Member address" />
-            </div>
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label>Access Code {editing ? "" : "(auto if empty)"}</Label>
-                <Input data-testid="input-member-accesscode" value={form.accessCode} onChange={(e) => setForm({ ...form, accessCode: e.target.value })} placeholder="Auto-generated if empty" />
+
+              <div className="pt-2">
+                <Button type="submit" className="w-full" disabled={createMutation.isPending || updateMutation.isPending || uploading} data-testid="button-save-member">
+                  {uploading ? "Uploading..." : editing ? "Update Member" : "Add Member"}
+                </Button>
               </div>
-            </div>
-            <div className="space-y-2">
-              <Label>Notes</Label>
-              <Textarea
-                data-testid="input-member-notes"
-                value={form.notes}
-                onChange={(e) => setForm({ ...form, notes: e.target.value })}
-                placeholder="Additional notes about this member..."
-                className="resize-none"
-                rows={3}
-              />
-            </div>
-            <DialogFooter>
-              <Button type="submit" disabled={createMutation.isPending || updateMutation.isPending || uploading} data-testid="button-save-member">
-                {uploading ? "Uploading..." : editing ? "Update" : "Add Member"}
-              </Button>
-            </DialogFooter>
-          </form>
+            </form>
+          </div>
         </DialogContent>
       </Dialog>
 
