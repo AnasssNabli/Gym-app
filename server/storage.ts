@@ -423,6 +423,44 @@ export class DatabaseStorage implements IStorage {
         memberId: s.memberId,
         endDate: s.endDate,
         type: s.type,
+        phone: member?.phone || "",
+      };
+    });
+
+    const expiringMonthMembers = expiringMonth.map(s => {
+      const member = allMembers.find(m => m.id === s.memberId);
+      return {
+        id: s.id,
+        memberName: member ? `${member.firstName} ${member.lastName}` : "Unknown",
+        memberId: s.memberId,
+        endDate: s.endDate,
+        type: s.type,
+        phone: member?.phone || "",
+      };
+    });
+
+    const creditByMember = new Map<string, { credit: number; type: string; endDate: string }>();
+    allSubs.forEach(s => {
+      const credit = parseFloat(s.totalAmount) - parseFloat(s.paidAmount);
+      if (credit > 0) {
+        const existing = creditByMember.get(s.memberId);
+        if (existing) {
+          existing.credit += credit;
+        } else {
+          creditByMember.set(s.memberId, { credit, type: s.type, endDate: s.endDate });
+        }
+      }
+    });
+    const membersWithCredit = Array.from(creditByMember.entries()).map(([memberId, data]) => {
+      const member = allMembers.find(m => m.id === memberId);
+      return {
+        id: memberId,
+        memberName: member ? `${member.firstName} ${member.lastName}` : "Unknown",
+        memberId,
+        credit: data.credit,
+        type: data.type,
+        endDate: data.endDate,
+        phone: member?.phone || "",
       };
     });
 
@@ -440,6 +478,8 @@ export class DatabaseStorage implements IStorage {
       subscriptionsByType,
       todaySubPayments,
       expiringTodayMembers,
+      expiringMonthMembers,
+      membersWithCredit,
     };
   }
 }

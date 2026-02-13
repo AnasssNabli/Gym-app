@@ -4,6 +4,7 @@ import { authFetch } from "@/lib/auth";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Button } from "@/components/ui/button";
 import {
   DollarSign,
   Users,
@@ -13,6 +14,7 @@ import {
   Banknote,
   CalendarClock,
 } from "lucide-react";
+import { SiWhatsapp } from "react-icons/si";
 import {
   LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
   PieChart, Pie, Cell, Legend,
@@ -32,7 +34,9 @@ interface DashboardStats {
   expensesByCategory: { category: string; amount: number }[];
   subscriptionsByType: { type: string; count: number }[];
   todaySubPayments: { id: string; memberName: string; amount: number; method: string; credit: number; time: string }[];
-  expiringTodayMembers: { id: string; memberName: string; memberId: string; endDate: string; type: string }[];
+  expiringTodayMembers: { id: string; memberName: string; memberId: string; endDate: string; type: string; phone: string }[];
+  expiringMonthMembers: { id: string; memberName: string; memberId: string; endDate: string; type: string; phone: string }[];
+  membersWithCredit: { id: string; memberName: string; memberId: string; credit: number; type: string; endDate: string; phone: string }[];
 }
 
 const CHART_COLORS = [
@@ -134,12 +138,29 @@ export default function DashboardPage() {
     subscriptionsByType: [],
     todaySubPayments: [],
     expiringTodayMembers: [],
+    expiringMonthMembers: [],
+    membersWithCredit: [],
   };
 
   const fmt = (n: number) => new Intl.NumberFormat("en", { style: "currency", currency: "MAD", minimumFractionDigits: 0 }).format(n);
 
   const methodData = s.revenueByMethod.filter(m => m.amount > 0);
   const subTypeData = s.subscriptionsByType.filter(t => t.count > 0);
+
+  const formatPhone = (phone: string) => {
+    return phone.replace(/[\s\-\(\)]/g, "").replace(/^\+/, "");
+  };
+
+  const buildWhatsAppUrl = (phone: string, message: string) => {
+    const cleanPhone = formatPhone(phone);
+    return `https://wa.me/${cleanPhone}?text=${encodeURIComponent(message)}`;
+  };
+
+  const getExpiryMessage = (name: string, endDate: string) =>
+    `Bonjour ${name}, votre abonnement au Fitness Center expire le ${endDate}. Merci de renouveler votre abonnement. Cordialement.`;
+
+  const getCreditMessage = (name: string, credit: number) =>
+    `Bonjour ${name}, vous avez un solde restant de ${fmt(credit)} au Fitness Center. Merci de régulariser votre paiement. Cordialement.`;
 
   return (
     <div className="flex-1 p-6 space-y-6 overflow-auto">
@@ -388,6 +409,120 @@ export default function DashboardPage() {
                     <Legend />
                   </PieChart>
                 </ResponsiveContainer>
+              )}
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4" data-testid="row-whatsapp">
+        <Card className="glass-card border-0" data-testid="card-expiring-whatsapp">
+          <CardHeader className="pb-2 flex flex-row items-center justify-between gap-2 flex-wrap">
+            <CardTitle className="text-base font-semibold flex items-center gap-2">
+              <CalendarClock className="w-4 h-4" />
+              Expiring Soon
+            </CardTitle>
+            <Badge variant="secondary" className="no-default-active-elevate">{s.expiringMonthMembers.length}</Badge>
+          </CardHeader>
+          <CardContent>
+            <div className="max-h-72 overflow-auto space-y-2" data-testid="list-expiring-whatsapp">
+              {s.expiringMonthMembers.length === 0 ? (
+                <p className="text-sm text-muted-foreground text-center py-4">No expiring subscriptions this month</p>
+              ) : (
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="text-xs text-muted-foreground border-b">
+                      <th className="text-left py-1 font-medium">Member</th>
+                      <th className="text-left py-1 font-medium">Expires</th>
+                      <th className="text-right py-1 font-medium">Action</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {s.expiringMonthMembers.map((m) => (
+                      <tr key={m.id} className="border-b border-border/30" data-testid={`row-expiring-wa-${m.id}`}>
+                        <td className="py-1.5">
+                          <Link href={`/members/${m.memberId}`} className="text-primary hover:underline" data-testid={`link-expiring-wa-${m.id}`}>
+                            {m.memberName}
+                          </Link>
+                        </td>
+                        <td className="py-1.5 text-muted-foreground">{m.endDate}</td>
+                        <td className="text-right py-1.5">
+                          {m.phone ? (
+                            <Button size="sm" variant="ghost" className="text-green-500 gap-1" asChild data-testid={`btn-wa-expiring-${m.id}`}>
+                              <a
+                                href={buildWhatsAppUrl(m.phone, getExpiryMessage(m.memberName, m.endDate))}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                              >
+                                <SiWhatsapp className="w-4 h-4" />
+                                Send
+                              </a>
+                            </Button>
+                          ) : (
+                            <span className="text-xs text-muted-foreground">No phone</span>
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card className="glass-card border-0" data-testid="card-credit-whatsapp">
+          <CardHeader className="pb-2 flex flex-row items-center justify-between gap-2 flex-wrap">
+            <CardTitle className="text-base font-semibold flex items-center gap-2">
+              <CreditCard className="w-4 h-4" />
+              Members with Credit
+            </CardTitle>
+            <Badge variant="secondary" className="no-default-active-elevate">{s.membersWithCredit.length}</Badge>
+          </CardHeader>
+          <CardContent>
+            <div className="max-h-72 overflow-auto space-y-2" data-testid="list-credit-whatsapp">
+              {s.membersWithCredit.length === 0 ? (
+                <p className="text-sm text-muted-foreground text-center py-4">No members with outstanding credit</p>
+              ) : (
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="text-xs text-muted-foreground border-b">
+                      <th className="text-left py-1 font-medium">Member</th>
+                      <th className="text-right py-1 font-medium">Credit</th>
+                      <th className="text-right py-1 font-medium">Action</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {s.membersWithCredit.map((m) => (
+                      <tr key={m.id} className="border-b border-border/30" data-testid={`row-credit-wa-${m.id}`}>
+                        <td className="py-1.5">
+                          <Link href={`/members/${m.memberId}`} className="text-primary hover:underline" data-testid={`link-credit-wa-${m.id}`}>
+                            {m.memberName}
+                          </Link>
+                        </td>
+                        <td className="text-right py-1.5">
+                          <Badge variant="destructive" className="text-xs no-default-active-elevate">{fmt(m.credit)}</Badge>
+                        </td>
+                        <td className="text-right py-1.5">
+                          {m.phone ? (
+                            <Button size="sm" variant="ghost" className="text-green-500 gap-1" asChild data-testid={`btn-wa-credit-${m.id}`}>
+                              <a
+                                href={buildWhatsAppUrl(m.phone, getCreditMessage(m.memberName, m.credit))}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                              >
+                                <SiWhatsapp className="w-4 h-4" />
+                                Send
+                              </a>
+                            </Button>
+                          ) : (
+                            <span className="text-xs text-muted-foreground">No phone</span>
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
               )}
             </div>
           </CardContent>
