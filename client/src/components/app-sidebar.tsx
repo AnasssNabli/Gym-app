@@ -35,6 +35,7 @@ import {
   ChevronRight,
   Shield,
   Package,
+  FileCheck,
 } from "lucide-react";
 
 const navItems = [
@@ -45,6 +46,7 @@ const navItems = [
   { title: "Subscriptions", url: "/subscriptions", icon: CreditCard, permission: "subscriptions", needsClub: true },
   { title: "Payments", url: "/payments", icon: Wallet, permission: "payments", needsClub: true },
   { title: "Expenses", url: "/expenses", icon: Receipt, permission: "expenses", needsClub: true },
+  { title: "Closures", url: "/closures", icon: FileCheck, permission: "closures", needsClub: true },
   { title: "Agents", url: "/agents", icon: Shield, permission: "agents", needsClub: false },
 ];
 

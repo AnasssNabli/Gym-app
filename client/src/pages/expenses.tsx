@@ -23,7 +23,7 @@ import { useToast } from "@/hooks/use-toast";
 import { Plus, Receipt, Pencil, Trash2, AlertCircle, DollarSign, Calendar, CalendarDays } from "lucide-react";
 import { format } from "date-fns";
 
-const CATEGORIES = ["rent", "salary", "electricity", "equipment", "maintenance", "other"] as const;
+const CATEGORIES = ["rent", "salary", "electricity", "equipment", "maintenance", "cleaning", "transport", "plumbing", "technician", "supplies", "other"] as const;
 
 export default function ExpensesPage() {
   const { toast } = useToast();

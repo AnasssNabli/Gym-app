@@ -447,5 +447,50 @@ export async function registerRoutes(
     }
   });
 
+  app.get("/api/closures", authMiddleware, permissionMiddleware("closures"), async (req, res) => {
+    try {
+      const clubId = req.query.clubId as string;
+      if (!clubId) return res.status(400).json({ message: "clubId required" });
+      const closures = await storage.getDailyClosures(clubId);
+      res.json(closures);
+    } catch (err: any) {
+      res.status(500).json({ message: err.message });
+    }
+  });
+
+  app.get("/api/closures/data", authMiddleware, permissionMiddleware("closures"), async (req, res) => {
+    try {
+      const clubId = req.query.clubId as string;
+      const date = req.query.date as string;
+      if (!clubId || !date) return res.status(400).json({ message: "clubId and date required" });
+      const data = await storage.getClosureData(clubId, date);
+      const existing = await storage.getDailyClosureByDate(clubId, date);
+      res.json({ ...data, existingClosure: existing || null });
+    } catch (err: any) {
+      res.status(500).json({ message: err.message });
+    }
+  });
+
+  app.post("/api/closures", authMiddleware, permissionMiddleware("closures"), async (req, res) => {
+    try {
+      const user = (req as any).user;
+      const data = {
+        ...req.body,
+        closedBy: user.id,
+        status: "closed" as const,
+        closedAt: new Date(),
+      };
+      const existing = await storage.getDailyClosureByDate(data.clubId, data.date);
+      if (existing) {
+        const updated = await storage.updateDailyClosure(existing.id, data);
+        return res.json(updated);
+      }
+      const closure = await storage.createDailyClosure(data);
+      res.json(closure);
+    } catch (err: any) {
+      res.status(500).json({ message: err.message });
+    }
+  });
+
   return httpServer;
 }

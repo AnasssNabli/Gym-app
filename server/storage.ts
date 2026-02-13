@@ -1,11 +1,11 @@
 import { db } from "./db";
 import { eq, and, sql, gte, lte, desc, ne } from "drizzle-orm";
 import {
-  users, clubs, members, subscriptions, payments, expenses, accessLogs, packs,
+  users, clubs, members, subscriptions, payments, expenses, accessLogs, packs, dailyClosures,
   type InsertUser, type User, type InsertClub, type Club,
   type InsertMember, type Member, type InsertSubscription, type Subscription,
   type InsertPayment, type Payment, type InsertExpense, type Expense, type AccessLog,
-  type InsertPack, type Pack,
+  type InsertPack, type Pack, type InsertDailyClosure, type DailyClosure,
 } from "@shared/schema";
 
 export interface IStorage {
@@ -55,6 +55,13 @@ export interface IStorage {
   createAccessLog(log: { clubId: string; memberId: string | null; accessCode: string; status: "granted" | "denied" }): Promise<void>;
   getAccessLogs(clubId: string, date: string): Promise<AccessLog[]>;
   getMemberAccessLogs(memberId: string): Promise<AccessLog[]>;
+
+  getDailyClosures(clubId: string): Promise<(DailyClosure & { closedByName?: string })[]>;
+  getDailyClosure(id: string): Promise<DailyClosure | undefined>;
+  getDailyClosureByDate(clubId: string, date: string): Promise<DailyClosure | undefined>;
+  createDailyClosure(closure: InsertDailyClosure): Promise<DailyClosure>;
+  updateDailyClosure(id: string, data: Partial<InsertDailyClosure>): Promise<DailyClosure>;
+  getClosureData(clubId: string, date: string): Promise<any>;
 
   getDashboardStats(clubId: string, date?: string): Promise<any>;
   getMemberProfile(memberId: string): Promise<any>;
@@ -286,6 +293,98 @@ export class DatabaseStorage implements IStorage {
       .orderBy(desc(accessLogs.accessTime));
   }
 
+  async getDailyClosures(clubId: string) {
+    const closures = await db.select().from(dailyClosures)
+      .where(eq(dailyClosures.clubId, clubId))
+      .orderBy(desc(dailyClosures.date));
+    const allUsers = await db.select().from(users);
+    const userMap = new Map(allUsers.map(u => [u.id, u.displayName || u.username]));
+    return closures.map(c => ({
+      ...c,
+      closedByName: c.closedBy ? userMap.get(c.closedBy) || "Unknown" : undefined,
+    }));
+  }
+
+  async getDailyClosure(id: string) {
+    const [closure] = await db.select().from(dailyClosures).where(eq(dailyClosures.id, id));
+    return closure;
+  }
+
+  async getDailyClosureByDate(clubId: string, date: string) {
+    const [closure] = await db.select().from(dailyClosures)
+      .where(and(eq(dailyClosures.clubId, clubId), eq(dailyClosures.date, date)));
+    return closure;
+  }
+
+  async createDailyClosure(closure: InsertDailyClosure) {
+    const [created] = await db.insert(dailyClosures).values(closure).returning();
+    return created;
+  }
+
+  async updateDailyClosure(id: string, data: Partial<InsertDailyClosure>) {
+    const [updated] = await db.update(dailyClosures).set(data).where(eq(dailyClosures.id, id)).returning();
+    return updated;
+  }
+
+  async getClosureData(clubId: string, date: string) {
+    const allPayments = await db.select().from(payments).where(eq(payments.clubId, clubId));
+    const allExpenses = await db.select().from(expenses).where(eq(expenses.clubId, clubId));
+    const allSubs = await db.select().from(subscriptions).where(eq(subscriptions.clubId, clubId));
+    const allMembers = await db.select().from(members).where(eq(members.clubId, clubId));
+
+    const dayPayments = allPayments.filter(p => p.date === date);
+    const dayExpenses = allExpenses.filter(e => e.date === date);
+
+    const totalIncome = dayPayments.reduce((s, p) => s + parseFloat(p.amount), 0);
+    const totalExpensesAmt = dayExpenses.reduce((s, e) => s + parseFloat(e.amount), 0);
+
+    const trialSubs = allSubs.filter(s => s.isTrialSession && s.startDate === date);
+    const totalTrialSessions = trialSubs.reduce((s, sub) => s + parseFloat(sub.paidAmount), 0);
+
+    const byMethod: Record<string, number> = { cash: 0, card: 0, transfer: 0, check: 0 };
+    dayPayments.forEach(p => {
+      byMethod[p.method] = (byMethod[p.method] || 0) + parseFloat(p.amount);
+    });
+
+    const newSubs = allSubs.filter(s => s.startDate === date && !s.isRenewal && !s.isTrialSession);
+    const renewals = allSubs.filter(s => s.startDate === date && s.isRenewal);
+    const trials = allSubs.filter(s => s.startDate === date && s.isTrialSession);
+
+    const paymentDetails = dayPayments.map(p => {
+      const member = allMembers.find(m => m.id === p.memberId);
+      const sub = allSubs.find(s => s.id === p.subscriptionId);
+      return {
+        id: p.id,
+        memberName: member ? `${member.firstName} ${member.lastName}` : "Unknown",
+        amount: parseFloat(p.amount),
+        method: p.method,
+        type: sub?.type || "",
+        isRenewal: sub?.isRenewal || false,
+        isTrialSession: sub?.isTrialSession || false,
+      };
+    });
+
+    const expenseDetails = dayExpenses.map(e => ({
+      id: e.id,
+      title: e.title,
+      category: e.category,
+      amount: parseFloat(e.amount),
+    }));
+
+    return {
+      totalIncome,
+      totalExpenses: totalExpensesAmt,
+      totalTrialSessions,
+      netAmount: totalIncome - totalExpensesAmt,
+      byMethod,
+      newSubscriptions: newSubs.length,
+      renewals: renewals.length,
+      trialSessions: trials.length,
+      paymentDetails,
+      expenseDetails,
+    };
+  }
+
   async getMemberProfile(memberId: string) {
     const member = await this.getMember(memberId);
     if (!member) return null;
@@ -412,6 +511,8 @@ export class DatabaseStorage implements IStorage {
         method: p.method,
         credit: credit > 0 ? credit : 0,
         time: p.date,
+        isRenewal: sub?.isRenewal || false,
+        isTrialSession: sub?.isTrialSession || false,
       };
     });
 
@@ -464,6 +565,12 @@ export class DatabaseStorage implements IStorage {
       };
     });
 
+    const todayNewSubs = allSubs.filter(s => s.startDate === today && !s.isRenewal && !s.isTrialSession).length;
+    const todayRenewals = allSubs.filter(s => s.startDate === today && s.isRenewal).length;
+    const todayTrials = allSubs.filter(s => s.startDate === today && s.isTrialSession).length;
+
+    const existingClosure = await this.getDailyClosureByDate(clubId, today);
+
     return {
       revenue: { today: todayRevenue, month: monthRevenue, year: yearRevenue },
       todayByMethod,
@@ -480,6 +587,13 @@ export class DatabaseStorage implements IStorage {
       expiringTodayMembers,
       expiringMonthMembers,
       membersWithCredit,
+      todayBreakdown: {
+        newSubscriptions: todayNewSubs,
+        renewals: todayRenewals,
+        trialSessions: todayTrials,
+        netAmount: todayRevenue - todayExpenses,
+      },
+      closureStatus: existingClosure?.status || null,
     };
   }
 }

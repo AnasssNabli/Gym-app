@@ -8,8 +8,9 @@ export const memberStatusEnum = pgEnum("member_status", ["active", "inactive"]);
 export const genderEnum = pgEnum("gender", ["male", "female"]);
 export const subscriptionStatusEnum = pgEnum("subscription_status", ["active", "expired", "cancelled"]);
 export const paymentMethodEnum = pgEnum("payment_method", ["cash", "card", "transfer", "check"]);
-export const expenseCategoryEnum = pgEnum("expense_category", ["rent", "salary", "electricity", "equipment", "maintenance", "other"]);
+export const expenseCategoryEnum = pgEnum("expense_category", ["rent", "salary", "electricity", "equipment", "maintenance", "cleaning", "transport", "plumbing", "technician", "supplies", "other"]);
 export const accessStatusEnum = pgEnum("access_status", ["granted", "denied"]);
+export const closureStatusEnum = pgEnum("closure_status", ["pending", "closed"]);
 
 export const users = pgTable("users", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
@@ -58,6 +59,8 @@ export const subscriptions = pgTable("subscriptions", {
   totalAmount: numeric("total_amount", { precision: 10, scale: 2 }).notNull(),
   paidAmount: numeric("paid_amount", { precision: 10, scale: 2 }).notNull().default("0"),
   status: subscriptionStatusEnum("status").notNull().default("active"),
+  isRenewal: boolean("is_renewal").default(false),
+  isTrialSession: boolean("is_trial_session").default(false),
 });
 
 export const payments = pgTable("payments", {
@@ -99,6 +102,22 @@ export const accessLogs = pgTable("access_logs", {
   status: accessStatusEnum("status").notNull(),
 });
 
+export const dailyClosures = pgTable("daily_closures", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  clubId: varchar("club_id").notNull().references(() => clubs.id),
+  date: text("date").notNull(),
+  totalIncome: numeric("total_income", { precision: 10, scale: 2 }).notNull().default("0"),
+  totalExpenses: numeric("total_expenses", { precision: 10, scale: 2 }).notNull().default("0"),
+  totalTrialSessions: numeric("total_trial_sessions", { precision: 10, scale: 2 }).notNull().default("0"),
+  netAmount: numeric("net_amount", { precision: 10, scale: 2 }).notNull().default("0"),
+  transferMethod: text("transfer_method"),
+  transferReference: text("transfer_reference"),
+  notes: text("notes"),
+  closedBy: varchar("closed_by").references(() => users.id),
+  status: closureStatusEnum("status").notNull().default("pending"),
+  closedAt: timestamp("closed_at"),
+});
+
 export const AVAILABLE_PERMISSIONS = [
   "dashboard",
   "clubs",
@@ -107,6 +126,7 @@ export const AVAILABLE_PERMISSIONS = [
   "payments",
   "expenses",
   "agents",
+  "closures",
 ] as const;
 
 export const insertUserSchema = createInsertSchema(users).pick({ username: true, password: true }).extend({
@@ -121,6 +141,7 @@ export const insertSubscriptionSchema = createInsertSchema(subscriptions).omit({
 export const insertPaymentSchema = createInsertSchema(payments).omit({ id: true });
 export const insertExpenseSchema = createInsertSchema(expenses).omit({ id: true });
 export const insertPackSchema = createInsertSchema(packs).omit({ id: true });
+export const insertDailyClosureSchema = createInsertSchema(dailyClosures).omit({ id: true });
 
 export type InsertUser = z.infer<typeof insertUserSchema>;
 export type User = typeof users.$inferSelect;
@@ -137,3 +158,5 @@ export type Expense = typeof expenses.$inferSelect;
 export type AccessLog = typeof accessLogs.$inferSelect;
 export type InsertPack = z.infer<typeof insertPackSchema>;
 export type Pack = typeof packs.$inferSelect;
+export type InsertDailyClosure = z.infer<typeof insertDailyClosureSchema>;
+export type DailyClosure = typeof dailyClosures.$inferSelect;

@@ -25,13 +25,14 @@ A modern multi-club gym management web application with glassmorphism UI. Built 
 - Default admin: username `admin`, password `admin123`
 - Token stored in localStorage, sent via Authorization header
 - User roles: `admin` (all access), `agent` (permission-based access)
-- Available permissions: dashboard, clubs, members, subscriptions, payments, expenses, agents
+- Available permissions: dashboard, clubs, members, subscriptions, payments, expenses, agents, closures
 - Permissions enforced both client-side (sidebar gating) and server-side (middleware)
 
 ## Database Tables
 - users (with role, permissions array, displayName, clubId)
-- clubs, members (with gender, notes, balance, photo), subscriptions, payments, expenses, access_logs
+- clubs, members (with gender, notes, balance, photo), subscriptions (with isRenewal, isTrialSession), payments, expenses, access_logs
 - packs (subscription packages per club: name, durationDays, price)
+- daily_closures (date, totalIncome, totalExpenses, totalTrialSessions, netAmount, transferMethod, transferReference, notes, closedBy, status)
 - All tables (except users) have club_id for multi-club isolation
 
 ## API Routes (all prefixed /api)
@@ -40,25 +41,29 @@ A modern multi-club gym management web application with glassmorphism UI. Built 
 - GET/POST/PATCH/DELETE /api/clubs
 - GET/POST/PATCH/DELETE /api/members (permission: members)
 - GET /api/members/:id/profile (permission: members)
-- GET/POST /api/subscriptions (permission: subscriptions)
+- GET/POST /api/subscriptions (permission: subscriptions) - supports isRenewal and isTrialSession flags
 - GET/POST/PATCH/DELETE /api/packs (permission: subscriptions)
 - GET/POST /api/payments (permission: payments)
 - GET/POST/PATCH/DELETE /api/expenses (permission: expenses)
+- GET /api/closures (permission: closures) - list daily closures
+- GET /api/closures/data (permission: closures) - get closure calculation data for a date
+- POST /api/closures (permission: closures) - close a day
 - POST /api/access/check
-- GET /api/dashboard (permission: dashboard)
+- GET /api/dashboard (permission: dashboard) - includes todayBreakdown and closureStatus
 - GET /api/members/qr/:code
 - POST /api/upload (photo upload)
 
 ## Pages
 - Login - Glassmorphism login form
-- Dashboard - Enhanced stats: revenue breakdown, cash/card/transfer, credits, expenses, today's payments table, operations donut chart, expiring subscriptions, revenue trend, subscription types
+- Dashboard - Enhanced stats: revenue breakdown, cash/card/transfer, credits, expenses, today's payments table, operations donut chart, expiring subscriptions, revenue trend, subscription types, today breakdown (new/renewals/trials)
 - Clubs - CRUD management
 - Members - Grid/card view with search, status/gender filters, A-Z alphabetical filter, table view toggle
 - Member Profile (/members/:id) - Detailed card with personal/club info, notes, active subscriptions, tabs for history
 - Packs - CRUD management of subscription packages (name, duration, price per club)
-- Subscriptions - Management with member linking, pack-driven auto-fill of duration and price
+- Subscriptions - Management with member linking, pack-driven auto-fill, renewal toggle, trial session quick action (30 MAD)
 - Payments - Record payments against subscriptions
-- Expenses - Track operational costs by category
+- Expenses - Track operational costs by category (rent, salary, electricity, equipment, maintenance, cleaning, transport, plumbing, technician, supplies, other)
+- Closures (Cloturé) - Daily end-of-day accounting: auto-calculates income, expenses, net amount for bank transfer, payment method breakdown, closure history
 - Agents - Staff user management with dynamic permission checkboxes
 
 ## Running
@@ -67,3 +72,11 @@ A modern multi-club gym management web application with glassmorphism UI. Built 
 
 ## Currency
 - MAD (Moroccan Dirham) used throughout
+
+## Recent Changes
+- Added daily closure (Cloturé) system: dailyClosures table, /api/closures endpoints, Closures page with auto-calculation
+- Added trial session support: isTrialSession flag on subscriptions, "Trial Session" quick button on subscriptions page (30 MAD, 1 day)
+- Added renewal tracking: isRenewal flag on subscriptions, renewal toggle in subscription form
+- Expanded expense categories: cleaning, transport, plumbing, technician, supplies added
+- Added "closures" permission to AVAILABLE_PERMISSIONS
+- Dashboard now includes todayBreakdown (new subscriptions, renewals, trial sessions, net amount) and closureStatus
