@@ -35,6 +35,7 @@ export interface IStorage {
   getMemberSubscriptions(memberId: string): Promise<Subscription[]>;
   createSubscription(sub: InsertSubscription): Promise<Subscription>;
   updateSubscription(id: string, sub: Partial<InsertSubscription>): Promise<Subscription>;
+  deleteSubscription(id: string): Promise<void>;
 
   getPayments(clubId: string): Promise<(Payment & { memberName: string })[]>;
   getMemberPayments(memberId: string): Promise<Payment[]>;
@@ -209,6 +210,11 @@ export class DatabaseStorage implements IStorage {
   async updateSubscription(id: string, data: Partial<InsertSubscription>) {
     const [updated] = await db.update(subscriptions).set(data).where(eq(subscriptions.id, id)).returning();
     return updated;
+  }
+
+  async deleteSubscription(id: string) {
+    await db.delete(payments).where(eq(payments.subscriptionId, id));
+    await db.delete(subscriptions).where(eq(subscriptions.id, id));
   }
 
   async getPayments(clubId: string) {

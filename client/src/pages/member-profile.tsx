@@ -23,7 +23,7 @@ import {
 } from "@/components/ui/table";
 import {
   User, ArrowLeft, Phone, Calendar, CreditCard, Hash,
-  FileText, Clock, Save, Plus, Zap,
+  FileText, Clock, Save, Plus, Zap, Pencil, Trash2, Pause, Play,
 } from "lucide-react";
 import { format, addDays, addMonths } from "date-fns";
 
@@ -93,6 +93,65 @@ export default function MemberProfilePage() {
     },
     enabled: !!activeClubId,
   });
+
+  const [editSubDialogOpen, setEditSubDialogOpen] = useState(false);
+  const [editSubForm, setEditSubForm] = useState({ id: "", startDate: "", endDate: "", totalAmount: "", paidAmount: "", type: "" });
+
+  const updateSubMutation = useMutation({
+    mutationFn: async ({ id, data }: { id: string; data: any }) => {
+      const res = await authFetch(`/api/subscriptions/${id}`, { method: "PATCH", body: JSON.stringify(data) });
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/members", memberId, "profile"] });
+      setEditSubDialogOpen(false);
+      toast({ title: "Subscription updated" });
+    },
+    onError: (err: any) => toast({ title: "Error", description: err.message, variant: "destructive" }),
+  });
+
+  const deleteSubMutation = useMutation({
+    mutationFn: async (id: string) => {
+      const res = await authFetch(`/api/subscriptions/${id}`, { method: "DELETE" });
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/members", memberId, "profile"] });
+      toast({ title: "Subscription deleted" });
+    },
+    onError: (err: any) => toast({ title: "Error", description: err.message, variant: "destructive" }),
+  });
+
+  const togglePauseSub = (sub: Subscription) => {
+    const newStatus = sub.status === "paused" ? "active" : "paused";
+    updateSubMutation.mutate({ id: sub.id, data: { status: newStatus } });
+  };
+
+  const openEditSubDialog = (sub: Subscription) => {
+    setEditSubForm({
+      id: sub.id,
+      startDate: sub.startDate,
+      endDate: sub.endDate,
+      totalAmount: sub.totalAmount,
+      paidAmount: sub.paidAmount,
+      type: sub.type,
+    });
+    setEditSubDialogOpen(true);
+  };
+
+  const handleEditSubSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    updateSubMutation.mutate({
+      id: editSubForm.id,
+      data: {
+        startDate: editSubForm.startDate,
+        endDate: editSubForm.endDate,
+        totalAmount: editSubForm.totalAmount,
+        paidAmount: editSubForm.paidAmount,
+        type: editSubForm.type,
+      },
+    });
+  };
 
   const subMutation = useMutation({
     mutationFn: async (data: any) => {
@@ -446,6 +505,7 @@ export default function MemberProfilePage() {
                       <TableHead>Paid/Total</TableHead>
                       <TableHead>Credit</TableHead>
                       <TableHead>Status</TableHead>
+                      <TableHead>Actions</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -464,11 +524,24 @@ export default function MemberProfilePage() {
                           </TableCell>
                           <TableCell>
                             <Badge
-                              variant={sub.status === "active" ? "default" : "secondary"}
+                              variant={sub.status === "active" ? "default" : sub.status === "paused" ? "secondary" : sub.status === "cancelled" ? "destructive" : "secondary"}
                               data-testid={`badge-sub-status-${sub.id}`}
                             >
                               {sub.status}
                             </Badge>
+                          </TableCell>
+                          <TableCell>
+                            <div className="flex items-center gap-1">
+                              <Button size="icon" variant="ghost" onClick={() => togglePauseSub(sub)} data-testid={`button-pause-sub-${sub.id}`}>
+                                {sub.status === "paused" ? <Play className="w-4 h-4" /> : <Pause className="w-4 h-4" />}
+                              </Button>
+                              <Button size="icon" variant="ghost" onClick={() => openEditSubDialog(sub)} data-testid={`button-edit-sub-${sub.id}`}>
+                                <Pencil className="w-4 h-4" />
+                              </Button>
+                              <Button size="icon" variant="ghost" onClick={() => { if (confirm("Delete this subscription and its payments?")) deleteSubMutation.mutate(sub.id); }} data-testid={`button-delete-sub-${sub.id}`}>
+                                <Trash2 className="w-4 h-4 text-destructive" />
+                              </Button>
+                            </div>
                           </TableCell>
                         </TableRow>
                       );
@@ -616,6 +689,46 @@ export default function MemberProfilePage() {
             <DialogFooter>
               <Button type="submit" disabled={subMutation.isPending} data-testid="button-submit-subscription">
                 {subMutation.isPending ? "Creating..." : isTrialMode ? "Add Trial Session" : "Add Subscription"}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={editSubDialogOpen} onOpenChange={setEditSubDialogOpen}>
+        <DialogContent className="glass-card border border-yellow-500/30">
+          <DialogHeader>
+            <DialogTitle>Edit Subscription</DialogTitle>
+            <DialogDescription>Update subscription details</DialogDescription>
+          </DialogHeader>
+          <form onSubmit={handleEditSubSubmit} className="space-y-4">
+            <div className="space-y-2">
+              <Label>Type</Label>
+              <Input value={editSubForm.type} onChange={(e) => setEditSubForm({ ...editSubForm, type: e.target.value })} data-testid="input-edit-sub-type" />
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label>Start Date</Label>
+                <Input type="date" value={editSubForm.startDate} onChange={(e) => setEditSubForm({ ...editSubForm, startDate: e.target.value })} data-testid="input-edit-sub-start" />
+              </div>
+              <div className="space-y-2">
+                <Label>End Date</Label>
+                <Input type="date" value={editSubForm.endDate} onChange={(e) => setEditSubForm({ ...editSubForm, endDate: e.target.value })} data-testid="input-edit-sub-end" />
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label>Total Amount (MAD)</Label>
+                <Input type="number" value={editSubForm.totalAmount} onChange={(e) => setEditSubForm({ ...editSubForm, totalAmount: e.target.value })} data-testid="input-edit-sub-total" />
+              </div>
+              <div className="space-y-2">
+                <Label>Paid Amount (MAD)</Label>
+                <Input type="number" value={editSubForm.paidAmount} onChange={(e) => setEditSubForm({ ...editSubForm, paidAmount: e.target.value })} data-testid="input-edit-sub-paid" />
+              </div>
+            </div>
+            <DialogFooter>
+              <Button type="submit" disabled={updateSubMutation.isPending} data-testid="button-submit-edit-subscription">
+                {updateSubMutation.isPending ? "Saving..." : "Save Changes"}
               </Button>
             </DialogFooter>
           </form>

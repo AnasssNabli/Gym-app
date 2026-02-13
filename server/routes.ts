@@ -331,6 +331,24 @@ export async function registerRoutes(
     }
   });
 
+  app.patch("/api/subscriptions/:id", authMiddleware, permissionMiddleware("subscriptions"), async (req, res) => {
+    try {
+      const updated = await storage.updateSubscription(req.params.id, req.body);
+      res.json(updated);
+    } catch (err: any) {
+      res.status(500).json({ message: err.message });
+    }
+  });
+
+  app.delete("/api/subscriptions/:id", authMiddleware, permissionMiddleware("subscriptions"), async (req, res) => {
+    try {
+      await storage.deleteSubscription(req.params.id);
+      res.json({ success: true });
+    } catch (err: any) {
+      res.status(500).json({ message: err.message });
+    }
+  });
+
   app.get("/api/payments", authMiddleware, permissionMiddleware("payments"), async (req, res) => {
     try {
       const clubId = req.query.clubId as string;

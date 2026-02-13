@@ -6,7 +6,7 @@ import { z } from "zod";
 export const userRoleEnum = pgEnum("user_role", ["admin", "agent"]);
 export const memberStatusEnum = pgEnum("member_status", ["active", "inactive"]);
 export const genderEnum = pgEnum("gender", ["male", "female"]);
-export const subscriptionStatusEnum = pgEnum("subscription_status", ["active", "expired", "cancelled"]);
+export const subscriptionStatusEnum = pgEnum("subscription_status", ["active", "expired", "cancelled", "paused"]);
 export const paymentMethodEnum = pgEnum("payment_method", ["cash", "card", "transfer", "check"]);
 export const expenseCategoryEnum = pgEnum("expense_category", ["rent", "salary", "electricity", "equipment", "maintenance", "cleaning", "transport", "plumbing", "technician", "supplies", "other"]);
 export const accessStatusEnum = pgEnum("access_status", ["granted", "denied"]);
