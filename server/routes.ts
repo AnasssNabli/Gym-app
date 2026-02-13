@@ -308,11 +308,12 @@ export async function registerRoutes(
 
   app.post("/api/subscriptions", authMiddleware, permissionMiddleware("subscriptions"), async (req, res) => {
     try {
-      const sub = await storage.createSubscription(req.body);
+      const paidAmount = parseFloat(req.body.paidAmount || "0");
+      const subData = { ...req.body, paidAmount: "0" };
+      const sub = await storage.createSubscription(subData);
       if (sub.memberId) {
         await storage.updateMember(sub.memberId, { status: "active" });
       }
-      const paidAmount = parseFloat(req.body.paidAmount || "0");
       if (paidAmount > 0 && sub.id && sub.memberId && sub.clubId) {
         await storage.createPayment({
           clubId: sub.clubId,
