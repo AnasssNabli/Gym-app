@@ -153,7 +153,7 @@ export default function MembersPage() {
   };
 
   const filtered = members.filter((m) => {
-    const searchStr = `${m.firstName} ${m.lastName} ${m.cin || ""} ${m.accessCode}`.toLowerCase();
+    const searchStr = `${m.firstName} ${m.lastName} ${m.cin || ""} ${m.accessCode || ""} ${m.phone || ""} ${m.memberNumber || ""} ${m.email || ""} ${m.notes || ""}`.toLowerCase();
     if (search && !searchStr.includes(search.toLowerCase())) return false;
     if (statusFilter !== "all" && m.status !== statusFilter) return false;
     if (genderFilter !== "all" && (m.gender || "").toLowerCase() !== genderFilter) return false;
@@ -191,7 +191,7 @@ export default function MembersPage() {
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
           <Input
             data-testid="input-search-members"
-            placeholder="Search by name, CIN, or access code..."
+            placeholder="Search by name, phone, CIN, member #..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="pl-10 glass-input"
