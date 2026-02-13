@@ -334,7 +334,8 @@ export async function registerRoutes(
 
   app.patch("/api/subscriptions/:id", authMiddleware, permissionMiddleware("subscriptions"), async (req, res) => {
     try {
-      const updated = await storage.updateSubscription(req.params.id, req.body);
+      const { paidAmount, paymentMethod, ...updateData } = req.body;
+      const updated = await storage.updateSubscription(req.params.id, updateData);
       res.json(updated);
     } catch (err: any) {
       res.status(500).json({ message: err.message });

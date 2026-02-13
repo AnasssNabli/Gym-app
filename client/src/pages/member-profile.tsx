@@ -97,6 +97,42 @@ export default function MemberProfilePage() {
   const [editSubDialogOpen, setEditSubDialogOpen] = useState(false);
   const [editSubForm, setEditSubForm] = useState({ id: "", startDate: "", endDate: "", totalAmount: "", paidAmount: "", type: "" });
 
+  const [paymentDialogOpen, setPaymentDialogOpen] = useState(false);
+  const [paymentForm, setPaymentForm] = useState({ subscriptionId: "", amount: "", method: "cash", reference: "", comment: "" });
+
+  const addPaymentMutation = useMutation({
+    mutationFn: async (data: any) => {
+      const res = await authFetch("/api/payments", { method: "POST", body: JSON.stringify(data) });
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/members", memberId, "profile"] });
+      setPaymentDialogOpen(false);
+      toast({ title: "Payment recorded" });
+    },
+    onError: (err: any) => toast({ title: "Error", description: err.message, variant: "destructive" }),
+  });
+
+  const openPaymentDialog = (subscriptionId?: string) => {
+    setPaymentForm({ subscriptionId: subscriptionId || "", amount: "", method: "cash", reference: "", comment: "" });
+    setPaymentDialogOpen(true);
+  };
+
+  const handlePaymentSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!paymentForm.subscriptionId || !paymentForm.amount) return;
+    addPaymentMutation.mutate({
+      clubId: activeClubId,
+      memberId,
+      subscriptionId: paymentForm.subscriptionId,
+      amount: paymentForm.amount,
+      method: paymentForm.method,
+      reference: paymentForm.reference,
+      comment: paymentForm.comment,
+      date: new Date().toISOString(),
+    });
+  };
+
   const updateSubMutation = useMutation({
     mutationFn: async ({ id, data }: { id: string; data: any }) => {
       const res = await authFetch(`/api/subscriptions/${id}`, { method: "PATCH", body: JSON.stringify(data) });
@@ -147,7 +183,6 @@ export default function MemberProfilePage() {
         startDate: editSubForm.startDate,
         endDate: editSubForm.endDate,
         totalAmount: editSubForm.totalAmount,
-        paidAmount: editSubForm.paidAmount,
         type: editSubForm.type,
       },
     });
@@ -532,6 +567,11 @@ export default function MemberProfilePage() {
                           </TableCell>
                           <TableCell>
                             <div className="flex items-center gap-1">
+                              {parseFloat(sub.totalAmount) - parseFloat(sub.paidAmount) > 0 && (
+                                <Button size="icon" variant="ghost" onClick={() => openPaymentDialog(sub.id)} data-testid={`button-pay-sub-${sub.id}`}>
+                                  <CreditCard className="w-4 h-4 text-green-500" />
+                                </Button>
+                              )}
                               <Button size="icon" variant="ghost" onClick={() => togglePauseSub(sub)} data-testid={`button-pause-sub-${sub.id}`}>
                                 {sub.status === "paused" ? <Play className="w-4 h-4" /> : <Pause className="w-4 h-4" />}
                               </Button>
@@ -556,8 +596,15 @@ export default function MemberProfilePage() {
         {activeTab === "payments" && (
           <Card className="glass-card border-0" data-testid="panel-payments">
             <CardContent className="p-0">
+              {subscriptions.length > 0 && (
+                <div className="p-4 border-b flex justify-end">
+                  <Button size="sm" onClick={() => openPaymentDialog(subscriptions[0]?.id)} data-testid="button-add-payment">
+                    <Plus className="w-4 h-4 mr-1" /> Add Payment
+                  </Button>
+                </div>
+              )}
               {payments.length === 0 ? (
-                <p className="text-sm text-muted-foreground p-6 text-center">No payments</p>
+                <p className="text-sm text-muted-foreground p-6 text-center">No payments yet</p>
               ) : (
                 <Table>
                   <TableHeader>
@@ -720,19 +767,68 @@ export default function MemberProfilePage() {
                 <Input type="date" value={editSubForm.endDate} onChange={(e) => setEditSubForm({ ...editSubForm, endDate: e.target.value })} data-testid="input-edit-sub-end" />
               </div>
             </div>
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label>Total Amount (MAD)</Label>
-                <Input type="number" step="0.01" value={editSubForm.totalAmount} onChange={(e) => setEditSubForm({ ...editSubForm, totalAmount: e.target.value })} data-testid="input-edit-sub-total" />
-              </div>
-              <div className="space-y-2">
-                <Label>Paid Amount (MAD)</Label>
-                <Input type="number" step="0.01" value={editSubForm.paidAmount} onChange={(e) => setEditSubForm({ ...editSubForm, paidAmount: e.target.value })} data-testid="input-edit-sub-paid" />
-              </div>
+            <div className="space-y-2">
+              <Label>Total Amount (MAD)</Label>
+              <Input type="number" step="0.01" value={editSubForm.totalAmount} onChange={(e) => setEditSubForm({ ...editSubForm, totalAmount: e.target.value })} data-testid="input-edit-sub-total" />
             </div>
             <DialogFooter>
-              <Button type="button" onClick={handleEditSubSubmit} disabled={updateSubMutation.isPending} data-testid="button-submit-edit-subscription">
+              <Button type="submit" disabled={updateSubMutation.isPending} data-testid="button-submit-edit-subscription">
                 {updateSubMutation.isPending ? "Saving..." : "Save Changes"}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={paymentDialogOpen} onOpenChange={setPaymentDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Add Payment</DialogTitle>
+            <DialogDescription>Record a payment for this member</DialogDescription>
+          </DialogHeader>
+          <form onSubmit={handlePaymentSubmit} className="space-y-4">
+            <div className="space-y-2">
+              <Label>Subscription</Label>
+              <Select value={paymentForm.subscriptionId} onValueChange={(v) => setPaymentForm({ ...paymentForm, subscriptionId: v })}>
+                <SelectTrigger data-testid="select-payment-subscription">
+                  <SelectValue placeholder="Select subscription" />
+                </SelectTrigger>
+                <SelectContent>
+                  {subscriptions.map((s) => (
+                    <SelectItem key={s.id} value={s.id}>
+                      {s.type} — {formatMAD(parseFloat(s.totalAmount) - parseFloat(s.paidAmount))} remaining
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label>Amount (MAD)</Label>
+                <Input type="number" step="0.01" min="0" value={paymentForm.amount} onChange={(e) => setPaymentForm({ ...paymentForm, amount: e.target.value })} data-testid="input-payment-amount" />
+              </div>
+              <div className="space-y-2">
+                <Label>Method</Label>
+                <Select value={paymentForm.method} onValueChange={(v) => setPaymentForm({ ...paymentForm, method: v })}>
+                  <SelectTrigger data-testid="select-payment-method">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="cash">Cash</SelectItem>
+                    <SelectItem value="card">Card</SelectItem>
+                    <SelectItem value="transfer">Transfer</SelectItem>
+                    <SelectItem value="check">Check</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+            <div className="space-y-2">
+              <Label>Comment (optional)</Label>
+              <Input value={paymentForm.comment} onChange={(e) => setPaymentForm({ ...paymentForm, comment: e.target.value })} data-testid="input-payment-comment" />
+            </div>
+            <DialogFooter>
+              <Button type="submit" disabled={addPaymentMutation.isPending} data-testid="button-submit-payment">
+                {addPaymentMutation.isPending ? "Saving..." : "Record Payment"}
               </Button>
             </DialogFooter>
           </form>
