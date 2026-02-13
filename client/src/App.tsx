@@ -125,8 +125,8 @@ function AuthenticatedApp() {
     <SidebarProvider style={style as React.CSSProperties}>
       <div className="flex h-screen w-full">
         <AppSidebar />
-        <div className="flex flex-col flex-1 min-w-0">
-          <header className="flex items-center justify-between gap-2 p-3 border-b border-border/50 sticky top-0 z-50 bg-background/80 backdrop-blur-md">
+        <div className="flex flex-col flex-1 min-w-0 gradient-bg">
+          <header className="flex items-center justify-between gap-2 p-3 border-b border-border/50 sticky top-0 z-50 bg-background/60 backdrop-blur-md">
             <div className="flex items-center gap-2 flex-wrap">
               <SidebarTrigger data-testid="button-sidebar-toggle" />
               {hasPermission("members") && (
