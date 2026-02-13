@@ -25,7 +25,18 @@ import {
   User, ArrowLeft, Phone, Calendar, CreditCard, Hash,
   FileText, Clock, Save, Plus, Zap,
 } from "lucide-react";
-import { format, addDays } from "date-fns";
+import { format, addDays, addMonths } from "date-fns";
+
+function calcEndDate(start: Date, durationDays: number): Date {
+  if (durationDays >= 28 && durationDays % 30 <= 2) {
+    const months = Math.round(durationDays / 30);
+    return addMonths(start, months);
+  }
+  if (durationDays === 365 || durationDays === 366) {
+    return addMonths(start, 12);
+  }
+  return addDays(start, durationDays);
+}
 import type { Member, Subscription, Payment, AccessLog, Pack } from "@shared/schema";
 
 interface MemberProfile {
@@ -99,7 +110,7 @@ export default function MemberProfilePage() {
   const handlePackChange = (packId: string) => {
     const pack = packsList.find((p) => p.id === packId);
     if (pack && subForm.startDate) {
-      const endDate = format(addDays(new Date(subForm.startDate), pack.durationDays), "yyyy-MM-dd");
+      const endDate = format(calcEndDate(new Date(subForm.startDate), pack.durationDays), "yyyy-MM-dd");
       setSubForm({ ...subForm, packId, type: pack.name, endDate, totalAmount: pack.price });
     } else {
       setSubForm({ ...subForm, packId, type: "", endDate: "", totalAmount: "" });
@@ -114,7 +125,7 @@ export default function MemberProfilePage() {
     }
     const pack = packsList.find((p) => p.id === subForm.packId);
     if (pack && startDate) {
-      const endDate = format(addDays(new Date(startDate), pack.durationDays), "yyyy-MM-dd");
+      const endDate = format(calcEndDate(new Date(startDate), pack.durationDays), "yyyy-MM-dd");
       setSubForm({ ...subForm, startDate, endDate });
     } else {
       setSubForm({ ...subForm, startDate });

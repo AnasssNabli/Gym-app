@@ -28,7 +28,18 @@ import {
 import { useToast } from "@/hooks/use-toast";
 import { Plus, CreditCard, AlertCircle, Check, ChevronsUpDown, Clock, RefreshCw } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { format, addDays } from "date-fns";
+import { format, addDays, addMonths } from "date-fns";
+
+function calcEndDate(start: Date, durationDays: number): Date {
+  if (durationDays >= 28 && durationDays % 30 <= 2) {
+    const months = Math.round(durationDays / 30);
+    return addMonths(start, months);
+  }
+  if (durationDays === 365 || durationDays === 366) {
+    return addMonths(start, 12);
+  }
+  return addDays(start, durationDays);
+}
 
 const TRIAL_PRICE = 30;
 const TRIAL_DURATION = 1;
@@ -91,7 +102,7 @@ export default function SubscriptionsPage() {
     const pack = packsList.find((p) => p.id === packId);
     if (pack && form.startDate) {
       const start = new Date(form.startDate);
-      const endDate = format(addDays(start, pack.durationDays), "yyyy-MM-dd");
+      const endDate = format(calcEndDate(start, pack.durationDays), "yyyy-MM-dd");
       setForm({ ...form, packId, type: pack.name, endDate, totalAmount: pack.price });
     } else {
       setForm({ ...form, packId, type: "", endDate: "", totalAmount: "" });
@@ -107,7 +118,7 @@ export default function SubscriptionsPage() {
     const pack = packsList.find((p) => p.id === form.packId);
     if (pack && startDate) {
       const start = new Date(startDate);
-      const endDate = format(addDays(start, pack.durationDays), "yyyy-MM-dd");
+      const endDate = format(calcEndDate(start, pack.durationDays), "yyyy-MM-dd");
       setForm({ ...form, startDate, endDate });
     } else {
       setForm({ ...form, startDate });
