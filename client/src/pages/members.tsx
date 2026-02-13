@@ -406,8 +406,8 @@ export default function MembersPage() {
       )}
 
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <DialogContent className="glass-card border border-primary/30 max-w-lg max-h-[90vh] overflow-y-auto p-0">
-          <div className="p-6 space-y-5">
+        <DialogContent className="glass-card border border-primary/30 max-w-lg max-h-[90vh] p-0 overflow-hidden">
+          <div className="p-6 space-y-5 overflow-y-auto max-h-[85vh]">
             <DialogHeader className="text-center space-y-1">
               <DialogTitle className="text-xl font-bold">{editing ? "Edit Member" : "Add Member"}</DialogTitle>
               <DialogDescription className="text-sm opacity-70">{editing ? "Update member information" : "Register a new member"}</DialogDescription>
