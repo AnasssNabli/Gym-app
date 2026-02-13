@@ -53,6 +53,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (data.user.clubId) {
       setActiveClubId(data.user.clubId);
       localStorage.setItem("gym_active_club", data.user.clubId);
+    } else if (data.user.role === "admin") {
+      try {
+        const clubsRes = await fetch("/api/clubs", {
+          headers: { Authorization: `Bearer ${data.token}` },
+        });
+        if (clubsRes.ok) {
+          const clubs = await clubsRes.json();
+          if (clubs.length > 0) {
+            setActiveClubId(clubs[0].id);
+            localStorage.setItem("gym_active_club", clubs[0].id);
+          }
+        }
+      } catch {}
     }
   };
 
