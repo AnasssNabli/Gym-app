@@ -125,7 +125,7 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getMembers(clubId: string) {
-    const membersList = await db.select().from(members).where(eq(members.clubId, clubId)).orderBy(members.firstName);
+    const membersList = await db.select().from(members).where(eq(members.clubId, clubId)).orderBy(desc(members.memberNumber));
     const today = new Date().toISOString().split("T")[0];
     const subs = await db.select().from(subscriptions).where(eq(subscriptions.clubId, clubId));
     const expirationMap = new Map<string, string>();
