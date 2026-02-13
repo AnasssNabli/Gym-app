@@ -139,8 +139,8 @@ export default function MemberProfilePage() {
     setEditSubDialogOpen(true);
   };
 
-  const handleEditSubSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleEditSubSubmit = (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
     updateSubMutation.mutate({
       id: editSubForm.id,
       data: {
@@ -719,15 +719,15 @@ export default function MemberProfilePage() {
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label>Total Amount (MAD)</Label>
-                <Input type="number" value={editSubForm.totalAmount} onChange={(e) => setEditSubForm({ ...editSubForm, totalAmount: e.target.value })} data-testid="input-edit-sub-total" />
+                <Input type="number" step="0.01" value={editSubForm.totalAmount} onChange={(e) => setEditSubForm({ ...editSubForm, totalAmount: e.target.value })} data-testid="input-edit-sub-total" />
               </div>
               <div className="space-y-2">
                 <Label>Paid Amount (MAD)</Label>
-                <Input type="number" value={editSubForm.paidAmount} onChange={(e) => setEditSubForm({ ...editSubForm, paidAmount: e.target.value })} data-testid="input-edit-sub-paid" />
+                <Input type="number" step="0.01" value={editSubForm.paidAmount} onChange={(e) => setEditSubForm({ ...editSubForm, paidAmount: e.target.value })} data-testid="input-edit-sub-paid" />
               </div>
             </div>
             <DialogFooter>
-              <Button type="submit" disabled={updateSubMutation.isPending} data-testid="button-submit-edit-subscription">
+              <Button type="button" onClick={handleEditSubSubmit} disabled={updateSubMutation.isPending} data-testid="button-submit-edit-subscription">
                 {updateSubMutation.isPending ? "Saving..." : "Save Changes"}
               </Button>
             </DialogFooter>
