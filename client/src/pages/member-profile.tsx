@@ -6,17 +6,27 @@ import { useToast } from "@/hooks/use-toast";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
+import {
+  Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter,
+} from "@/components/ui/dialog";
+import {
+  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
+} from "@/components/ui/select";
 import { useParams, useLocation } from "wouter";
 import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from "@/components/ui/table";
 import {
   User, ArrowLeft, Phone, Calendar, CreditCard, Hash,
-  FileText, Clock, Save,
+  FileText, Clock, Save, Plus, Zap,
 } from "lucide-react";
-import type { Member, Subscription, Payment, AccessLog } from "@shared/schema";
+import { format, addDays } from "date-fns";
+import type { Member, Subscription, Payment, AccessLog, Pack } from "@shared/schema";
 
 interface MemberProfile {
   member: Member;
@@ -43,14 +53,108 @@ function calculateAge(birthDate: string): number {
   return age;
 }
 
+const TRIAL_PRICE = 30;
+const TRIAL_DURATION = 1;
+
 export default function MemberProfilePage() {
   const params = useParams<{ id: string }>();
   const memberId = params.id;
   const [, navigate] = useLocation();
   const { toast } = useToast();
+  const { activeClubId } = useAuth();
   const [activeTab, setActiveTab] = useState<"subscriptions" | "payments" | "access">("subscriptions");
   const [notes, setNotes] = useState("");
   const [notesLoaded, setNotesLoaded] = useState(false);
+  const [subDialogOpen, setSubDialogOpen] = useState(false);
+  const [isTrialMode, setIsTrialMode] = useState(false);
+  const [subForm, setSubForm] = useState({
+    packId: "", type: "", startDate: format(new Date(), "yyyy-MM-dd"),
+    endDate: "", totalAmount: "", paidAmount: "0", isRenewal: false, isTrialSession: false,
+  });
+
+  const { data: packsList = [] } = useQuery<Pack[]>({
+    queryKey: ["/api/packs", activeClubId],
+    queryFn: async () => {
+      if (!activeClubId) return [];
+      const res = await authFetch(`/api/packs?clubId=${activeClubId}`);
+      return res.json();
+    },
+    enabled: !!activeClubId,
+  });
+
+  const subMutation = useMutation({
+    mutationFn: async (data: any) => {
+      const res = await authFetch("/api/subscriptions", { method: "POST", body: JSON.stringify(data) });
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/members", memberId, "profile"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/subscriptions", activeClubId] });
+      setSubDialogOpen(false);
+      toast({ title: isTrialMode ? "Trial session created" : "Subscription created" });
+    },
+    onError: (err: any) => toast({ title: "Error", description: err.message, variant: "destructive" }),
+  });
+
+  const handlePackChange = (packId: string) => {
+    const pack = packsList.find((p) => p.id === packId);
+    if (pack && subForm.startDate) {
+      const endDate = format(addDays(new Date(subForm.startDate), pack.durationDays), "yyyy-MM-dd");
+      setSubForm({ ...subForm, packId, type: pack.name, endDate, totalAmount: pack.price });
+    } else {
+      setSubForm({ ...subForm, packId, type: "", endDate: "", totalAmount: "" });
+    }
+  };
+
+  const handleSubStartDateChange = (startDate: string) => {
+    if (isTrialMode) {
+      const endDate = format(addDays(new Date(startDate), TRIAL_DURATION), "yyyy-MM-dd");
+      setSubForm({ ...subForm, startDate, endDate });
+      return;
+    }
+    const pack = packsList.find((p) => p.id === subForm.packId);
+    if (pack && startDate) {
+      const endDate = format(addDays(new Date(startDate), pack.durationDays), "yyyy-MM-dd");
+      setSubForm({ ...subForm, startDate, endDate });
+    } else {
+      setSubForm({ ...subForm, startDate });
+    }
+  };
+
+  const openSubDialog = (trial = false) => {
+    setIsTrialMode(trial);
+    const today = format(new Date(), "yyyy-MM-dd");
+    if (trial) {
+      const endDate = format(addDays(new Date(today), TRIAL_DURATION), "yyyy-MM-dd");
+      setSubForm({
+        packId: "", type: "Séance Essai", startDate: today,
+        endDate, totalAmount: TRIAL_PRICE.toString(), paidAmount: TRIAL_PRICE.toString(),
+        isRenewal: false, isTrialSession: true,
+      });
+    } else {
+      setSubForm({
+        packId: "", type: "", startDate: today,
+        endDate: "", totalAmount: "", paidAmount: "0",
+        isRenewal: false, isTrialSession: false,
+      });
+    }
+    setSubDialogOpen(true);
+  };
+
+  const handleSubSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    subMutation.mutate({
+      clubId: activeClubId,
+      memberId,
+      type: subForm.type,
+      startDate: subForm.startDate,
+      endDate: subForm.endDate,
+      totalAmount: subForm.totalAmount,
+      paidAmount: subForm.paidAmount,
+      isRenewal: subForm.isRenewal,
+      isTrialSession: subForm.isTrialSession,
+    });
+  };
 
   const { data: profile, isLoading } = useQuery<MemberProfile>({
     queryKey: ["/api/members", memberId, "profile"],
@@ -138,6 +242,16 @@ export default function MemberProfilePage() {
         <span className="text-sm text-muted-foreground" data-testid="text-member-id">
           ID: {member.id.slice(0, 8)}
         </span>
+        <div className="ml-auto flex items-center gap-2 flex-wrap">
+          <Button onClick={() => openSubDialog(false)} data-testid="button-add-subscription">
+            <Plus className="w-4 h-4 mr-2" />
+            Subscription
+          </Button>
+          <Button variant="outline" onClick={() => openSubDialog(true)} data-testid="button-add-trial">
+            <Zap className="w-4 h-4 mr-2" />
+            Séance Essai
+          </Button>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -425,6 +539,67 @@ export default function MemberProfilePage() {
           </Card>
         )}
       </div>
+
+      <Dialog open={subDialogOpen} onOpenChange={setSubDialogOpen}>
+        <DialogContent className="glass-card border-0 max-w-lg">
+          <DialogHeader>
+            <DialogTitle data-testid="text-sub-dialog-title">
+              {isTrialMode ? "Séance Essai" : "New Subscription"}
+            </DialogTitle>
+            <DialogDescription>
+              {isTrialMode
+                ? `Add a trial session (${TRIAL_PRICE} MAD) for ${member.firstName} ${member.lastName}`
+                : `Add a subscription for ${member.firstName} ${member.lastName}`}
+            </DialogDescription>
+          </DialogHeader>
+          <form onSubmit={handleSubSubmit} className="space-y-4">
+            {!isTrialMode && (
+              <div className="space-y-2">
+                <Label>Pack</Label>
+                <Select value={subForm.packId} onValueChange={handlePackChange}>
+                  <SelectTrigger data-testid="select-sub-pack"><SelectValue placeholder="Select a pack" /></SelectTrigger>
+                  <SelectContent>
+                    {packsList.map((p) => (
+                      <SelectItem key={p.id} value={p.id}>{p.name} - {p.durationDays}d - {p.price} MAD</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label>Start Date</Label>
+                <Input type="date" value={subForm.startDate} onChange={(e) => handleSubStartDateChange(e.target.value)} data-testid="input-sub-start" />
+              </div>
+              <div className="space-y-2">
+                <Label>End Date</Label>
+                <Input type="date" value={subForm.endDate} onChange={(e) => setSubForm({ ...subForm, endDate: e.target.value })} data-testid="input-sub-end" />
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label>Total Amount (MAD)</Label>
+                <Input type="number" value={subForm.totalAmount} onChange={(e) => setSubForm({ ...subForm, totalAmount: e.target.value })} data-testid="input-sub-total" />
+              </div>
+              <div className="space-y-2">
+                <Label>Paid Amount (MAD)</Label>
+                <Input type="number" value={subForm.paidAmount} onChange={(e) => setSubForm({ ...subForm, paidAmount: e.target.value })} data-testid="input-sub-paid" />
+              </div>
+            </div>
+            {!isTrialMode && (
+              <div className="flex items-center gap-3">
+                <Switch checked={subForm.isRenewal} onCheckedChange={(v) => setSubForm({ ...subForm, isRenewal: v })} data-testid="switch-sub-renewal" />
+                <Label>Renewal</Label>
+              </div>
+            )}
+            <DialogFooter>
+              <Button type="submit" disabled={subMutation.isPending} data-testid="button-submit-subscription">
+                {subMutation.isPending ? "Creating..." : isTrialMode ? "Add Trial Session" : "Add Subscription"}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
