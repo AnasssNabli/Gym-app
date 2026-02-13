@@ -373,6 +373,44 @@ export async function registerRoutes(
     }
   });
 
+  app.get("/api/packs", authMiddleware, permissionMiddleware("subscriptions"), async (req, res) => {
+    try {
+      const clubId = req.query.clubId as string;
+      if (!clubId) return res.status(400).json({ message: "clubId required" });
+      const packsList = await storage.getPacks(clubId);
+      res.json(packsList);
+    } catch (err: any) {
+      res.status(500).json({ message: err.message });
+    }
+  });
+
+  app.post("/api/packs", authMiddleware, permissionMiddleware("subscriptions"), async (req, res) => {
+    try {
+      const pack = await storage.createPack(req.body);
+      res.json(pack);
+    } catch (err: any) {
+      res.status(500).json({ message: err.message });
+    }
+  });
+
+  app.patch("/api/packs/:id", authMiddleware, permissionMiddleware("subscriptions"), async (req, res) => {
+    try {
+      const pack = await storage.updatePack(req.params.id, req.body);
+      res.json(pack);
+    } catch (err: any) {
+      res.status(500).json({ message: err.message });
+    }
+  });
+
+  app.delete("/api/packs/:id", authMiddleware, permissionMiddleware("subscriptions"), async (req, res) => {
+    try {
+      await storage.deletePack(req.params.id);
+      res.json({ ok: true });
+    } catch (err: any) {
+      res.status(500).json({ message: err.message });
+    }
+  });
+
   app.post("/api/access/check", async (req, res) => {
     try {
       const { access_code, club_id } = req.body;

@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { authFetch, useAuth } from "@/lib/auth";
 import { queryClient } from "@/lib/queryClient";
-import type { Subscription, Member } from "@shared/schema";
+import type { Subscription, Member, Pack } from "@shared/schema";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -20,22 +20,14 @@ import {
 } from "@/components/ui/table";
 import { useToast } from "@/hooks/use-toast";
 import { Plus, CreditCard, AlertCircle } from "lucide-react";
-import { addMonths, addYears, format } from "date-fns";
-
-const SUB_TYPES = [
-  { label: "Monthly", value: "monthly", months: 1 },
-  { label: "3 Months", value: "3months", months: 3 },
-  { label: "6 Months", value: "6months", months: 6 },
-  { label: "Yearly", value: "yearly", months: 12 },
-  { label: "Custom", value: "custom", months: 0 },
-];
+import { format, addDays } from "date-fns";
 
 export default function SubscriptionsPage() {
   const { toast } = useToast();
   const { activeClubId } = useAuth();
   const [dialogOpen, setDialogOpen] = useState(false);
   const [form, setForm] = useState({
-    memberId: "", type: "monthly", startDate: format(new Date(), "yyyy-MM-dd"),
+    memberId: "", packId: "", type: "", startDate: format(new Date(), "yyyy-MM-dd"),
     endDate: "", totalAmount: "", paidAmount: "0",
   });
 
@@ -59,6 +51,16 @@ export default function SubscriptionsPage() {
     enabled: !!activeClubId,
   });
 
+  const { data: packsList = [] } = useQuery<Pack[]>({
+    queryKey: ["/api/packs", activeClubId],
+    queryFn: async () => {
+      if (!activeClubId) return [];
+      const res = await authFetch(`/api/packs?clubId=${activeClubId}`);
+      return res.json();
+    },
+    enabled: !!activeClubId,
+  });
+
   const createMutation = useMutation({
     mutationFn: async (data: any) => {
       const res = await authFetch("/api/subscriptions", { method: "POST", body: JSON.stringify(data) });
@@ -72,32 +74,26 @@ export default function SubscriptionsPage() {
     onError: (err: any) => toast({ title: "Error", description: err.message, variant: "destructive" }),
   });
 
-  const handleTypeChange = (type: string) => {
-    const subType = SUB_TYPES.find((t) => t.value === type);
-    let endDate = form.endDate;
-    if (subType && subType.months > 0 && form.startDate) {
+  const handlePackChange = (packId: string) => {
+    const pack = packsList.find((p) => p.id === packId);
+    if (pack && form.startDate) {
       const start = new Date(form.startDate);
-      if (subType.months === 12) {
-        endDate = format(addYears(start, 1), "yyyy-MM-dd");
-      } else {
-        endDate = format(addMonths(start, subType.months), "yyyy-MM-dd");
-      }
+      const endDate = format(addDays(start, pack.durationDays), "yyyy-MM-dd");
+      setForm({ ...form, packId, type: pack.name, endDate, totalAmount: pack.price });
+    } else {
+      setForm({ ...form, packId, type: "", endDate: "", totalAmount: "" });
     }
-    setForm({ ...form, type, endDate });
   };
 
   const handleStartDateChange = (startDate: string) => {
-    const subType = SUB_TYPES.find((t) => t.value === form.type);
-    let endDate = form.endDate;
-    if (subType && subType.months > 0 && startDate) {
+    const pack = packsList.find((p) => p.id === form.packId);
+    if (pack && startDate) {
       const start = new Date(startDate);
-      if (subType.months === 12) {
-        endDate = format(addYears(start, 1), "yyyy-MM-dd");
-      } else {
-        endDate = format(addMonths(start, subType.months), "yyyy-MM-dd");
-      }
+      const endDate = format(addDays(start, pack.durationDays), "yyyy-MM-dd");
+      setForm({ ...form, startDate, endDate });
+    } else {
+      setForm({ ...form, startDate });
     }
-    setForm({ ...form, startDate, endDate });
   };
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -141,7 +137,7 @@ export default function SubscriptionsPage() {
           <h1 className="text-2xl font-bold tracking-tight" data-testid="text-subscriptions-title">Subscriptions</h1>
           <p className="text-sm text-muted-foreground mt-1">{subscriptions.length} total subscriptions</p>
         </div>
-        <Button onClick={() => { setForm({ memberId: "", type: "monthly", startDate: format(new Date(), "yyyy-MM-dd"), endDate: format(addMonths(new Date(), 1), "yyyy-MM-dd"), totalAmount: "", paidAmount: "0" }); setDialogOpen(true); }} data-testid="button-add-subscription">
+        <Button onClick={() => { setForm({ memberId: "", packId: "", type: "", startDate: format(new Date(), "yyyy-MM-dd"), endDate: "", totalAmount: "", paidAmount: "0" }); setDialogOpen(true); }} data-testid="button-add-subscription">
           <Plus className="w-4 h-4 mr-2" />
           Add Subscription
         </Button>
@@ -216,13 +212,19 @@ export default function SubscriptionsPage() {
               </Select>
             </div>
             <div className="space-y-2">
-              <Label>Type</Label>
-              <Select value={form.type} onValueChange={handleTypeChange}>
-                <SelectTrigger data-testid="select-subscription-type"><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  {SUB_TYPES.map((t) => <SelectItem key={t.value} value={t.value}>{t.label}</SelectItem>)}
-                </SelectContent>
-              </Select>
+              <Label>Pack *</Label>
+              {packsList.length === 0 ? (
+                <p className="text-sm text-muted-foreground">No packs created yet. Go to Packs page to create one.</p>
+              ) : (
+                <Select value={form.packId} onValueChange={handlePackChange}>
+                  <SelectTrigger data-testid="select-subscription-pack"><SelectValue placeholder="Select a pack" /></SelectTrigger>
+                  <SelectContent>
+                    {packsList.map((p) => (
+                      <SelectItem key={p.id} value={p.id}>{p.name} - {p.price} MAD</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              )}
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
@@ -231,7 +233,7 @@ export default function SubscriptionsPage() {
               </div>
               <div className="space-y-2">
                 <Label>End Date *</Label>
-                <Input data-testid="input-subscription-end" type="date" value={form.endDate} onChange={(e) => setForm({ ...form, endDate: e.target.value })} required readOnly={form.type !== "custom"} />
+                <Input data-testid="input-subscription-end" type="date" value={form.endDate} readOnly />
               </div>
             </div>
             <div className="grid grid-cols-2 gap-4">

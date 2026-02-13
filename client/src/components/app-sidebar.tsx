@@ -34,12 +34,14 @@ import {
   LogOut,
   ChevronRight,
   Shield,
+  Package,
 } from "lucide-react";
 
 const navItems = [
   { title: "Dashboard", url: "/", icon: LayoutDashboard, permission: "dashboard", needsClub: false },
   { title: "Clubs", url: "/clubs", icon: Building2, permission: "clubs", needsClub: false },
   { title: "Members", url: "/members", icon: Users, permission: "members", needsClub: true },
+  { title: "Packs", url: "/packs", icon: Package, permission: "subscriptions", needsClub: true },
   { title: "Subscriptions", url: "/subscriptions", icon: CreditCard, permission: "subscriptions", needsClub: true },
   { title: "Payments", url: "/payments", icon: Wallet, permission: "payments", needsClub: true },
   { title: "Expenses", url: "/expenses", icon: Receipt, permission: "expenses", needsClub: true },

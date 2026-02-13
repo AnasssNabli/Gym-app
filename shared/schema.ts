@@ -81,6 +81,14 @@ export const expenses = pgTable("expenses", {
   description: text("description"),
 });
 
+export const packs = pgTable("packs", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  clubId: varchar("club_id").notNull().references(() => clubs.id),
+  name: text("name").notNull(),
+  durationDays: integer("duration_days").notNull(),
+  price: numeric("price", { precision: 10, scale: 2 }).notNull(),
+});
+
 export const accessLogs = pgTable("access_logs", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   clubId: varchar("club_id").notNull().references(() => clubs.id),
@@ -111,6 +119,7 @@ export const insertMemberSchema = createInsertSchema(members).omit({ id: true })
 export const insertSubscriptionSchema = createInsertSchema(subscriptions).omit({ id: true });
 export const insertPaymentSchema = createInsertSchema(payments).omit({ id: true });
 export const insertExpenseSchema = createInsertSchema(expenses).omit({ id: true });
+export const insertPackSchema = createInsertSchema(packs).omit({ id: true });
 
 export type InsertUser = z.infer<typeof insertUserSchema>;
 export type User = typeof users.$inferSelect;
@@ -125,3 +134,5 @@ export type Payment = typeof payments.$inferSelect;
 export type InsertExpense = z.infer<typeof insertExpenseSchema>;
 export type Expense = typeof expenses.$inferSelect;
 export type AccessLog = typeof accessLogs.$inferSelect;
+export type InsertPack = z.infer<typeof insertPackSchema>;
+export type Pack = typeof packs.$inferSelect;

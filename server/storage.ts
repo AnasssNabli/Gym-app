@@ -1,10 +1,11 @@
 import { db } from "./db";
 import { eq, and, sql, gte, lte, desc, ne } from "drizzle-orm";
 import {
-  users, clubs, members, subscriptions, payments, expenses, accessLogs,
+  users, clubs, members, subscriptions, payments, expenses, accessLogs, packs,
   type InsertUser, type User, type InsertClub, type Club,
   type InsertMember, type Member, type InsertSubscription, type Subscription,
   type InsertPayment, type Payment, type InsertExpense, type Expense, type AccessLog,
+  type InsertPack, type Pack,
 } from "@shared/schema";
 
 export interface IStorage {
@@ -44,6 +45,12 @@ export interface IStorage {
   createExpense(expense: InsertExpense): Promise<Expense>;
   updateExpense(id: string, expense: Partial<InsertExpense>): Promise<Expense>;
   deleteExpense(id: string): Promise<void>;
+
+  getPacks(clubId: string): Promise<Pack[]>;
+  getPack(id: string): Promise<Pack | undefined>;
+  createPack(pack: InsertPack): Promise<Pack>;
+  updatePack(id: string, data: Partial<InsertPack>): Promise<Pack>;
+  deletePack(id: string): Promise<void>;
 
   createAccessLog(log: { clubId: string; memberId: string | null; accessCode: string; status: "granted" | "denied" }): Promise<void>;
   getAccessLogs(clubId: string, date: string): Promise<AccessLog[]>;
@@ -223,6 +230,29 @@ export class DatabaseStorage implements IStorage {
 
   async deleteExpense(id: string) {
     await db.delete(expenses).where(eq(expenses.id, id));
+  }
+
+  async getPacks(clubId: string) {
+    return db.select().from(packs).where(eq(packs.clubId, clubId));
+  }
+
+  async getPack(id: string) {
+    const [pack] = await db.select().from(packs).where(eq(packs.id, id));
+    return pack;
+  }
+
+  async createPack(pack: InsertPack) {
+    const [created] = await db.insert(packs).values(pack).returning();
+    return created;
+  }
+
+  async updatePack(id: string, data: Partial<InsertPack>) {
+    const [updated] = await db.update(packs).set(data).where(eq(packs.id, id)).returning();
+    return updated;
+  }
+
+  async deletePack(id: string) {
+    await db.delete(packs).where(eq(packs.id, id));
   }
 
   async createAccessLog(log: { clubId: string; memberId: string | null; accessCode: string; status: "granted" | "denied" }) {

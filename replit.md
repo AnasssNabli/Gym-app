@@ -29,8 +29,9 @@ A modern multi-club gym management web application with glassmorphism UI. Built 
 - Permissions enforced both client-side (sidebar gating) and server-side (middleware)
 
 ## Database Tables
-- users (with role, permissions array, displayName)
-- clubs, members (with gender, notes, balance), subscriptions, payments, expenses, access_logs
+- users (with role, permissions array, displayName, clubId)
+- clubs, members (with gender, notes, balance, photo), subscriptions, payments, expenses, access_logs
+- packs (subscription packages per club: name, durationDays, price)
 - All tables (except users) have club_id for multi-club isolation
 
 ## API Routes (all prefixed /api)
@@ -40,11 +41,13 @@ A modern multi-club gym management web application with glassmorphism UI. Built 
 - GET/POST/PATCH/DELETE /api/members (permission: members)
 - GET /api/members/:id/profile (permission: members)
 - GET/POST /api/subscriptions (permission: subscriptions)
+- GET/POST/PATCH/DELETE /api/packs (permission: subscriptions)
 - GET/POST /api/payments (permission: payments)
 - GET/POST/PATCH/DELETE /api/expenses (permission: expenses)
 - POST /api/access/check
 - GET /api/dashboard (permission: dashboard)
 - GET /api/members/qr/:code
+- POST /api/upload (photo upload)
 
 ## Pages
 - Login - Glassmorphism login form
@@ -52,7 +55,8 @@ A modern multi-club gym management web application with glassmorphism UI. Built 
 - Clubs - CRUD management
 - Members - Grid/card view with search, status/gender filters, A-Z alphabetical filter, table view toggle
 - Member Profile (/members/:id) - Detailed card with personal/club info, notes, active subscriptions, tabs for history
-- Subscriptions - Management with member linking
+- Packs - CRUD management of subscription packages (name, duration, price per club)
+- Subscriptions - Management with member linking, pack-driven auto-fill of duration and price
 - Payments - Record payments against subscriptions
 - Expenses - Track operational costs by category
 - Agents - Staff user management with dynamic permission checkboxes

@@ -24,6 +24,7 @@ import SubscriptionsPage from "@/pages/subscriptions";
 import PaymentsPage from "@/pages/payments";
 import ExpensesPage from "@/pages/expenses";
 import AgentsPage from "@/pages/agents";
+import PacksPage from "@/pages/packs";
 import MemberProfilePage from "@/pages/member-profile";
 
 function ThemeToggle() {
@@ -45,6 +46,7 @@ function Router() {
       <Route path="/subscriptions" component={SubscriptionsPage} />
       <Route path="/payments" component={PaymentsPage} />
       <Route path="/expenses" component={ExpensesPage} />
+      <Route path="/packs" component={PacksPage} />
       <Route path="/agents" component={AgentsPage} />
       <Route component={NotFound} />
     </Switch>
