@@ -18,14 +18,22 @@ import {
 import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from "@/components/ui/table";
+import {
+  Popover, PopoverContent, PopoverTrigger,
+} from "@/components/ui/popover";
+import {
+  Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList,
+} from "@/components/ui/command";
 import { useToast } from "@/hooks/use-toast";
-import { Plus, CreditCard, AlertCircle } from "lucide-react";
+import { Plus, CreditCard, AlertCircle, Check, ChevronsUpDown } from "lucide-react";
+import { cn } from "@/lib/utils";
 import { format, addDays } from "date-fns";
 
 export default function SubscriptionsPage() {
   const { toast } = useToast();
   const { activeClubId } = useAuth();
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [memberSearchOpen, setMemberSearchOpen] = useState(false);
   const [form, setForm] = useState({
     memberId: "", packId: "", type: "", startDate: format(new Date(), "yyyy-MM-dd"),
     endDate: "", totalAmount: "", paidAmount: "0",
@@ -137,7 +145,7 @@ export default function SubscriptionsPage() {
           <h1 className="text-2xl font-bold tracking-tight" data-testid="text-subscriptions-title">Subscriptions</h1>
           <p className="text-sm text-muted-foreground mt-1">{subscriptions.length} total subscriptions</p>
         </div>
-        <Button onClick={() => { setForm({ memberId: "", packId: "", type: "", startDate: format(new Date(), "yyyy-MM-dd"), endDate: "", totalAmount: "", paidAmount: "0" }); setDialogOpen(true); }} data-testid="button-add-subscription">
+        <Button onClick={() => { setForm({ memberId: "", packId: "", type: "", startDate: format(new Date(), "yyyy-MM-dd"), endDate: "", totalAmount: "", paidAmount: "0" }); setMemberSearchOpen(false); setDialogOpen(true); }} data-testid="button-add-subscription">
           <Plus className="w-4 h-4 mr-2" />
           Add Subscription
         </Button>
@@ -202,14 +210,49 @@ export default function SubscriptionsPage() {
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="space-y-2">
               <Label>Member *</Label>
-              <Select value={form.memberId} onValueChange={(v) => setForm({ ...form, memberId: v })}>
-                <SelectTrigger data-testid="select-subscription-member"><SelectValue placeholder="Select member" /></SelectTrigger>
-                <SelectContent>
-                  {members.filter(m => m.status === "active").map((m) => (
-                    <SelectItem key={m.id} value={m.id}>{m.firstName} {m.lastName}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <Popover open={memberSearchOpen} onOpenChange={setMemberSearchOpen}>
+                <PopoverTrigger asChild>
+                  <Button
+                    variant="outline"
+                    role="combobox"
+                    aria-expanded={memberSearchOpen}
+                    className="w-full justify-between font-normal"
+                    data-testid="select-subscription-member"
+                  >
+                    {form.memberId
+                      ? (() => {
+                          const m = members.find((m) => m.id === form.memberId);
+                          return m ? `${m.firstName} ${m.lastName}` : "Select member";
+                        })()
+                      : "Search member..."}
+                    <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent className="w-[--radix-popover-trigger-width] p-0" align="start">
+                  <Command>
+                    <CommandInput placeholder="Search by name..." data-testid="input-member-search" />
+                    <CommandList>
+                      <CommandEmpty>No member found.</CommandEmpty>
+                      <CommandGroup>
+                        {members.filter(m => m.status === "active").map((m) => (
+                          <CommandItem
+                            key={m.id}
+                            value={`${m.firstName} ${m.lastName}`}
+                            onSelect={() => {
+                              setForm({ ...form, memberId: m.id });
+                              setMemberSearchOpen(false);
+                            }}
+                            data-testid={`option-member-${m.id}`}
+                          >
+                            <Check className={cn("mr-2 h-4 w-4", form.memberId === m.id ? "opacity-100" : "opacity-0")} />
+                            {m.firstName} {m.lastName}
+                          </CommandItem>
+                        ))}
+                      </CommandGroup>
+                    </CommandList>
+                  </Command>
+                </PopoverContent>
+              </Popover>
             </div>
             <div className="space-y-2">
               <Label>Pack *</Label>
