@@ -40,17 +40,17 @@ interface DashboardStats {
 }
 
 const CHART_COLORS = [
-  "hsl(250, 80%, 62%)",
-  "hsl(173, 80%, 40%)",
+  "hsl(168, 70%, 48%)",
+  "hsl(200, 70%, 50%)",
+  "hsl(145, 60%, 42%)",
   "hsl(43, 74%, 49%)",
   "hsl(340, 75%, 55%)",
-  "hsl(197, 37%, 45%)",
   "hsl(30, 90%, 55%)",
 ];
 
 const TOOLTIP_STYLE = {
-  background: "rgba(30,30,50,0.9)",
-  border: "1px solid rgba(255,255,255,0.1)",
+  background: "rgba(10, 25, 30, 0.92)",
+  border: "1px solid rgba(100, 220, 200, 0.15)",
   borderRadius: 8,
 };
 
@@ -371,7 +371,7 @@ export default function DashboardPage() {
                   <XAxis dataKey="date" tick={{ fontSize: 11 }} stroke="rgba(255,255,255,0.3)" />
                   <YAxis tick={{ fontSize: 11 }} stroke="rgba(255,255,255,0.3)" />
                   <Tooltip contentStyle={TOOLTIP_STYLE} labelStyle={{ color: "#ccc" }} />
-                  <Line type="monotone" dataKey="amount" stroke="hsl(250, 80%, 62%)" strokeWidth={2} dot={false} />
+                  <Line type="monotone" dataKey="amount" stroke="hsl(168, 70%, 48%)" strokeWidth={2} dot={false} />
                 </LineChart>
               </ResponsiveContainer>
             </div>
