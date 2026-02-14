@@ -367,6 +367,7 @@ export default function ClosuresPage() {
                         <TableHead>Net</TableHead>
                         <TableHead>Method</TableHead>
                         <TableHead>Closed By</TableHead>
+                        <TableHead>Closed At</TableHead>
                         <TableHead>Status</TableHead>
                       </TableRow>
                     </TableHeader>
@@ -379,6 +380,11 @@ export default function ClosuresPage() {
                           <TableCell className="font-bold">{fmt(parseFloat(c.netAmount))}</TableCell>
                           <TableCell>{c.transferMethod || "-"}</TableCell>
                           <TableCell className="text-sm text-muted-foreground">{c.closedByName || "-"}</TableCell>
+                          <TableCell className="text-sm text-muted-foreground whitespace-nowrap">
+                            {c.closedAt
+                              ? new Date(c.closedAt).toLocaleString("fr-MA", { timeZone: "Africa/Casablanca", dateStyle: "short", timeStyle: "short" })
+                              : "-"}
+                          </TableCell>
                           <TableCell>
                             <Badge variant={c.status === "closed" ? "default" : "secondary"} className="gap-1">
                               {c.status === "closed" && <Lock className="w-3 h-3" />}

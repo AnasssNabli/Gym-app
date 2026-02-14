@@ -60,6 +60,7 @@ export function AppSidebar() {
 
   const visibleItems = navItems.filter(item => {
     if (item.permission === "clubs" && user?.role !== "admin") return false;
+    if (item.url === "/packs" && user?.role !== "admin") return false;
     return hasPermission(item.permission);
   });
 

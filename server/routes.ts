@@ -413,7 +413,7 @@ export async function registerRoutes(
     }
   });
 
-  app.get("/api/packs", authMiddleware, permissionMiddleware("subscriptions"), async (req, res) => {
+  app.get("/api/packs", authMiddleware, async (req, res) => {
     try {
       const clubId = req.query.clubId as string;
       if (!clubId) return res.status(400).json({ message: "clubId required" });
@@ -424,8 +424,10 @@ export async function registerRoutes(
     }
   });
 
-  app.post("/api/packs", authMiddleware, permissionMiddleware("subscriptions"), async (req, res) => {
+  app.post("/api/packs", authMiddleware, async (req, res) => {
     try {
+      const user = (req as any).user;
+      if (user.role !== "admin") return res.status(403).json({ message: "Only admins can manage packs" });
       const pack = await storage.createPack(req.body);
       res.json(pack);
     } catch (err: any) {
@@ -433,8 +435,10 @@ export async function registerRoutes(
     }
   });
 
-  app.patch("/api/packs/:id", authMiddleware, permissionMiddleware("subscriptions"), async (req, res) => {
+  app.patch("/api/packs/:id", authMiddleware, async (req, res) => {
     try {
+      const user = (req as any).user;
+      if (user.role !== "admin") return res.status(403).json({ message: "Only admins can manage packs" });
       const pack = await storage.updatePack(req.params.id, req.body);
       res.json(pack);
     } catch (err: any) {
@@ -442,8 +446,10 @@ export async function registerRoutes(
     }
   });
 
-  app.delete("/api/packs/:id", authMiddleware, permissionMiddleware("subscriptions"), async (req, res) => {
+  app.delete("/api/packs/:id", authMiddleware, async (req, res) => {
     try {
+      const user = (req as any).user;
+      if (user.role !== "admin") return res.status(403).json({ message: "Only admins can manage packs" });
       await storage.deletePack(req.params.id);
       res.json({ ok: true });
     } catch (err: any) {

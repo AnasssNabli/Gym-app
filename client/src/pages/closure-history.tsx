@@ -83,6 +83,7 @@ export default function ClosureHistoryPage() {
                     <TableHead>Reference</TableHead>
                     <TableHead>Notes</TableHead>
                     <TableHead>Closed By</TableHead>
+                    <TableHead>Closed At</TableHead>
                     <TableHead>Status</TableHead>
                   </TableRow>
                 </TableHeader>
@@ -108,6 +109,11 @@ export default function ClosureHistoryPage() {
                         {c.notes || "-"}
                       </TableCell>
                       <TableCell className="text-sm text-muted-foreground whitespace-nowrap">{c.closedByName || "-"}</TableCell>
+                      <TableCell className="text-sm text-muted-foreground whitespace-nowrap">
+                        {c.closedAt
+                          ? new Date(c.closedAt).toLocaleString("fr-MA", { timeZone: "Africa/Casablanca", dateStyle: "short", timeStyle: "short" })
+                          : "-"}
+                      </TableCell>
                       <TableCell>
                         <Badge variant={c.status === "closed" ? "default" : "secondary"} className="gap-1">
                           {c.status === "closed" && <Lock className="w-3 h-3" />}
