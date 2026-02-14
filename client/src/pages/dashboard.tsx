@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useAuth } from "@/lib/auth";
 import { useQuery } from "@tanstack/react-query";
 import { authFetch } from "@/lib/auth";
@@ -5,6 +6,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import {
   DollarSign,
   Users,
@@ -13,6 +16,9 @@ import {
   AlertCircle,
   Banknote,
   CalendarClock,
+  TrendingUp,
+  RefreshCw,
+  UserCheck,
 } from "lucide-react";
 import { SiWhatsapp } from "react-icons/si";
 import {
@@ -20,6 +26,7 @@ import {
   PieChart, Pie, Cell, Legend,
 } from "recharts";
 import { Link } from "wouter";
+import { format } from "date-fns";
 
 interface DashboardStats {
   revenue: { today: number; month: number; year: number };
@@ -37,6 +44,9 @@ interface DashboardStats {
   expiringTodayMembers: { id: string; memberName: string; memberId: string; endDate: string; type: string; phone: string }[];
   expiringMonthMembers: { id: string; memberName: string; memberId: string; endDate: string; type: string; phone: string }[];
   membersWithCredit: { id: string; memberName: string; memberId: string; credit: number; type: string; endDate: string; phone: string }[];
+  activeMembers: number;
+  renewalPercent: number;
+  netProfit: number;
 }
 
 const CHART_COLORS = [
@@ -77,13 +87,15 @@ function StatCard({ title, value, children, icon: Icon, gradient, testId }: {
 export default function DashboardPage() {
   const { activeClubId } = useAuth();
 
-  const today = new Date().toISOString().split("T")[0];
+  const todayStr = format(new Date(), "yyyy-MM-dd");
+  const [dateFrom, setDateFrom] = useState(todayStr);
+  const [dateTo, setDateTo] = useState(todayStr);
 
   const { data: stats, isLoading } = useQuery<DashboardStats>({
-    queryKey: ["/api/dashboard", activeClubId, today],
+    queryKey: ["/api/dashboard", activeClubId, dateFrom, dateTo],
     queryFn: async () => {
       if (!activeClubId) return null;
-      const res = await authFetch(`/api/dashboard?clubId=${activeClubId}&date=${today}`);
+      const res = await authFetch(`/api/dashboard?clubId=${activeClubId}&date=${todayStr}&dateFrom=${dateFrom}&dateTo=${dateTo}`);
       return res.json();
     },
     enabled: !!activeClubId,
@@ -140,12 +152,17 @@ export default function DashboardPage() {
     expiringTodayMembers: [],
     expiringMonthMembers: [],
     membersWithCredit: [],
+    activeMembers: 0,
+    renewalPercent: 0,
+    netProfit: 0,
   };
 
   const fmt = (n: number) => new Intl.NumberFormat("en", { style: "currency", currency: "MAD", minimumFractionDigits: 0 }).format(n);
 
   const methodData = s.revenueByMethod.filter(m => m.amount > 0);
   const subTypeData = s.subscriptionsByType.filter(t => t.count > 0);
+
+  const dateLabel = dateFrom === dateTo ? dateFrom : `${dateFrom} to ${dateTo}`;
 
   const formatPhone = (phone: string) => {
     return phone.replace(/[\s\-\(\)]/g, "").replace(/^\+/, "");
@@ -164,14 +181,47 @@ export default function DashboardPage() {
 
   return (
     <div className="flex-1 p-6 space-y-6 overflow-auto">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight" data-testid="text-dashboard-title">Dashboard</h1>
-        <p className="text-sm text-muted-foreground mt-1">Overview of your gym performance</p>
+      <div className="flex items-center justify-between gap-4 flex-wrap">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight" data-testid="text-dashboard-title">Dashboard</h1>
+          <p className="text-sm text-muted-foreground mt-1">Overview of your gym performance</p>
+        </div>
+        <div className="flex items-center gap-3 flex-wrap">
+          <div className="flex items-center gap-2">
+            <div className="space-y-1">
+              <Label className="text-xs text-muted-foreground">From</Label>
+              <Input
+                type="date"
+                value={dateFrom}
+                onChange={(e) => {
+                  setDateFrom(e.target.value);
+                  if (e.target.value > dateTo) setDateTo(e.target.value);
+                }}
+                className="w-auto"
+                data-testid="input-dashboard-date-from"
+              />
+            </div>
+            <div className="space-y-1">
+              <Label className="text-xs text-muted-foreground">To</Label>
+              <Input
+                type="date"
+                value={dateTo}
+                onChange={(e) => {
+                  setDateTo(e.target.value);
+                  if (e.target.value < dateFrom) setDateFrom(e.target.value);
+                }}
+                min={dateFrom}
+                className="w-auto"
+                data-testid="input-dashboard-date-to"
+              />
+            </div>
+          </div>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4" data-testid="stat-cards-row">
         <StatCard
-          title="Today's Revenue"
+          title="Revenue"
           value={fmt(s.revenue.today)}
           icon={DollarSign}
           gradient="stat-gradient-green"
@@ -181,6 +231,42 @@ export default function DashboardPage() {
           <p className="text-xs text-muted-foreground">Year: {fmt(s.revenue.year)}</p>
         </StatCard>
 
+        <StatCard
+          title="Expenses"
+          value={fmt(s.expenses.today)}
+          icon={TrendingDown}
+          gradient="stat-gradient-red"
+          testId="card-today-expenses"
+        >
+          <p className="text-xs text-muted-foreground mt-1">Month: {fmt(s.expenses.month)}</p>
+          <p className="text-xs text-muted-foreground">Year: {fmt(s.expenses.year)}</p>
+        </StatCard>
+
+        <StatCard
+          title="Net Profit"
+          value={fmt(s.netProfit)}
+          icon={TrendingUp}
+          gradient={s.netProfit >= 0 ? "stat-gradient-green" : "stat-gradient-red"}
+          testId="card-net-profit"
+        >
+          <p className="text-xs text-muted-foreground mt-1">
+            {dateLabel}
+          </p>
+        </StatCard>
+
+        <StatCard
+          title="Active Members"
+          value={s.activeMembers}
+          icon={UserCheck}
+          gradient="stat-gradient-blue"
+          testId="card-active-members"
+        >
+          <p className="text-xs text-muted-foreground mt-1">Total: {s.members.total}</p>
+          <p className="text-xs text-muted-foreground">Renewal rate: {s.renewalPercent}%</p>
+        </StatCard>
+      </div>
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <StatCard
           title="Cash Breakdown"
           value={fmt(s.todayByMethod.cash)}
@@ -194,7 +280,7 @@ export default function DashboardPage() {
         </StatCard>
 
         <StatCard
-          title="Today's Credit"
+          title="Outstanding Credit"
           value={fmt(s.credits.total)}
           icon={CreditCard}
           gradient="stat-gradient-orange"
@@ -205,14 +291,24 @@ export default function DashboardPage() {
         </StatCard>
 
         <StatCard
-          title="Today's Expenses"
-          value={fmt(s.expenses.today)}
-          icon={TrendingDown}
-          gradient="stat-gradient-red"
-          testId="card-today-expenses"
+          title="Active Subscriptions"
+          value={s.subscriptions.active}
+          icon={Users}
+          gradient="stat-gradient-blue"
+          testId="card-active-subs"
         >
-          <p className="text-xs text-muted-foreground mt-1">Month: {fmt(s.expenses.month)}</p>
-          <p className="text-xs text-muted-foreground">Year: {fmt(s.expenses.year)}</p>
+          <p className="text-xs text-muted-foreground mt-1">Expiring today: {s.subscriptions.expiringToday}</p>
+          <p className="text-xs text-muted-foreground">Expiring this month: {s.subscriptions.expiringMonth}</p>
+        </StatCard>
+
+        <StatCard
+          title="Renewal Rate"
+          value={`${s.renewalPercent}%`}
+          icon={RefreshCw}
+          gradient="stat-gradient-green"
+          testId="card-renewal-rate"
+        >
+          <p className="text-xs text-muted-foreground mt-1">Members who re-subscribed</p>
         </StatCard>
       </div>
 
@@ -220,13 +316,13 @@ export default function DashboardPage() {
         <div className="lg:col-span-1">
           <Card className="glass-card border-0 h-full">
             <CardHeader className="pb-2 flex flex-row items-center justify-between gap-2 flex-wrap">
-              <CardTitle className="text-base font-semibold">Today's Subscriptions</CardTitle>
+              <CardTitle className="text-base font-semibold">Subscriptions ({dateLabel})</CardTitle>
               <Badge variant="secondary" className="no-default-active-elevate">{s.todaySubPayments.length}</Badge>
             </CardHeader>
             <CardContent>
               <div className="max-h-64 overflow-auto space-y-2" data-testid="table-today-subscriptions">
                 {s.todaySubPayments.length === 0 ? (
-                  <p className="text-sm text-muted-foreground text-center py-4">No subscriptions today</p>
+                  <p className="text-sm text-muted-foreground text-center py-4">No subscriptions in this period</p>
                 ) : (
                   <table className="w-full text-sm">
                     <thead>
@@ -350,7 +446,11 @@ export default function DashboardPage() {
                 </div>
                 <div className="flex items-center justify-between gap-2 flex-wrap">
                   <span className="text-sm text-muted-foreground">Active Members</span>
-                  <span className="text-lg font-bold" data-testid="stat-active-members">{s.members.active}</span>
+                  <span className="text-lg font-bold" data-testid="stat-active-members">{s.activeMembers}</span>
+                </div>
+                <div className="flex items-center justify-between gap-2 flex-wrap">
+                  <span className="text-sm text-muted-foreground">Renewal Rate</span>
+                  <span className="text-lg font-bold" data-testid="stat-renewal-rate">{s.renewalPercent}%</span>
                 </div>
               </div>
             </CardContent>

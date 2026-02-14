@@ -65,7 +65,7 @@ export interface IStorage {
   updateDailyClosure(id: string, data: Partial<InsertDailyClosure>): Promise<DailyClosure>;
   getClosureData(clubId: string, dateFrom: string, dateTo?: string): Promise<any>;
 
-  getDashboardStats(clubId: string, date?: string): Promise<any>;
+  getDashboardStats(clubId: string, date?: string, dateFrom?: string, dateTo?: string): Promise<any>;
   getMemberProfile(memberId: string): Promise<any>;
 }
 
@@ -441,8 +441,10 @@ export class DatabaseStorage implements IStorage {
     };
   }
 
-  async getDashboardStats(clubId: string, dateParam?: string) {
+  async getDashboardStats(clubId: string, dateParam?: string, dateFrom?: string, dateTo?: string) {
     const today = dateParam || new Date().toISOString().split("T")[0];
+    const rangeFrom = dateFrom || today;
+    const rangeTo = dateTo || today;
     const monthStart = today.substring(0, 7) + "-01";
     const yearStart = today.substring(0, 4) + "-01-01";
 
@@ -452,17 +454,22 @@ export class DatabaseStorage implements IStorage {
     const allLogs = await db.select().from(accessLogs).where(eq(accessLogs.clubId, clubId));
     const allMembers = await db.select().from(members).where(eq(members.clubId, clubId));
 
-    const todayPayments = allPayments.filter(p => p.date.startsWith(today));
-    const todayRevenue = todayPayments.reduce((s, p) => s + parseFloat(p.amount), 0);
+    const isInRange = (d: string) => {
+      const dateOnly = d.includes("T") ? d.split("T")[0] : d;
+      return dateOnly >= rangeFrom && dateOnly <= rangeTo;
+    };
+
+    const rangePayments = allPayments.filter(p => isInRange(p.date));
+    const rangeRevenue = rangePayments.reduce((s, p) => s + parseFloat(p.amount), 0);
     const monthRevenue = allPayments.filter(p => p.date >= monthStart).reduce((s, p) => s + parseFloat(p.amount), 0);
     const yearRevenue = allPayments.filter(p => p.date >= yearStart).reduce((s, p) => s + parseFloat(p.amount), 0);
 
-    const todayByMethod: Record<string, number> = { cash: 0, card: 0, transfer: 0, check: 0 };
-    todayPayments.forEach(p => {
-      todayByMethod[p.method] = (todayByMethod[p.method] || 0) + parseFloat(p.amount);
+    const rangeByMethod: Record<string, number> = { cash: 0, card: 0, transfer: 0, check: 0 };
+    rangePayments.forEach(p => {
+      rangeByMethod[p.method] = (rangeByMethod[p.method] || 0) + parseFloat(p.amount);
     });
 
-    const todayExpenses = allExpenses.filter(e => e.date === today).reduce((s, e) => s + parseFloat(e.amount), 0);
+    const rangeExpenses = allExpenses.filter(e => e.date >= rangeFrom && e.date <= rangeTo).reduce((s, e) => s + parseFloat(e.amount), 0);
     const monthExpenses = allExpenses.filter(e => e.date >= monthStart).reduce((s, e) => s + parseFloat(e.amount), 0);
     const yearExpenses = allExpenses.filter(e => e.date >= yearStart).reduce((s, e) => s + parseFloat(e.amount), 0);
 
@@ -486,6 +493,12 @@ export class DatabaseStorage implements IStorage {
     monthEnd.setMonth(monthEnd.getMonth() + 1);
     const monthEndStr = monthEnd.toISOString().split("T")[0];
     const expiringMonth = allSubs.filter(s => s.endDate >= today && s.endDate <= monthEndStr && s.status === "active");
+
+    const activeMembers = allMembers.filter(m => m.status === "active").length;
+    const totalSubs = allSubs.filter(s => !s.isTrialSession).length;
+    const renewalSubs = allSubs.filter(s => s.isRenewal && !s.isTrialSession).length;
+    const renewalPercent = totalSubs > 0 ? Math.round((renewalSubs / totalSubs) * 100) : 0;
+    const netProfit = rangeRevenue - rangeExpenses;
 
     const todayStart = new Date(today);
     const todayEnd = new Date(today + "T23:59:59");
@@ -526,7 +539,7 @@ export class DatabaseStorage implements IStorage {
     const subscriptionsByType = Array.from(subsByTypeMap.entries())
       .map(([type, count]) => ({ type, count }));
 
-    const todaySubPayments = todayPayments.map(p => {
+    const todaySubPayments = rangePayments.map(p => {
       const member = allMembers.find(m => m.id === p.memberId);
       const sub = allSubs.find(s => s.id === p.subscriptionId);
       const credit = sub ? parseFloat(sub.totalAmount) - parseFloat(sub.paidAmount) : 0;
@@ -598,9 +611,9 @@ export class DatabaseStorage implements IStorage {
     const existingClosure = await this.getDailyClosureByDate(clubId, today);
 
     return {
-      revenue: { today: todayRevenue, month: monthRevenue, year: yearRevenue },
-      todayByMethod,
-      expenses: { today: todayExpenses, month: monthExpenses, year: yearExpenses },
+      revenue: { today: rangeRevenue, month: monthRevenue, year: yearRevenue },
+      todayByMethod: rangeByMethod,
+      expenses: { today: rangeExpenses, month: monthExpenses, year: yearExpenses },
       credits: { total: credits.total, membersCount: credits.memberIds.size, month: monthCredits },
       subscriptions: { active: activeSubs.length, expiringToday: expiringToday.length, expiringMonth: expiringMonth.length },
       access: { todayGranted, todayDenied },
@@ -617,9 +630,12 @@ export class DatabaseStorage implements IStorage {
         newSubscriptions: todayNewSubs,
         renewals: todayRenewals,
         trialSessions: todayTrials,
-        netAmount: todayRevenue - todayExpenses,
+        netAmount: rangeRevenue - rangeExpenses,
       },
       closureStatus: existingClosure?.status || null,
+      activeMembers,
+      renewalPercent,
+      netProfit,
     };
   }
 }

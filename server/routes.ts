@@ -485,8 +485,10 @@ export async function registerRoutes(
     try {
       const clubId = req.query.clubId as string;
       const date = req.query.date as string | undefined;
+      const dateFrom = req.query.dateFrom as string | undefined;
+      const dateTo = req.query.dateTo as string | undefined;
       if (!clubId) return res.status(400).json({ message: "clubId required" });
-      const stats = await storage.getDashboardStats(clubId, date);
+      const stats = await storage.getDashboardStats(clubId, date, dateFrom, dateTo);
       res.json(stats);
     } catch (err: any) {
       res.status(500).json({ message: err.message });
