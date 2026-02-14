@@ -72,7 +72,7 @@ export default function MemberProfilePage() {
   const memberId = params.id;
   const [, navigate] = useLocation();
   const { toast } = useToast();
-  const { activeClubId } = useAuth();
+  const { activeClubId, user } = useAuth();
   const [activeTab, setActiveTab] = useState<"subscriptions" | "payments" | "access">("subscriptions");
   const [notes, setNotes] = useState("");
   const [notesLoaded, setNotesLoaded] = useState(false);
@@ -579,15 +579,19 @@ export default function MemberProfilePage() {
                                   <CreditCard className="w-4 h-4 text-green-500" />
                                 </Button>
                               )}
-                              <Button size="icon" variant="ghost" onClick={() => togglePauseSub(sub)} data-testid={`button-pause-sub-${sub.id}`}>
-                                {sub.status === "paused" ? <Play className="w-4 h-4" /> : <Pause className="w-4 h-4" />}
-                              </Button>
-                              <Button size="icon" variant="ghost" onClick={() => openEditSubDialog(sub)} data-testid={`button-edit-sub-${sub.id}`}>
-                                <Pencil className="w-4 h-4" />
-                              </Button>
-                              <Button size="icon" variant="ghost" onClick={() => { if (confirm("Delete this subscription and its payments?")) deleteSubMutation.mutate(sub.id); }} data-testid={`button-delete-sub-${sub.id}`}>
-                                <Trash2 className="w-4 h-4 text-destructive" />
-                              </Button>
+                              {user?.role === "admin" && (
+                                <>
+                                  <Button size="icon" variant="ghost" onClick={() => togglePauseSub(sub)} data-testid={`button-pause-sub-${sub.id}`}>
+                                    {sub.status === "paused" ? <Play className="w-4 h-4" /> : <Pause className="w-4 h-4" />}
+                                  </Button>
+                                  <Button size="icon" variant="ghost" onClick={() => openEditSubDialog(sub)} data-testid={`button-edit-sub-${sub.id}`}>
+                                    <Pencil className="w-4 h-4" />
+                                  </Button>
+                                  <Button size="icon" variant="ghost" onClick={() => { if (confirm("Delete this subscription and its payments?")) deleteSubMutation.mutate(sub.id); }} data-testid={`button-delete-sub-${sub.id}`}>
+                                    <Trash2 className="w-4 h-4 text-destructive" />
+                                  </Button>
+                                </>
+                              )}
                             </div>
                           </TableCell>
                         </TableRow>

@@ -334,6 +334,8 @@ export async function registerRoutes(
 
   app.patch("/api/subscriptions/:id", authMiddleware, permissionMiddleware("subscriptions"), async (req, res) => {
     try {
+      const user = (req as any).user;
+      if (user.role !== "admin") return res.status(403).json({ message: "Only admins can edit subscriptions" });
       const { paidAmount, paymentMethod, ...updateData } = req.body;
       const updated = await storage.updateSubscription(req.params.id, updateData);
       res.json(updated);
@@ -344,6 +346,8 @@ export async function registerRoutes(
 
   app.delete("/api/subscriptions/:id", authMiddleware, permissionMiddleware("subscriptions"), async (req, res) => {
     try {
+      const user = (req as any).user;
+      if (user.role !== "admin") return res.status(403).json({ message: "Only admins can delete subscriptions" });
       await storage.deleteSubscription(req.params.id);
       res.json({ success: true });
     } catch (err: any) {
