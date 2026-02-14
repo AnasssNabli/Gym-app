@@ -1,5 +1,6 @@
 import { useLocation, Link } from "wouter";
 import { useAuth } from "@/lib/auth";
+import { useI18n } from "@/lib/i18n";
 import { useQuery } from "@tanstack/react-query";
 import { authFetch } from "@/lib/auth";
 import type { Club } from "@shared/schema";
@@ -37,18 +38,19 @@ import {
 } from "lucide-react";
 
 const navItems = [
-  { title: "Dashboard", url: "/", icon: LayoutDashboard, permission: "dashboard", needsClub: false },
-  { title: "Clubs", url: "/clubs", icon: Building2, permission: "clubs", needsClub: false },
-  { title: "Members", url: "/members", icon: Users, permission: "members", needsClub: true },
-  { title: "Packs", url: "/packs", icon: Package, permission: "subscriptions", needsClub: true },
-  { title: "Expenses", url: "/expenses", icon: Receipt, permission: "expenses", needsClub: true },
-  { title: "Closures", url: "/closures", icon: FileCheck, permission: "closures", needsClub: true },
-  { title: "Agents", url: "/agents", icon: Shield, permission: "agents", needsClub: false },
+  { titleKey: "nav.dashboard", url: "/", icon: LayoutDashboard, permission: "dashboard", needsClub: false },
+  { titleKey: "nav.clubs", url: "/clubs", icon: Building2, permission: "clubs", needsClub: false },
+  { titleKey: "nav.members", url: "/members", icon: Users, permission: "members", needsClub: true },
+  { titleKey: "nav.packs", url: "/packs", icon: Package, permission: "subscriptions", needsClub: true },
+  { titleKey: "nav.expenses", url: "/expenses", icon: Receipt, permission: "expenses", needsClub: true },
+  { titleKey: "nav.closures", url: "/closures", icon: FileCheck, permission: "closures", needsClub: true },
+  { titleKey: "nav.agents", url: "/agents", icon: Shield, permission: "agents", needsClub: false },
 ];
 
 export function AppSidebar() {
   const [location] = useLocation();
   const { activeClubId, setActiveClubId, logout, user, hasPermission } = useAuth();
+  const { t } = useI18n();
 
   const { data: clubs = [] } = useQuery<Club[]>({
     queryKey: ["/api/clubs"],
@@ -88,7 +90,7 @@ export function AppSidebar() {
               className="w-full glass-input text-sidebar-foreground text-sm"
               data-testid="select-club"
             >
-              <SelectValue placeholder="Select a club" />
+              <SelectValue placeholder={t("nav.selectClub")} />
             </SelectTrigger>
             <SelectContent>
               {clubs.map((club) => (
@@ -107,24 +109,25 @@ export function AppSidebar() {
 
       <SidebarContent>
         <SidebarGroup>
-          <SidebarGroupLabel className="text-sidebar-foreground/50 uppercase text-xs tracking-wider">Navigation</SidebarGroupLabel>
+          <SidebarGroupLabel className="text-sidebar-foreground/50 uppercase text-xs tracking-wider">{t("nav.navigation")}</SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
               {visibleItems.map((item) => {
                 const isActive = location === item.url || (item.url !== "/" && location.startsWith(item.url));
                 const isDisabled = item.needsClub && !activeClubId;
+                const label = t(item.titleKey);
 
                 return (
-                  <SidebarMenuItem key={item.title}>
+                  <SidebarMenuItem key={item.titleKey}>
                     <SidebarMenuButton
                       asChild
                       isActive={isActive}
                       disabled={isDisabled}
-                      tooltip={isDisabled ? "Select a club first" : item.title}
+                      tooltip={isDisabled ? t("nav.selectClubFirst") : label}
                     >
-                      <Link href={isDisabled ? "#" : item.url} data-testid={`link-${item.title.toLowerCase()}`}>
+                      <Link href={isDisabled ? "#" : item.url} data-testid={`link-${item.url.replace("/", "") || "dashboard"}`}>
                         <item.icon className="w-4 h-4" />
-                        <span>{item.title}</span>
+                        <span>{label}</span>
                         {isActive && <ChevronRight className="ml-auto w-3 h-3 opacity-60" />}
                       </Link>
                     </SidebarMenuButton>
@@ -144,7 +147,7 @@ export function AppSidebar() {
           data-testid="button-logout"
         >
           <LogOut className="w-4 h-4 mr-2" />
-          Sign Out
+          {t("nav.signOut")}
         </Button>
       </SidebarFooter>
     </Sidebar>

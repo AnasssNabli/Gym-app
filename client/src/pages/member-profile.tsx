@@ -3,6 +3,7 @@ import { useAuth, authFetch } from "@/lib/auth";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
+import { useI18n } from "@/lib/i18n";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -73,6 +74,7 @@ export default function MemberProfilePage() {
   const [, navigate] = useLocation();
   const { toast } = useToast();
   const { activeClubId, user } = useAuth();
+  const { t } = useI18n();
   const [activeTab, setActiveTab] = useState<"subscriptions" | "payments" | "access">("subscriptions");
   const [notes, setNotes] = useState("");
   const [notesLoaded, setNotesLoaded] = useState(false);
@@ -108,9 +110,9 @@ export default function MemberProfilePage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/members", memberId, "profile"] });
       setPaymentDialogOpen(false);
-      toast({ title: "Payment recorded" });
+      toast({ title: t("payments.recorded") });
     },
-    onError: (err: any) => toast({ title: "Error", description: err.message, variant: "destructive" }),
+    onError: (err: any) => toast({ title: t("common.error"), description: err.message, variant: "destructive" }),
   });
 
   const openPaymentDialog = (subscriptionId?: string, prefillAmount?: string) => {
@@ -141,9 +143,9 @@ export default function MemberProfilePage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/members", memberId, "profile"] });
       setEditSubDialogOpen(false);
-      toast({ title: "Subscription updated" });
+      toast({ title: t("agents.updated") });
     },
-    onError: (err: any) => toast({ title: "Error", description: err.message, variant: "destructive" }),
+    onError: (err: any) => toast({ title: t("common.error"), description: err.message, variant: "destructive" }),
   });
 
   const deleteSubMutation = useMutation({
@@ -153,9 +155,9 @@ export default function MemberProfilePage() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/members", memberId, "profile"] });
-      toast({ title: "Subscription deleted" });
+      toast({ title: t("agents.deleted") });
     },
-    onError: (err: any) => toast({ title: "Error", description: err.message, variant: "destructive" }),
+    onError: (err: any) => toast({ title: t("common.error"), description: err.message, variant: "destructive" }),
   });
 
   const togglePauseSub = (sub: Subscription) => {
@@ -197,9 +199,9 @@ export default function MemberProfilePage() {
       queryClient.invalidateQueries({ queryKey: ["/api/members", memberId, "profile"] });
       queryClient.invalidateQueries({ queryKey: ["/api/subscriptions", activeClubId] });
       setSubDialogOpen(false);
-      toast({ title: isTrialMode ? "Trial session created" : "Subscription created" });
+      toast({ title: isTrialMode ? t("subscriptions.trialCreated") : t("subscriptions.created") });
     },
-    onError: (err: any) => toast({ title: "Error", description: err.message, variant: "destructive" }),
+    onError: (err: any) => toast({ title: t("common.error"), description: err.message, variant: "destructive" }),
   });
 
   const handlePackChange = (packId: string) => {
@@ -287,9 +289,9 @@ export default function MemberProfilePage() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/members", memberId, "profile"] });
-      toast({ title: "Notes saved" });
+      toast({ title: t("profile.notesSaved") });
     },
-    onError: (err: any) => toast({ title: "Error", description: err.message, variant: "destructive" }),
+    onError: (err: any) => toast({ title: t("common.error"), description: err.message, variant: "destructive" }),
   });
 
   if (isLoading) {
@@ -313,11 +315,11 @@ export default function MemberProfilePage() {
       <div className="flex-1 p-6 flex items-center justify-center">
         <div className="text-center glass-card p-8 max-w-md">
           <User className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
-          <h2 className="text-xl font-semibold mb-2" data-testid="text-member-not-found">Member Not Found</h2>
-          <p className="text-sm text-muted-foreground mb-4">The member you're looking for doesn't exist.</p>
+          <h2 className="text-xl font-semibold mb-2" data-testid="text-member-not-found">{t("profile.notFound")}</h2>
+          <p className="text-sm text-muted-foreground mb-4">{t("profile.notFoundMsg")}</p>
           <Button onClick={() => navigate("/members")} data-testid="button-back-members">
             <ArrowLeft className="w-4 h-4 mr-2" />
-            Back to Members
+            {t("profile.backToMembers")}
           </Button>
         </div>
       </div>
@@ -327,9 +329,9 @@ export default function MemberProfilePage() {
   const { member, subscriptions, activeSubscriptions, payments, accessLogs, stats } = profile;
 
   const tabs = [
-    { key: "subscriptions" as const, label: "Subscriptions", count: subscriptions.length },
-    { key: "payments" as const, label: "Payments", count: payments.length },
-    { key: "access" as const, label: "Access Logs", count: accessLogs.length },
+    { key: "subscriptions" as const, label: t("profile.subscriptions"), count: subscriptions.length },
+    { key: "payments" as const, label: t("profile.payments"), count: payments.length },
+    { key: "access" as const, label: t("profile.accessLogs"), count: accessLogs.length },
   ];
 
   return (
@@ -343,7 +345,7 @@ export default function MemberProfilePage() {
             {member.firstName} {member.lastName}
           </h1>
           <Badge variant={member.status === "active" ? "default" : "destructive"} className={member.status === "active" ? "bg-green-600 text-white" : ""} data-testid="badge-member-status">
-            {member.status === "active" ? "Active" : "Inactive"}
+            {member.status === "active" ? t("common.active") : t("common.inactive")}
           </Badge>
         </div>
         <span className="text-sm text-muted-foreground" data-testid="text-member-id">
@@ -352,11 +354,11 @@ export default function MemberProfilePage() {
         <div className="ml-auto flex items-center gap-2 flex-wrap">
           <Button onClick={() => openSubDialog(false)} data-testid="button-add-subscription">
             <Plus className="w-4 h-4 mr-2" />
-            Subscription
+            {t("profile.subscription")}
           </Button>
           <Button variant="outline" onClick={() => openSubDialog(true)} data-testid="button-add-trial">
             <Zap className="w-4 h-4 mr-2" />
-            Séance Essai
+            {t("profile.trialSession")}
           </Button>
         </div>
       </div>
@@ -378,27 +380,27 @@ export default function MemberProfilePage() {
                     {member.firstName} {member.lastName}
                   </h2>
                   <p className="text-sm text-muted-foreground" data-testid="text-access-code">
-                    Code: {member.accessCode}
+                    {t("profile.code")}: {member.accessCode}
                   </p>
                 </div>
                 <div className="flex gap-2 mt-3">
                   <Button
                     variant="outline"
                     size="sm"
-                    onClick={() => toast({ title: "Device not connected", description: "Fingerprint scanner integration pending. API will be configured soon." })}
+                    onClick={() => toast({ title: t("members.deviceNotConnected"), description: t("members.fingerprintPending") })}
                     data-testid="button-profile-enroll-fingerprint"
                   >
                     <Fingerprint className="w-4 h-4 mr-1.5" />
-                    Fingerprint
+                    {t("members.fingerprint")}
                   </Button>
                   <Button
                     variant="outline"
                     size="sm"
-                    onClick={() => toast({ title: "Device not connected", description: "Face scanner integration pending. API will be configured soon." })}
+                    onClick={() => toast({ title: t("members.deviceNotConnected"), description: t("members.facePending") })}
                     data-testid="button-profile-enroll-face"
                   >
                     <ScanFace className="w-4 h-4 mr-1.5" />
-                    Face
+                    {t("members.face")}
                   </Button>
                 </div>
               </div>
@@ -407,51 +409,51 @@ export default function MemberProfilePage() {
 
           <Card className="glass-card border-0">
             <CardHeader className="pb-2">
-              <CardTitle className="text-sm font-medium text-muted-foreground">Personal Info</CardTitle>
+              <CardTitle className="text-sm font-medium text-muted-foreground">{t("profile.personalInfo")}</CardTitle>
             </CardHeader>
             <CardContent className="space-y-3">
               <div className="flex items-center gap-3">
                 <Phone className="w-4 h-4 text-muted-foreground shrink-0" />
-                <span className="text-sm" data-testid="text-member-phone">{member.phone || "No phone"}</span>
+                <span className="text-sm" data-testid="text-member-phone">{member.phone || t("profile.noPhone")}</span>
               </div>
               <div className="flex items-center gap-3">
                 <Calendar className="w-4 h-4 text-muted-foreground shrink-0" />
                 <span className="text-sm" data-testid="text-member-birthdate">
                   {member.birthDate
-                    ? `${member.birthDate} (${calculateAge(member.birthDate)} years)`
-                    : "No birth date"}
+                    ? `${member.birthDate} (${calculateAge(member.birthDate)} ${t("profile.years")})`
+                    : t("profile.noBirthDate")}
                 </span>
               </div>
               <div className="flex items-center gap-3">
                 <CreditCard className="w-4 h-4 text-muted-foreground shrink-0" />
-                <span className="text-sm" data-testid="text-member-cin">{member.cin || "No CIN"}</span>
+                <span className="text-sm" data-testid="text-member-cin">{member.cin || t("profile.noCin")}</span>
               </div>
               <div className="flex items-center gap-3">
                 <User className="w-4 h-4 text-muted-foreground shrink-0" />
-                <span className="text-sm" data-testid="text-member-gender">{member.gender || "Not specified"}</span>
+                <span className="text-sm" data-testid="text-member-gender">{member.gender || t("profile.notSpecified")}</span>
               </div>
             </CardContent>
           </Card>
 
           <Card className="glass-card border-0">
             <CardHeader className="pb-2">
-              <CardTitle className="text-sm font-medium text-muted-foreground">Club Info</CardTitle>
+              <CardTitle className="text-sm font-medium text-muted-foreground">{t("profile.clubInfo")}</CardTitle>
             </CardHeader>
             <CardContent className="space-y-3">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-sm text-muted-foreground">Registration</span>
+                <span className="text-sm text-muted-foreground">{t("profile.registration")}</span>
                 <span className="text-sm font-medium" data-testid="text-registration-date">{member.registrationDate}</span>
               </div>
               <div className="flex items-center justify-between gap-2">
-                <span className="text-sm text-muted-foreground">Balance</span>
+                <span className="text-sm text-muted-foreground">{t("profile.balance")}</span>
                 <span className="text-sm font-medium" data-testid="text-member-balance">{formatMAD(stats.balance)}</span>
               </div>
               <div className="flex items-center justify-between gap-2">
-                <span className="text-sm text-muted-foreground">Total Subscriptions</span>
+                <span className="text-sm text-muted-foreground">{t("profile.totalSubscriptions")}</span>
                 <span className="text-sm font-medium" data-testid="text-total-subscriptions">{formatMAD(stats.totalSubscriptions)}</span>
               </div>
               <div className="flex items-center justify-between gap-2">
-                <span className="text-sm text-muted-foreground">Total Paid</span>
+                <span className="text-sm text-muted-foreground">{t("profile.totalPaid")}</span>
                 <span className="text-sm font-medium" data-testid="text-total-paid">{formatMAD(stats.totalPaid)}</span>
               </div>
             </CardContent>
@@ -464,7 +466,7 @@ export default function MemberProfilePage() {
               <CardTitle className="text-sm font-medium">
                 <div className="flex items-center gap-2">
                   <FileText className="w-4 h-4" />
-                  Notes
+                  {t("common.notes")}
                 </div>
               </CardTitle>
               <Button
@@ -474,14 +476,14 @@ export default function MemberProfilePage() {
                 data-testid="button-save-notes"
               >
                 <Save className="w-4 h-4 mr-2" />
-                Save
+                {t("common.save")}
               </Button>
             </CardHeader>
             <CardContent>
               <Textarea
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
-                placeholder="Add notes about this member..."
+                placeholder={t("profile.addNotes")}
                 className="min-h-[100px] resize-none"
                 data-testid="textarea-notes"
               />
@@ -493,14 +495,14 @@ export default function MemberProfilePage() {
               <CardTitle className="text-sm font-medium">
                 <div className="flex items-center gap-2">
                   <Hash className="w-4 h-4" />
-                  Active Subscriptions ({activeSubscriptions.length})
+                  {t("profile.activeSubscriptions")} ({activeSubscriptions.length})
                 </div>
               </CardTitle>
             </CardHeader>
             <CardContent>
               {activeSubscriptions.length === 0 ? (
                 <p className="text-sm text-muted-foreground py-4 text-center" data-testid="text-no-active-subs">
-                  No active subscriptions
+                  {t("profile.noActiveSubs")}
                 </p>
               ) : (
                 <div className="space-y-3">
@@ -510,18 +512,18 @@ export default function MemberProfilePage() {
                       <div key={sub.id} className="flex items-center justify-between gap-2 p-3 rounded-md bg-muted/50" data-testid={`active-sub-${sub.id}`}>
                         <div>
                           <p className="text-sm font-medium">{sub.type}</p>
-                          <p className="text-xs text-muted-foreground">Ends: {sub.endDate}</p>
+                          <p className="text-xs text-muted-foreground">{t("profile.ends")}: {sub.endDate}</p>
                         </div>
                         <div className="flex items-center gap-2">
                           <div className="text-right">
                             <p className={`text-sm font-medium ${credit > 0 ? "text-destructive" : ""}`} data-testid={`text-sub-credit-${sub.id}`}>
                               {credit > 0 ? formatMAD(credit) : formatMAD(0)}
                             </p>
-                            <p className="text-xs text-muted-foreground">credit</p>
+                            <p className="text-xs text-muted-foreground">{t("dashboard.credit")}</p>
                           </div>
                           {credit > 0 && (
                             <Button size="sm" variant="outline" onClick={() => openPaymentDialog(sub.id, credit.toFixed(2))} data-testid={`button-pay-credit-${sub.id}`}>
-                              <CreditCard className="w-3 h-3 mr-1" /> Pay
+                              <CreditCard className="w-3 h-3 mr-1" /> {t("profile.pay")}
                             </Button>
                           )}
                         </div>
@@ -556,18 +558,18 @@ export default function MemberProfilePage() {
           <Card className="glass-card border-0" data-testid="panel-subscriptions">
             <CardContent className="p-0">
               {subscriptions.length === 0 ? (
-                <p className="text-sm text-muted-foreground p-6 text-center">No subscriptions</p>
+                <p className="text-sm text-muted-foreground p-6 text-center">{t("profile.noSubscriptions")}</p>
               ) : (
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead>Start</TableHead>
-                      <TableHead>End</TableHead>
-                      <TableHead>Type</TableHead>
+                      <TableHead>{t("profile.start")}</TableHead>
+                      <TableHead>{t("profile.end")}</TableHead>
+                      <TableHead>{t("common.type")}</TableHead>
                       <TableHead>Paid/Total</TableHead>
-                      <TableHead>Credit</TableHead>
-                      <TableHead>Status</TableHead>
-                      <TableHead>Actions</TableHead>
+                      <TableHead>{t("dashboard.credit")}</TableHead>
+                      <TableHead>{t("common.status")}</TableHead>
+                      <TableHead>{t("common.actions")}</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -630,20 +632,20 @@ export default function MemberProfilePage() {
               {subscriptions.length > 0 && (
                 <div className="p-4 border-b flex justify-end">
                   <Button size="sm" onClick={() => openPaymentDialog(subscriptions[0]?.id)} data-testid="button-add-payment">
-                    <Plus className="w-4 h-4 mr-1" /> Add Payment
+                    <Plus className="w-4 h-4 mr-1" /> {t("payments.recordPayment")}
                   </Button>
                 </div>
               )}
               {payments.length === 0 ? (
-                <p className="text-sm text-muted-foreground p-6 text-center">No payments yet</p>
+                <p className="text-sm text-muted-foreground p-6 text-center">{t("profile.noPayments")}</p>
               ) : (
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead>Amount</TableHead>
-                      <TableHead>Method</TableHead>
-                      <TableHead>Reference</TableHead>
-                      <TableHead>Date</TableHead>
+                      <TableHead>{t("common.amount")}</TableHead>
+                      <TableHead>{t("common.method")}</TableHead>
+                      <TableHead>{t("common.reference")}</TableHead>
+                      <TableHead>{t("common.date")}</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -672,13 +674,13 @@ export default function MemberProfilePage() {
           <Card className="glass-card border-0" data-testid="panel-access-logs">
             <CardContent className="p-0">
               {accessLogs.length === 0 ? (
-                <p className="text-sm text-muted-foreground p-6 text-center">No access logs</p>
+                <p className="text-sm text-muted-foreground p-6 text-center">{t("profile.noAccessLogs")}</p>
               ) : (
                 <Table>
                   <TableHeader>
                     <TableRow>
                       <TableHead>Access Time</TableHead>
-                      <TableHead>Status</TableHead>
+                      <TableHead>{t("common.status")}</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -712,7 +714,7 @@ export default function MemberProfilePage() {
         <DialogContent className="glass-card border-0 max-w-lg">
           <DialogHeader>
             <DialogTitle data-testid="text-sub-dialog-title">
-              {isTrialMode ? "Séance Essai" : "New Subscription"}
+              {isTrialMode ? t("profile.trialSession") : t("subscriptions.newSubscription")}
             </DialogTitle>
             <DialogDescription>
               {isTrialMode
@@ -723,9 +725,9 @@ export default function MemberProfilePage() {
           <form onSubmit={handleSubSubmit} className="space-y-4">
             {!isTrialMode && (
               <div className="space-y-2">
-                <Label>Pack</Label>
+                <Label>{t("subscriptions.pack")}</Label>
                 <Select value={subForm.packId} onValueChange={handlePackChange}>
-                  <SelectTrigger data-testid="select-sub-pack"><SelectValue placeholder="Select a pack" /></SelectTrigger>
+                  <SelectTrigger data-testid="select-sub-pack"><SelectValue placeholder={t("subscriptions.selectPack")} /></SelectTrigger>
                   <SelectContent>
                     {[...packsList].sort((a, b) => a.durationDays - b.durationDays).map((p) => (
                       <SelectItem key={p.id} value={p.id}>{p.name} - {p.durationDays}d - {p.price} MAD</SelectItem>
@@ -736,41 +738,41 @@ export default function MemberProfilePage() {
             )}
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label>Start Date</Label>
+                <Label>{t("subscriptions.startDate")}</Label>
                 <Input type="date" value={subForm.startDate} onChange={(e) => handleSubStartDateChange(e.target.value)} data-testid="input-sub-start" />
               </div>
               <div className="space-y-2">
-                <Label>End Date</Label>
+                <Label>{t("subscriptions.endDate")}</Label>
                 <Input type="date" value={subForm.endDate} onChange={(e) => setSubForm({ ...subForm, endDate: e.target.value })} data-testid="input-sub-end" />
               </div>
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label>Total Amount (MAD)</Label>
+                <Label>{t("subscriptions.totalAmount")}</Label>
                 <Input type="number" value={subForm.totalAmount} onChange={(e) => setSubForm({ ...subForm, totalAmount: e.target.value })} data-testid="input-sub-total" />
               </div>
               <div className="space-y-2">
-                <Label>Paid Amount (MAD)</Label>
+                <Label>{t("subscriptions.paidAmount")}</Label>
                 <Input type="number" value={subForm.paidAmount} onChange={(e) => setSubForm({ ...subForm, paidAmount: e.target.value })} data-testid="input-sub-paid" />
               </div>
             </div>
             <div className="space-y-2">
-              <Label>Payment Method</Label>
+              <Label>{t("common.method")}</Label>
               <Select value={subForm.paymentMethod} onValueChange={(v) => setSubForm({ ...subForm, paymentMethod: v })}>
                 <SelectTrigger data-testid="select-payment-method">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="cash">Cash</SelectItem>
-                  <SelectItem value="card">Card</SelectItem>
-                  <SelectItem value="transfer">Transfer</SelectItem>
-                  <SelectItem value="check">Check</SelectItem>
+                  <SelectItem value="cash">{t("common.cash")}</SelectItem>
+                  <SelectItem value="card">{t("common.card")}</SelectItem>
+                  <SelectItem value="transfer">{t("common.transfer")}</SelectItem>
+                  <SelectItem value="check">{t("common.check")}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
             <DialogFooter>
               <Button type="submit" disabled={subMutation.isPending} data-testid="button-submit-subscription">
-                {subMutation.isPending ? "Creating..." : isTrialMode ? "Add Trial Session" : "Add Subscription"}
+                {subMutation.isPending ? "Creating..." : isTrialMode ? t("subscriptions.recordTrialBtn") : t("subscriptions.addSubscription")}
               </Button>
             </DialogFooter>
           </form>
@@ -780,31 +782,31 @@ export default function MemberProfilePage() {
       <Dialog open={editSubDialogOpen} onOpenChange={setEditSubDialogOpen}>
         <DialogContent className="glass-card border border-yellow-500/30">
           <DialogHeader>
-            <DialogTitle>Edit Subscription</DialogTitle>
-            <DialogDescription>Update subscription details</DialogDescription>
+            <DialogTitle>{t("common.edit")} {t("profile.subscription")}</DialogTitle>
+            <DialogDescription>{t("clubs.updateDetails")}</DialogDescription>
           </DialogHeader>
           <form onSubmit={handleEditSubSubmit} className="space-y-4">
             <div className="space-y-2">
-              <Label>Type</Label>
+              <Label>{t("common.type")}</Label>
               <Input value={editSubForm.type} onChange={(e) => setEditSubForm({ ...editSubForm, type: e.target.value })} data-testid="input-edit-sub-type" />
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label>Start Date</Label>
+                <Label>{t("subscriptions.startDate")}</Label>
                 <Input type="date" value={editSubForm.startDate} onChange={(e) => setEditSubForm({ ...editSubForm, startDate: e.target.value })} data-testid="input-edit-sub-start" />
               </div>
               <div className="space-y-2">
-                <Label>End Date</Label>
+                <Label>{t("subscriptions.endDate")}</Label>
                 <Input type="date" value={editSubForm.endDate} onChange={(e) => setEditSubForm({ ...editSubForm, endDate: e.target.value })} data-testid="input-edit-sub-end" />
               </div>
             </div>
             <div className="space-y-2">
-              <Label>Total Amount (MAD)</Label>
+              <Label>{t("subscriptions.totalAmount")}</Label>
               <Input type="number" step="0.01" value={editSubForm.totalAmount} onChange={(e) => setEditSubForm({ ...editSubForm, totalAmount: e.target.value })} data-testid="input-edit-sub-total" />
             </div>
             <DialogFooter>
               <Button type="submit" disabled={updateSubMutation.isPending} data-testid="button-submit-edit-subscription">
-                {updateSubMutation.isPending ? "Saving..." : "Save Changes"}
+                {updateSubMutation.isPending ? "Saving..." : t("common.save")}
               </Button>
             </DialogFooter>
           </form>
@@ -814,15 +816,15 @@ export default function MemberProfilePage() {
       <Dialog open={paymentDialogOpen} onOpenChange={setPaymentDialogOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Add Payment</DialogTitle>
-            <DialogDescription>Record a payment for this member</DialogDescription>
+            <DialogTitle>{t("payments.recordPayment")}</DialogTitle>
+            <DialogDescription>{t("payments.addPayment")}</DialogDescription>
           </DialogHeader>
           <form onSubmit={handlePaymentSubmit} className="space-y-4">
             <div className="space-y-2">
-              <Label>Subscription</Label>
+              <Label>{t("profile.subscription")}</Label>
               <Select value={paymentForm.subscriptionId} onValueChange={(v) => setPaymentForm({ ...paymentForm, subscriptionId: v })}>
                 <SelectTrigger data-testid="select-payment-subscription">
-                  <SelectValue placeholder="Select subscription" />
+                  <SelectValue placeholder={t("payments.selectSubscription")} />
                 </SelectTrigger>
                 <SelectContent>
                   {subscriptions.map((s) => (
@@ -835,31 +837,31 @@ export default function MemberProfilePage() {
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label>Amount (MAD)</Label>
+                <Label>{t("payments.amountMAD")}</Label>
                 <Input type="number" step="0.01" min="0" value={paymentForm.amount} onChange={(e) => setPaymentForm({ ...paymentForm, amount: e.target.value })} data-testid="input-payment-amount" />
               </div>
               <div className="space-y-2">
-                <Label>Method</Label>
+                <Label>{t("common.method")}</Label>
                 <Select value={paymentForm.method} onValueChange={(v) => setPaymentForm({ ...paymentForm, method: v })}>
                   <SelectTrigger data-testid="select-payment-method">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="cash">Cash</SelectItem>
-                    <SelectItem value="card">Card</SelectItem>
-                    <SelectItem value="transfer">Transfer</SelectItem>
-                    <SelectItem value="check">Check</SelectItem>
+                    <SelectItem value="cash">{t("common.cash")}</SelectItem>
+                    <SelectItem value="card">{t("common.card")}</SelectItem>
+                    <SelectItem value="transfer">{t("common.transfer")}</SelectItem>
+                    <SelectItem value="check">{t("common.check")}</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
             </div>
             <div className="space-y-2">
-              <Label>Comment (optional)</Label>
+              <Label>{t("common.comment")}</Label>
               <Input value={paymentForm.comment} onChange={(e) => setPaymentForm({ ...paymentForm, comment: e.target.value })} data-testid="input-payment-comment" />
             </div>
             <DialogFooter>
               <Button type="submit" disabled={addPaymentMutation.isPending} data-testid="button-submit-payment">
-                {addPaymentMutation.isPending ? "Saving..." : "Record Payment"}
+                {addPaymentMutation.isPending ? "Saving..." : t("payments.recorded")}
               </Button>
             </DialogFooter>
           </form>

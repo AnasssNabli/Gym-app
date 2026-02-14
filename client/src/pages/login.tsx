@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useAuth } from "@/lib/auth";
+import { useI18n } from "@/lib/i18n";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -9,6 +10,7 @@ import { useToast } from "@/hooks/use-toast";
 export default function LoginPage() {
   const { login } = useAuth();
   const { toast } = useToast();
+  const { t } = useI18n();
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -19,9 +21,9 @@ export default function LoginPage() {
     setIsLoading(true);
     try {
       await login(username, password);
-      toast({ title: "Welcome back!", description: "You have been logged in successfully." });
+      toast({ title: t("login.welcomeBack"), description: t("login.loggedIn") });
     } catch (err: any) {
-      toast({ title: "Login failed", description: err.message || "Invalid credentials", variant: "destructive" });
+      toast({ title: t("login.failed"), description: err.message || "Invalid credentials", variant: "destructive" });
     } finally {
       setIsLoading(false);
     }
@@ -41,13 +43,13 @@ export default function LoginPage() {
             <div className="w-16 h-16 rounded-2xl bg-primary/20 flex items-center justify-center">
               <Dumbbell className="w-8 h-8 text-primary" />
             </div>
-            <h1 className="text-2xl font-bold tracking-tight" data-testid="text-login-title">GyManager</h1>
-            <p className="text-sm text-muted-foreground">Sign in to manage your gyms</p>
+            <h1 className="text-2xl font-bold tracking-tight" data-testid="text-login-title">{t("login.title")}</h1>
+            <p className="text-sm text-muted-foreground">{t("login.subtitle")}</p>
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-5">
             <div className="space-y-2">
-              <Label htmlFor="username">Username</Label>
+              <Label htmlFor="username">{t("login.username")}</Label>
               <div className="relative">
                 <User className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                 <Input
@@ -63,7 +65,7 @@ export default function LoginPage() {
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="password">Password</Label>
+              <Label htmlFor="password">{t("login.password")}</Label>
               <div className="relative">
                 <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                 <Input
@@ -72,7 +74,7 @@ export default function LoginPage() {
                   type={showPassword ? "text" : "password"}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  placeholder="Enter password"
+                  placeholder={t("login.enterPassword")}
                   className="pl-10 pr-10 glass-input"
                   required
                 />
@@ -93,12 +95,12 @@ export default function LoginPage() {
               disabled={isLoading}
               data-testid="button-login"
             >
-              {isLoading ? "Signing in..." : "Sign In"}
+              {isLoading ? t("login.signingIn") : t("login.signIn")}
             </Button>
           </form>
 
           <p className="text-xs text-muted-foreground text-center mt-6">
-            Default: admin / admin123
+            {t("login.default")}
           </p>
         </div>
       </div>

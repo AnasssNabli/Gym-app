@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { authFetch, useAuth } from "@/lib/auth";
 import { queryClient } from "@/lib/queryClient";
+import { useI18n } from "@/lib/i18n";
 import type { Expense } from "@shared/schema";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -26,6 +27,7 @@ import { format } from "date-fns";
 const CATEGORIES = ["rent", "salary", "electricity", "equipment", "maintenance", "cleaning", "transport", "plumbing", "technician", "supplies", "other"] as const;
 
 export default function ExpensesPage() {
+  const { t } = useI18n();
   const { toast } = useToast();
   const { activeClubId } = useAuth();
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -53,9 +55,9 @@ export default function ExpensesPage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/expenses", activeClubId] });
       setDialogOpen(false);
-      toast({ title: "Expense added" });
+      toast({ title: t("expenses.added") });
     },
-    onError: (err: any) => toast({ title: "Error", description: err.message, variant: "destructive" }),
+    onError: (err: any) => toast({ title: t("common.error"), description: err.message, variant: "destructive" }),
   });
 
   const updateMutation = useMutation({
@@ -66,18 +68,18 @@ export default function ExpensesPage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/expenses", activeClubId] });
       setDialogOpen(false);
-      toast({ title: "Expense updated" });
+      toast({ title: t("expenses.updated") });
     },
-    onError: (err: any) => toast({ title: "Error", description: err.message, variant: "destructive" }),
+    onError: (err: any) => toast({ title: t("common.error"), description: err.message, variant: "destructive" }),
   });
 
   const deleteMutation = useMutation({
     mutationFn: async (id: string) => { await authFetch(`/api/expenses/${id}`, { method: "DELETE" }); },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/expenses", activeClubId] });
-      toast({ title: "Expense deleted" });
+      toast({ title: t("expenses.deleted") });
     },
-    onError: (err: any) => toast({ title: "Error", description: err.message, variant: "destructive" }),
+    onError: (err: any) => toast({ title: t("common.error"), description: err.message, variant: "destructive" }),
   });
 
   const openCreate = () => {
@@ -117,8 +119,8 @@ export default function ExpensesPage() {
       <div className="flex-1 p-6 flex items-center justify-center">
         <div className="text-center glass-card p-8 max-w-md">
           <AlertCircle className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
-          <h2 className="text-xl font-semibold mb-2">No Club Selected</h2>
-          <p className="text-sm text-muted-foreground">Select a club to manage expenses.</p>
+          <h2 className="text-xl font-semibold mb-2">{t("common.noClub")}</h2>
+          <p className="text-sm text-muted-foreground">{t("common.selectClubMsg")}</p>
         </div>
       </div>
     );
@@ -128,12 +130,12 @@ export default function ExpensesPage() {
     <div className="flex-1 p-6 space-y-6 overflow-auto">
       <div className="flex items-center justify-between gap-4 flex-wrap">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight" data-testid="text-expenses-title">Expenses</h1>
-          <p className="text-sm text-muted-foreground mt-1">Track your gym expenses</p>
+          <h1 className="text-2xl font-bold tracking-tight" data-testid="text-expenses-title">{t("expenses.title")}</h1>
+          <p className="text-sm text-muted-foreground mt-1">{t("expenses.subtitle")}</p>
         </div>
         <Button onClick={openCreate} data-testid="button-add-expense">
           <Plus className="w-4 h-4 mr-2" />
-          Add Expense
+          {t("expenses.addExpense")}
         </Button>
       </div>
 
@@ -144,7 +146,7 @@ export default function ExpensesPage() {
               <DollarSign className="w-5 h-5" />
             </div>
             <div>
-              <p className="text-xs text-muted-foreground uppercase tracking-wider">Today</p>
+              <p className="text-xs text-muted-foreground uppercase tracking-wider">{t("common.today")}</p>
               <p className="text-xl font-bold" data-testid="stat-today-expenses">{todayTotal.toFixed(2)} MAD</p>
             </div>
           </div>
@@ -155,7 +157,7 @@ export default function ExpensesPage() {
               <Calendar className="w-5 h-5" />
             </div>
             <div>
-              <p className="text-xs text-muted-foreground uppercase tracking-wider">This Month</p>
+              <p className="text-xs text-muted-foreground uppercase tracking-wider">{t("common.thisMonth")}</p>
               <p className="text-xl font-bold" data-testid="stat-month-expenses">{monthTotal.toFixed(2)} MAD</p>
             </div>
           </div>
@@ -166,7 +168,7 @@ export default function ExpensesPage() {
               <CalendarDays className="w-5 h-5" />
             </div>
             <div>
-              <p className="text-xs text-muted-foreground uppercase tracking-wider">This Year</p>
+              <p className="text-xs text-muted-foreground uppercase tracking-wider">{t("common.thisYear")}</p>
               <p className="text-xl font-bold" data-testid="stat-year-expenses">{yearTotal.toFixed(2)} MAD</p>
             </div>
           </div>
@@ -178,8 +180,8 @@ export default function ExpensesPage() {
       ) : expenses.length === 0 ? (
         <div className="glass-card p-12 text-center">
           <Receipt className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
-          <h3 className="text-lg font-semibold mb-2">No expenses</h3>
-          <p className="text-sm text-muted-foreground">Add your first expense</p>
+          <h3 className="text-lg font-semibold mb-2">{t("expenses.noExpenses")}</h3>
+          <p className="text-sm text-muted-foreground">{t("expenses.addFirst")}</p>
         </div>
       ) : (
         <Card className="glass-card border-0">
@@ -187,12 +189,12 @@ export default function ExpensesPage() {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Date</TableHead>
-                  <TableHead>Title</TableHead>
-                  <TableHead>Category</TableHead>
-                  <TableHead>Amount</TableHead>
-                  <TableHead>Description</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
+                  <TableHead>{t("common.date")}</TableHead>
+                  <TableHead>{t("expenses.titleField")}</TableHead>
+                  <TableHead>{t("expenses.category")}</TableHead>
+                  <TableHead>{t("common.amount")}</TableHead>
+                  <TableHead>{t("common.description")}</TableHead>
+                  <TableHead className="text-right">{t("common.actions")}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -224,17 +226,17 @@ export default function ExpensesPage() {
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent className="glass-card border-0 max-w-lg">
           <DialogHeader>
-            <DialogTitle>{editing ? "Edit Expense" : "Add Expense"}</DialogTitle>
-            <DialogDescription>{editing ? "Update expense details" : "Record a new expense"}</DialogDescription>
+            <DialogTitle>{editing ? t("expenses.editExpense") : t("expenses.addExpense")}</DialogTitle>
+            <DialogDescription>{editing ? t("expenses.updateDetails") : t("expenses.recordNew")}</DialogDescription>
           </DialogHeader>
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="space-y-2">
-              <Label>Title *</Label>
+              <Label>{t("expenses.titleField")} *</Label>
               <Input data-testid="input-expense-title" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} required />
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label>Category</Label>
+                <Label>{t("expenses.category")}</Label>
                 <Select value={form.category} onValueChange={(v: any) => setForm({ ...form, category: v })}>
                   <SelectTrigger data-testid="select-expense-category"><SelectValue /></SelectTrigger>
                   <SelectContent>
@@ -243,21 +245,21 @@ export default function ExpensesPage() {
                 </Select>
               </div>
               <div className="space-y-2">
-                <Label>Amount (MAD) *</Label>
+                <Label>{t("expenses.amountMAD")} *</Label>
                 <Input data-testid="input-expense-amount" type="number" step="0.01" value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} required />
               </div>
             </div>
             <div className="space-y-2">
-              <Label>Date</Label>
+              <Label>{t("common.date")}</Label>
               <Input data-testid="input-expense-date" type="date" value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} />
             </div>
             <div className="space-y-2">
-              <Label>Description</Label>
+              <Label>{t("common.description")}</Label>
               <Textarea data-testid="input-expense-description" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} className="resize-none" />
             </div>
             <DialogFooter>
               <Button type="submit" disabled={createMutation.isPending || updateMutation.isPending} data-testid="button-save-expense">
-                {editing ? "Update" : "Add Expense"}
+                {editing ? t("common.update") : t("expenses.addExpense")}
               </Button>
             </DialogFooter>
           </form>

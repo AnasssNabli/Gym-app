@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { authFetch, useAuth } from "@/lib/auth";
 import { queryClient } from "@/lib/queryClient";
+import { useI18n } from "@/lib/i18n";
 import type { Payment, Subscription, Member } from "@shared/schema";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -24,6 +25,7 @@ import { Plus, Wallet, AlertCircle } from "lucide-react";
 import { format } from "date-fns";
 
 export default function PaymentsPage() {
+  const { t } = useI18n();
   const { toast } = useToast();
   const { activeClubId } = useAuth();
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -74,9 +76,9 @@ export default function PaymentsPage() {
       queryClient.invalidateQueries({ queryKey: ["/api/payments", activeClubId] });
       queryClient.invalidateQueries({ queryKey: ["/api/subscriptions", activeClubId] });
       setDialogOpen(false);
-      toast({ title: "Payment recorded" });
+      toast({ title: t("payments.recorded") });
     },
-    onError: (err: any) => toast({ title: "Error", description: err.message, variant: "destructive" }),
+    onError: (err: any) => toast({ title: t("common.error"), description: err.message, variant: "destructive" }),
   });
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -96,8 +98,8 @@ export default function PaymentsPage() {
       <div className="flex-1 p-6 flex items-center justify-center">
         <div className="text-center glass-card p-8 max-w-md">
           <AlertCircle className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
-          <h2 className="text-xl font-semibold mb-2">No Club Selected</h2>
-          <p className="text-sm text-muted-foreground">Select a club to manage payments.</p>
+          <h2 className="text-xl font-semibold mb-2">{t("common.noClub")}</h2>
+          <p className="text-sm text-muted-foreground">{t("common.selectClubMsg")}</p>
         </div>
       </div>
     );
@@ -107,12 +109,12 @@ export default function PaymentsPage() {
     <div className="flex-1 p-6 space-y-6 overflow-auto">
       <div className="flex items-center justify-between gap-4 flex-wrap">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight" data-testid="text-payments-title">Payments</h1>
-          <p className="text-sm text-muted-foreground mt-1">{payments.length} total payments</p>
+          <h1 className="text-2xl font-bold tracking-tight" data-testid="text-payments-title">{t("payments.title")}</h1>
+          <p className="text-sm text-muted-foreground mt-1">{payments.length} {t("payments.totalPayments")}</p>
         </div>
         <Button onClick={() => { setForm({ memberId: "", subscriptionId: "", amount: "", method: "cash", reference: "", comment: "", date: format(new Date(), "yyyy-MM-dd") }); setDialogOpen(true); }} data-testid="button-add-payment">
           <Plus className="w-4 h-4 mr-2" />
-          Record Payment
+          {t("payments.recordPayment")}
         </Button>
       </div>
 
@@ -121,8 +123,8 @@ export default function PaymentsPage() {
       ) : payments.length === 0 ? (
         <div className="glass-card p-12 text-center">
           <Wallet className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
-          <h3 className="text-lg font-semibold mb-2">No payments</h3>
-          <p className="text-sm text-muted-foreground">Record your first payment</p>
+          <h3 className="text-lg font-semibold mb-2">{t("payments.noPayments")}</h3>
+          <p className="text-sm text-muted-foreground">{t("payments.recordFirst")}</p>
         </div>
       ) : (
         <Card className="glass-card border-0">
@@ -130,12 +132,12 @@ export default function PaymentsPage() {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Date</TableHead>
-                  <TableHead>Member</TableHead>
-                  <TableHead>Amount</TableHead>
-                  <TableHead>Method</TableHead>
-                  <TableHead>Reference</TableHead>
-                  <TableHead>Comment</TableHead>
+                  <TableHead>{t("common.date")}</TableHead>
+                  <TableHead>{t("subscriptions.member")}</TableHead>
+                  <TableHead>{t("common.amount")}</TableHead>
+                  <TableHead>{t("common.method")}</TableHead>
+                  <TableHead>{t("common.reference")}</TableHead>
+                  <TableHead>{t("common.comment")}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -158,14 +160,14 @@ export default function PaymentsPage() {
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent className="glass-card border-0 max-w-lg">
           <DialogHeader>
-            <DialogTitle>Record Payment</DialogTitle>
-            <DialogDescription>Add a payment for a subscription</DialogDescription>
+            <DialogTitle>{t("payments.recordPayment")}</DialogTitle>
+            <DialogDescription>{t("payments.addPayment")}</DialogDescription>
           </DialogHeader>
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="space-y-2">
-              <Label>Member *</Label>
+              <Label>{t("subscriptions.member")} *</Label>
               <Select value={form.memberId} onValueChange={(v) => setForm({ ...form, memberId: v, subscriptionId: "" })}>
-                <SelectTrigger data-testid="select-payment-member"><SelectValue placeholder="Select member" /></SelectTrigger>
+                <SelectTrigger data-testid="select-payment-member"><SelectValue placeholder={t("payments.selectMember")} /></SelectTrigger>
                 <SelectContent>
                   {members.map((m) => (
                     <SelectItem key={m.id} value={m.id}>{m.firstName} {m.lastName}</SelectItem>
@@ -174,9 +176,9 @@ export default function PaymentsPage() {
               </Select>
             </div>
             <div className="space-y-2">
-              <Label>Subscription *</Label>
+              <Label>{t("payments.subscription")} *</Label>
               <Select value={form.subscriptionId} onValueChange={(v) => setForm({ ...form, subscriptionId: v })}>
-                <SelectTrigger data-testid="select-payment-subscription"><SelectValue placeholder="Select subscription" /></SelectTrigger>
+                <SelectTrigger data-testid="select-payment-subscription"><SelectValue placeholder={t("payments.selectSubscription")} /></SelectTrigger>
                 <SelectContent>
                   {memberSubs.map((s) => (
                     <SelectItem key={s.id} value={s.id}>{s.type} ({s.startDate} → {s.endDate}) - Credit: {(parseFloat(s.totalAmount) - parseFloat(s.paidAmount)).toFixed(2)} MAD</SelectItem>
@@ -186,39 +188,39 @@ export default function PaymentsPage() {
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label>Amount (MAD) *</Label>
+                <Label>{t("payments.amountMAD")} *</Label>
                 <Input data-testid="input-payment-amount" type="number" step="0.01" value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} required />
               </div>
               <div className="space-y-2">
-                <Label>Method</Label>
+                <Label>{t("common.method")}</Label>
                 <Select value={form.method} onValueChange={(v: any) => setForm({ ...form, method: v })}>
                   <SelectTrigger data-testid="select-payment-method"><SelectValue /></SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="cash">Cash</SelectItem>
-                    <SelectItem value="card">Card</SelectItem>
-                    <SelectItem value="transfer">Transfer</SelectItem>
-                    <SelectItem value="check">Check</SelectItem>
+                    <SelectItem value="cash">{t("common.cash")}</SelectItem>
+                    <SelectItem value="card">{t("common.card")}</SelectItem>
+                    <SelectItem value="transfer">{t("common.transfer")}</SelectItem>
+                    <SelectItem value="check">{t("common.check")}</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label>Date</Label>
+                <Label>{t("common.date")}</Label>
                 <Input data-testid="input-payment-date" type="date" value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} />
               </div>
               <div className="space-y-2">
-                <Label>Reference</Label>
+                <Label>{t("common.reference")}</Label>
                 <Input data-testid="input-payment-reference" value={form.reference} onChange={(e) => setForm({ ...form, reference: e.target.value })} />
               </div>
             </div>
             <div className="space-y-2">
-              <Label>Comment</Label>
+              <Label>{t("common.comment")}</Label>
               <Textarea data-testid="input-payment-comment" value={form.comment} onChange={(e) => setForm({ ...form, comment: e.target.value })} className="resize-none" />
             </div>
             <DialogFooter>
               <Button type="submit" disabled={createMutation.isPending} data-testid="button-save-payment">
-                Record Payment
+                {t("payments.recordPayment")}
               </Button>
             </DialogFooter>
           </form>

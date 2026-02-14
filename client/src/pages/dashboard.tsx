@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useAuth } from "@/lib/auth";
 import { useQuery } from "@tanstack/react-query";
 import { authFetch } from "@/lib/auth";
+import { useI18n } from "@/lib/i18n";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -86,6 +87,7 @@ function StatCard({ title, value, children, icon: Icon, gradient, testId }: {
 
 export default function DashboardPage() {
   const { activeClubId } = useAuth();
+  const { t } = useI18n();
 
   const todayStr = format(new Date(), "yyyy-MM-dd");
   const [dateFrom, setDateFrom] = useState(todayStr);
@@ -106,9 +108,9 @@ export default function DashboardPage() {
       <div className="flex-1 p-6 flex items-center justify-center">
         <div className="text-center glass-card p-8 max-w-md">
           <AlertCircle className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
-          <h2 className="text-xl font-semibold mb-2">No Club Selected</h2>
+          <h2 className="text-xl font-semibold mb-2">{t("common.noClub")}</h2>
           <p className="text-sm text-muted-foreground">
-            Please select a club from the sidebar or create one in the Clubs page to view the dashboard.
+            {t("common.selectClubMsg")}
           </p>
         </div>
       </div>
@@ -192,13 +194,13 @@ export default function DashboardPage() {
     <div className="flex-1 p-6 space-y-6 overflow-auto">
       <div className="flex items-center justify-between gap-4 flex-wrap">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight" data-testid="text-dashboard-title">Dashboard</h1>
-          <p className="text-sm text-muted-foreground mt-1">Overview of your gym performance</p>
+          <h1 className="text-2xl font-bold tracking-tight" data-testid="text-dashboard-title">{t("dashboard.title")}</h1>
+          <p className="text-sm text-muted-foreground mt-1">{t("dashboard.subtitle")}</p>
         </div>
         <div className="flex items-center gap-3 flex-wrap">
           <div className="flex items-center gap-2">
             <div className="space-y-1">
-              <Label className="text-xs text-muted-foreground">From</Label>
+              <Label className="text-xs text-muted-foreground">{t("common.from")}</Label>
               <Input
                 type="date"
                 value={dateFrom}
@@ -211,7 +213,7 @@ export default function DashboardPage() {
               />
             </div>
             <div className="space-y-1">
-              <Label className="text-xs text-muted-foreground">To</Label>
+              <Label className="text-xs text-muted-foreground">{t("common.to")}</Label>
               <Input
                 type="date"
                 value={dateTo}
@@ -230,29 +232,29 @@ export default function DashboardPage() {
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4" data-testid="stat-cards-row">
         <StatCard
-          title="Revenue"
+          title={t("dashboard.revenue")}
           value={fmt(s.revenue.today)}
           icon={DollarSign}
           gradient="stat-gradient-green"
           testId="card-today-revenue"
         >
-          <p className="text-xs text-muted-foreground mt-1">Month: {fmt(s.revenue.month)}</p>
-          <p className="text-xs text-muted-foreground">Year: {fmt(s.revenue.year)}</p>
+          <p className="text-xs text-muted-foreground mt-1">{t("dashboard.month")}: {fmt(s.revenue.month)}</p>
+          <p className="text-xs text-muted-foreground">{t("dashboard.year")}: {fmt(s.revenue.year)}</p>
         </StatCard>
 
         <StatCard
-          title="Expenses"
+          title={t("dashboard.expenses")}
           value={fmt(s.expenses.today)}
           icon={TrendingDown}
           gradient="stat-gradient-red"
           testId="card-today-expenses"
         >
-          <p className="text-xs text-muted-foreground mt-1">Month: {fmt(s.expenses.month)}</p>
-          <p className="text-xs text-muted-foreground">Year: {fmt(s.expenses.year)}</p>
+          <p className="text-xs text-muted-foreground mt-1">{t("dashboard.month")}: {fmt(s.expenses.month)}</p>
+          <p className="text-xs text-muted-foreground">{t("dashboard.year")}: {fmt(s.expenses.year)}</p>
         </StatCard>
 
         <StatCard
-          title="Net Profit"
+          title={t("dashboard.netProfit")}
           value={fmt(s.netProfit)}
           icon={TrendingUp}
           gradient={s.netProfit >= 0 ? "stat-gradient-green" : "stat-gradient-red"}
@@ -264,60 +266,60 @@ export default function DashboardPage() {
         </StatCard>
 
         <StatCard
-          title="Active Members"
+          title={t("dashboard.activeMembers")}
           value={s.activeMembers}
           icon={UserCheck}
           gradient="stat-gradient-blue"
           testId="card-active-members"
         >
-          <p className="text-xs text-muted-foreground mt-1">Total: {s.members.total}</p>
-          <p className="text-xs text-muted-foreground">Renewal rate: {s.renewalPercent}%</p>
+          <p className="text-xs text-muted-foreground mt-1">{t("common.total")}: {s.members.total}</p>
+          <p className="text-xs text-muted-foreground">{t("dashboard.renewalRate")}: {s.renewalPercent}%</p>
         </StatCard>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <StatCard
-          title="Cash Breakdown"
+          title={t("dashboard.cashBreakdown")}
           value={fmt(s.todayByMethod.cash)}
           icon={Banknote}
           gradient="stat-gradient-yellow"
           testId="card-cash-breakdown"
         >
-          <p className="text-xs text-muted-foreground mt-1">Card: {fmt(s.todayByMethod.card)}</p>
-          <p className="text-xs text-muted-foreground">Transfer: {fmt(s.todayByMethod.transfer)}</p>
-          <p className="text-xs text-muted-foreground">Check: {fmt(s.todayByMethod.check)}</p>
+          <p className="text-xs text-muted-foreground mt-1">{t("common.card")}: {fmt(s.todayByMethod.card)}</p>
+          <p className="text-xs text-muted-foreground">{t("common.transfer")}: {fmt(s.todayByMethod.transfer)}</p>
+          <p className="text-xs text-muted-foreground">{t("common.check")}: {fmt(s.todayByMethod.check)}</p>
         </StatCard>
 
         <StatCard
-          title="Outstanding Credit"
+          title={t("dashboard.outstandingCredit")}
           value={fmt(s.credits.total)}
           icon={CreditCard}
           gradient="stat-gradient-orange"
           testId="card-today-credit"
         >
-          <p className="text-xs text-muted-foreground mt-1">Month: {fmt(s.credits.month)}</p>
-          <p className="text-xs text-muted-foreground">{s.credits.membersCount} members</p>
+          <p className="text-xs text-muted-foreground mt-1">{t("dashboard.month")}: {fmt(s.credits.month)}</p>
+          <p className="text-xs text-muted-foreground">{s.credits.membersCount} {t("dashboard.members")}</p>
         </StatCard>
 
         <StatCard
-          title="Active Subscriptions"
+          title={t("dashboard.activeSubscriptions")}
           value={s.subscriptions.active}
           icon={Users}
           gradient="stat-gradient-blue"
           testId="card-active-subs"
         >
-          <p className="text-xs text-muted-foreground mt-1">Expiring today: {s.subscriptions.expiringToday}</p>
-          <p className="text-xs text-muted-foreground">Expiring this month: {s.subscriptions.expiringMonth}</p>
+          <p className="text-xs text-muted-foreground mt-1">{t("dashboard.expiringToday")}: {s.subscriptions.expiringToday}</p>
+          <p className="text-xs text-muted-foreground">{t("dashboard.expiringThisMonth")}: {s.subscriptions.expiringMonth}</p>
         </StatCard>
 
         <StatCard
-          title="Renewal Rate"
+          title={t("dashboard.renewalRate")}
           value={`${s.renewalPercent}%`}
           icon={RefreshCw}
           gradient="stat-gradient-green"
           testId="card-renewal-rate"
         >
-          <p className="text-xs text-muted-foreground mt-1">Members who re-subscribed</p>
+          <p className="text-xs text-muted-foreground mt-1">{t("dashboard.membersReSubscribed")}</p>
         </StatCard>
       </div>
 
@@ -325,21 +327,21 @@ export default function DashboardPage() {
         <div className="lg:col-span-1">
           <Card className="glass-card border-0 h-full">
             <CardHeader className="pb-2 flex flex-row items-center justify-between gap-2 flex-wrap">
-              <CardTitle className="text-base font-semibold">Subscriptions ({dateLabel})</CardTitle>
+              <CardTitle className="text-base font-semibold">{t("dashboard.subscriptions")} ({dateLabel})</CardTitle>
               <Badge variant="secondary" className="no-default-active-elevate">{s.todaySubPayments.length}</Badge>
             </CardHeader>
             <CardContent>
               <div className="max-h-64 overflow-auto space-y-2" data-testid="table-today-subscriptions">
                 {s.todaySubPayments.length === 0 ? (
-                  <p className="text-sm text-muted-foreground text-center py-4">No subscriptions in this period</p>
+                  <p className="text-sm text-muted-foreground text-center py-4">{t("dashboard.noSubsInPeriod")}</p>
                 ) : (
                   <table className="w-full text-sm">
                     <thead>
                       <tr className="text-xs text-muted-foreground border-b">
-                        <th className="text-left py-1 font-medium">Name</th>
-                        <th className="text-right py-1 font-medium">Amount</th>
-                        <th className="text-right py-1 font-medium">Credit</th>
-                        <th className="text-right py-1 font-medium">Method</th>
+                        <th className="text-left py-1 font-medium">{t("common.name")}</th>
+                        <th className="text-right py-1 font-medium">{t("common.amount")}</th>
+                        <th className="text-right py-1 font-medium">{t("dashboard.credit")}</th>
+                        <th className="text-right py-1 font-medium">{t("common.method")}</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -374,13 +376,13 @@ export default function DashboardPage() {
         <div className="lg:col-span-1">
           <Card className="glass-card border-0 h-full">
             <CardHeader className="pb-2">
-              <CardTitle className="text-base font-semibold">Operations</CardTitle>
+              <CardTitle className="text-base font-semibold">{t("dashboard.operations")}</CardTitle>
             </CardHeader>
             <CardContent>
               <div className="h-64" data-testid="chart-operations">
                 {methodData.length === 0 ? (
                   <div className="flex items-center justify-center h-full">
-                    <p className="text-sm text-muted-foreground">No data available</p>
+                    <p className="text-sm text-muted-foreground">{t("common.noData")}</p>
                   </div>
                 ) : (
                   <ResponsiveContainer width="100%" height="100%">
@@ -412,26 +414,26 @@ export default function DashboardPage() {
         <div className="lg:col-span-1 space-y-4">
           <Card className="glass-card border-0" data-testid="card-expiring-subscriptions">
             <CardHeader className="pb-2">
-              <CardTitle className="text-base font-semibold">Expiring Subscriptions</CardTitle>
+              <CardTitle className="text-base font-semibold">{t("dashboard.expiringSubscriptions")}</CardTitle>
             </CardHeader>
             <CardContent>
               <div className="space-y-3">
                 <div className="flex items-center justify-between gap-2 flex-wrap">
-                  <span className="text-sm text-muted-foreground">Expiring Today</span>
+                  <span className="text-sm text-muted-foreground">{t("dashboard.expiringToday")}</span>
                   <span className="text-lg font-bold" data-testid="stat-expiring-today">{s.subscriptions.expiringToday}</span>
                 </div>
                 <div className="flex items-center justify-between gap-2 flex-wrap">
-                  <span className="text-sm text-muted-foreground">Expiring This Month</span>
+                  <span className="text-sm text-muted-foreground">{t("dashboard.expiringThisMonth")}</span>
                   <span className="text-lg font-bold" data-testid="stat-expiring-month">{s.subscriptions.expiringMonth}</span>
                 </div>
                 <div className="flex items-center justify-between gap-2 flex-wrap">
-                  <span className="text-sm text-muted-foreground">Active Subscriptions</span>
+                  <span className="text-sm text-muted-foreground">{t("dashboard.activeSubscriptions")}</span>
                   <span className="text-lg font-bold" data-testid="stat-active-subs">{s.subscriptions.active}</span>
                 </div>
               </div>
               {s.expiringTodayMembers.length > 0 && (
                 <div className="mt-3 pt-3 border-t border-border/30 max-h-32 overflow-auto">
-                  <p className="text-xs text-muted-foreground font-medium mb-1">Expiring today:</p>
+                  <p className="text-xs text-muted-foreground font-medium mb-1">{t("dashboard.expiringToday2")}</p>
                   {s.expiringTodayMembers.map((m) => (
                     <div key={m.id} className="text-xs flex items-center justify-between gap-2 flex-wrap py-0.5" data-testid={`row-expiring-${m.id}`}>
                       <Link href={`/members/${m.memberId}`} className="text-primary hover:underline" data-testid={`link-expiring-${m.id}`}>{m.memberName}</Link>
@@ -445,20 +447,20 @@ export default function DashboardPage() {
 
           <Card className="glass-card border-0" data-testid="card-members">
             <CardHeader className="pb-2">
-              <CardTitle className="text-base font-semibold">Members</CardTitle>
+              <CardTitle className="text-base font-semibold">{t("dashboard.activeMembers")}</CardTitle>
             </CardHeader>
             <CardContent>
               <div className="space-y-3">
                 <div className="flex items-center justify-between gap-2 flex-wrap">
-                  <span className="text-sm text-muted-foreground">Total Members</span>
+                  <span className="text-sm text-muted-foreground">{t("dashboard.totalMembers")}</span>
                   <span className="text-lg font-bold" data-testid="stat-total-members">{s.members.total}</span>
                 </div>
                 <div className="flex items-center justify-between gap-2 flex-wrap">
-                  <span className="text-sm text-muted-foreground">Active Members</span>
+                  <span className="text-sm text-muted-foreground">{t("dashboard.activeMembers")}</span>
                   <span className="text-lg font-bold" data-testid="stat-active-members">{s.activeMembers}</span>
                 </div>
                 <div className="flex items-center justify-between gap-2 flex-wrap">
-                  <span className="text-sm text-muted-foreground">Renewal Rate</span>
+                  <span className="text-sm text-muted-foreground">{t("dashboard.renewalRate")}</span>
                   <span className="text-lg font-bold" data-testid="stat-renewal-rate">{s.renewalPercent}%</span>
                 </div>
               </div>
@@ -470,7 +472,7 @@ export default function DashboardPage() {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4" data-testid="row-3">
         <Card className="glass-card border-0">
           <CardHeader className="pb-2">
-            <CardTitle className="text-base font-semibold">Revenue Trend</CardTitle>
+            <CardTitle className="text-base font-semibold">{t("dashboard.revenueTrend")}</CardTitle>
           </CardHeader>
           <CardContent>
             <div className="h-64" data-testid="chart-revenue-trend">
@@ -489,13 +491,13 @@ export default function DashboardPage() {
 
         <Card className="glass-card border-0">
           <CardHeader className="pb-2">
-            <CardTitle className="text-base font-semibold">Subscription Types</CardTitle>
+            <CardTitle className="text-base font-semibold">{t("dashboard.subscriptionTypes")}</CardTitle>
           </CardHeader>
           <CardContent>
             <div className="h-64" data-testid="chart-subscription-types">
               {subTypeData.length === 0 ? (
                 <div className="flex items-center justify-center h-full">
-                  <p className="text-sm text-muted-foreground">No data available</p>
+                  <p className="text-sm text-muted-foreground">{t("common.noData")}</p>
                 </div>
               ) : (
                 <ResponsiveContainer width="100%" height="100%">
@@ -529,7 +531,7 @@ export default function DashboardPage() {
           <CardHeader className="pb-2 flex flex-row items-center justify-between gap-2 flex-wrap">
             <CardTitle className="text-base font-semibold flex items-center gap-2">
               <CalendarClock className="w-4 h-4" />
-              Expiring Soon
+              {t("dashboard.expiringSoon")}
             </CardTitle>
             <div className="flex items-center gap-2">
               {s.expiringMonthMembers.filter(m => m.phone).length > 0 && (
@@ -545,7 +547,7 @@ export default function DashboardPage() {
                   )}
                 >
                   <SiWhatsapp className="w-3.5 h-3.5" />
-                  Send All
+                  {t("common.sendAll")}
                 </Button>
               )}
               <Badge variant="secondary" className="no-default-active-elevate">{s.expiringMonthMembers.length}</Badge>
@@ -554,14 +556,14 @@ export default function DashboardPage() {
           <CardContent>
             <div className="max-h-72 overflow-auto space-y-2" data-testid="list-expiring-whatsapp">
               {s.expiringMonthMembers.length === 0 ? (
-                <p className="text-sm text-muted-foreground text-center py-4">No expiring subscriptions this month</p>
+                <p className="text-sm text-muted-foreground text-center py-4">{t("dashboard.noExpiring")}</p>
               ) : (
                 <table className="w-full text-sm">
                   <thead>
                     <tr className="text-xs text-muted-foreground border-b">
-                      <th className="text-left py-1 font-medium">Member</th>
-                      <th className="text-left py-1 font-medium">Expires</th>
-                      <th className="text-right py-1 font-medium">Action</th>
+                      <th className="text-left py-1 font-medium">{t("dashboard.member")}</th>
+                      <th className="text-left py-1 font-medium">{t("dashboard.expires")}</th>
+                      <th className="text-right py-1 font-medium">{t("dashboard.action")}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -582,11 +584,11 @@ export default function DashboardPage() {
                                 rel="noopener noreferrer"
                               >
                                 <SiWhatsapp className="w-4 h-4" />
-                                Send
+                                {t("common.send")}
                               </a>
                             </Button>
                           ) : (
-                            <span className="text-xs text-muted-foreground">No phone</span>
+                            <span className="text-xs text-muted-foreground">{t("common.noPhone")}</span>
                           )}
                         </td>
                       </tr>
@@ -602,7 +604,7 @@ export default function DashboardPage() {
           <CardHeader className="pb-2 flex flex-row items-center justify-between gap-2 flex-wrap">
             <CardTitle className="text-base font-semibold flex items-center gap-2">
               <CreditCard className="w-4 h-4" />
-              Members with Credit
+              {t("dashboard.membersWithCredit")}
             </CardTitle>
             <div className="flex items-center gap-2">
               {s.membersWithCredit.filter(m => m.phone).length > 0 && (
@@ -618,7 +620,7 @@ export default function DashboardPage() {
                   )}
                 >
                   <SiWhatsapp className="w-3.5 h-3.5" />
-                  Send All
+                  {t("common.sendAll")}
                 </Button>
               )}
               <Badge variant="secondary" className="no-default-active-elevate">{s.membersWithCredit.length}</Badge>
@@ -627,14 +629,14 @@ export default function DashboardPage() {
           <CardContent>
             <div className="max-h-72 overflow-auto space-y-2" data-testid="list-credit-whatsapp">
               {s.membersWithCredit.length === 0 ? (
-                <p className="text-sm text-muted-foreground text-center py-4">No members with outstanding credit</p>
+                <p className="text-sm text-muted-foreground text-center py-4">{t("dashboard.noCredit")}</p>
               ) : (
                 <table className="w-full text-sm">
                   <thead>
                     <tr className="text-xs text-muted-foreground border-b">
-                      <th className="text-left py-1 font-medium">Member</th>
-                      <th className="text-right py-1 font-medium">Credit</th>
-                      <th className="text-right py-1 font-medium">Action</th>
+                      <th className="text-left py-1 font-medium">{t("dashboard.member")}</th>
+                      <th className="text-right py-1 font-medium">{t("dashboard.credit")}</th>
+                      <th className="text-right py-1 font-medium">{t("dashboard.action")}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -657,11 +659,11 @@ export default function DashboardPage() {
                                 rel="noopener noreferrer"
                               >
                                 <SiWhatsapp className="w-4 h-4" />
-                                Send
+                                {t("common.send")}
                               </a>
                             </Button>
                           ) : (
-                            <span className="text-xs text-muted-foreground">No phone</span>
+                            <span className="text-xs text-muted-foreground">{t("common.noPhone")}</span>
                           )}
                         </td>
                       </tr>

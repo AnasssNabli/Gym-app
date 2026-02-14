@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { authFetch, useAuth } from "@/lib/auth";
+import { useI18n } from "@/lib/i18n";
 import type { DailyClosure } from "@shared/schema";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -13,6 +14,7 @@ import { useLocation } from "wouter";
 
 export default function ClosureHistoryPage() {
   const { activeClubId } = useAuth();
+  const { t } = useI18n();
   const [, navigate] = useLocation();
 
   const { data: closures = [], isLoading } = useQuery<(DailyClosure & { closedByName?: string })[]>({
@@ -32,8 +34,8 @@ export default function ClosureHistoryPage() {
       <div className="flex-1 p-6 flex items-center justify-center">
         <div className="text-center glass-card p-8 max-w-md">
           <AlertCircle className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
-          <h2 className="text-xl font-semibold mb-2">No Club Selected</h2>
-          <p className="text-sm text-muted-foreground">Select a club to view closure history.</p>
+          <h2 className="text-xl font-semibold mb-2">{t("common.noClub")}</h2>
+          <p className="text-sm text-muted-foreground">{t("closureHistory.selectClub")}</p>
         </div>
       </div>
     );
@@ -47,13 +49,13 @@ export default function ClosureHistoryPage() {
             <ArrowLeft className="w-4 h-4" />
           </Button>
           <div>
-            <h1 className="text-2xl font-bold tracking-tight" data-testid="text-closure-history-title">Closure History</h1>
-            <p className="text-sm text-muted-foreground mt-1">All recorded closures for this club</p>
+            <h1 className="text-2xl font-bold tracking-tight" data-testid="text-closure-history-title">{t("closureHistory.title")}</h1>
+            <p className="text-sm text-muted-foreground mt-1">{t("closureHistory.subtitle")}</p>
           </div>
         </div>
         <Badge variant="secondary" className="no-default-active-elevate gap-1 text-sm py-1.5 px-3" data-testid="badge-closure-count">
           <History className="w-3 h-3" />
-          {closures.length} {closures.length === 1 ? "closure" : "closures"}
+          {closures.length} {closures.length === 1 ? t("closureHistory.closure") : t("closureHistory.closures")}
         </Badge>
       </div>
 
@@ -66,25 +68,25 @@ export default function ClosureHistoryPage() {
           ) : closures.length === 0 ? (
             <div className="text-center py-12">
               <History className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
-              <p className="text-lg font-medium mb-1">No closures recorded yet</p>
-              <p className="text-sm text-muted-foreground">Closures will appear here after you close a period.</p>
+              <p className="text-lg font-medium mb-1">{t("closureHistory.noClosures")}</p>
+              <p className="text-sm text-muted-foreground">{t("closureHistory.willAppear")}</p>
             </div>
           ) : (
             <div className="overflow-auto" data-testid="table-full-closure-history">
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>Date / Period</TableHead>
-                    <TableHead>Income</TableHead>
-                    <TableHead>Expenses</TableHead>
-                    <TableHead>Trials</TableHead>
-                    <TableHead>Net Amount</TableHead>
-                    <TableHead>Transfer Method</TableHead>
-                    <TableHead>Reference</TableHead>
-                    <TableHead>Notes</TableHead>
-                    <TableHead>Closed By</TableHead>
-                    <TableHead>Closed At</TableHead>
-                    <TableHead>Status</TableHead>
+                    <TableHead>{t("closureHistory.datePeriod")}</TableHead>
+                    <TableHead>{t("closures.income")}</TableHead>
+                    <TableHead>{t("closures.expenses")}</TableHead>
+                    <TableHead>{t("closures.trials")}</TableHead>
+                    <TableHead>{t("closures.netAmount")}</TableHead>
+                    <TableHead>{t("closureHistory.transferMethod")}</TableHead>
+                    <TableHead>{t("common.reference")}</TableHead>
+                    <TableHead>{t("common.notes")}</TableHead>
+                    <TableHead>{t("closures.closedBy")}</TableHead>
+                    <TableHead>{t("closures.closedAt")}</TableHead>
+                    <TableHead>{t("common.status")}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>

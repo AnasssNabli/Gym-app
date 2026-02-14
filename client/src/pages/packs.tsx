@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { authFetch, useAuth } from "@/lib/auth";
 import { queryClient } from "@/lib/queryClient";
+import { useI18n } from "@/lib/i18n";
 import type { Pack } from "@shared/schema";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -22,24 +23,25 @@ import {
 import { useToast } from "@/hooks/use-toast";
 import { Plus, Package, Pencil, Trash2, AlertCircle } from "lucide-react";
 
-function formatDuration(days: number): string {
-  if (days === 1) return "1 Day";
-  if (days < 30) return `${days} Days`;
-  const months = Math.round(days / 30);
-  if (months === 1) return "1 Month";
-  if (months < 12) return `${months} Months`;
-  const years = Math.round(days / 365);
-  if (years === 1) return "1 Year";
-  return `${years} Years`;
-}
-
 export default function PacksPage() {
   const { toast } = useToast();
   const { activeClubId } = useAuth();
+  const { t } = useI18n();
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingPack, setEditingPack] = useState<Pack | null>(null);
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [form, setForm] = useState({ name: "", durationDays: "30", price: "" });
+
+  function formatDuration(days: number): string {
+    if (days === 1) return `1 ${t("duration.day")}`;
+    if (days < 30) return `${days} ${t("duration.days")}`;
+    const months = Math.round(days / 30);
+    if (months === 1) return `1 ${t("duration.month")}`;
+    if (months < 12) return `${months} ${t("duration.months")}`;
+    const years = Math.round(days / 365);
+    if (years === 1) return `1 ${t("duration.year")}`;
+    return `${years} ${t("duration.years")}`;
+  }
 
   const { data: packsList = [], isLoading } = useQuery<Pack[]>({
     queryKey: ["/api/packs", activeClubId],
@@ -59,9 +61,9 @@ export default function PacksPage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/packs", activeClubId] });
       setDialogOpen(false);
-      toast({ title: "Pack created" });
+      toast({ title: t("packs.created") });
     },
-    onError: (err: any) => toast({ title: "Error", description: err.message, variant: "destructive" }),
+    onError: (err: any) => toast({ title: t("common.error"), description: err.message, variant: "destructive" }),
   });
 
   const updateMutation = useMutation({
@@ -73,9 +75,9 @@ export default function PacksPage() {
       queryClient.invalidateQueries({ queryKey: ["/api/packs", activeClubId] });
       setDialogOpen(false);
       setEditingPack(null);
-      toast({ title: "Pack updated" });
+      toast({ title: t("packs.updated") });
     },
-    onError: (err: any) => toast({ title: "Error", description: err.message, variant: "destructive" }),
+    onError: (err: any) => toast({ title: t("common.error"), description: err.message, variant: "destructive" }),
   });
 
   const deleteMutation = useMutation({
@@ -86,9 +88,9 @@ export default function PacksPage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/packs", activeClubId] });
       setDeleteId(null);
-      toast({ title: "Pack deleted" });
+      toast({ title: t("packs.deleted") });
     },
-    onError: (err: any) => toast({ title: "Error", description: err.message, variant: "destructive" }),
+    onError: (err: any) => toast({ title: t("common.error"), description: err.message, variant: "destructive" }),
   });
 
   const openCreate = () => {
@@ -123,8 +125,8 @@ export default function PacksPage() {
       <div className="flex-1 p-6 flex items-center justify-center">
         <div className="text-center glass-card p-8 max-w-md">
           <AlertCircle className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
-          <h2 className="text-xl font-semibold mb-2">No Club Selected</h2>
-          <p className="text-sm text-muted-foreground">Select a club to manage packs.</p>
+          <h2 className="text-xl font-semibold mb-2">{t("common.noClub")}</h2>
+          <p className="text-sm text-muted-foreground">{t("packs.selectClub")}</p>
         </div>
       </div>
     );
@@ -134,12 +136,12 @@ export default function PacksPage() {
     <div className="flex-1 p-6 space-y-6 overflow-auto">
       <div className="flex items-center justify-between gap-4 flex-wrap">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight" data-testid="text-packs-title">Packs</h1>
-          <p className="text-sm text-muted-foreground mt-1">{packsList.length} subscription packs</p>
+          <h1 className="text-2xl font-bold tracking-tight" data-testid="text-packs-title">{t("packs.title")}</h1>
+          <p className="text-sm text-muted-foreground mt-1">{packsList.length} {t("packs.subtitle")}</p>
         </div>
         <Button onClick={openCreate} data-testid="button-add-pack">
           <Plus className="w-4 h-4 mr-2" />
-          Add Pack
+          {t("packs.addPack")}
         </Button>
       </div>
 
@@ -150,8 +152,8 @@ export default function PacksPage() {
       ) : packsList.length === 0 ? (
         <div className="glass-card p-12 text-center">
           <Package className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
-          <h3 className="text-lg font-semibold mb-2">No packs yet</h3>
-          <p className="text-sm text-muted-foreground">Create subscription packs like "1 Month - 200 MAD"</p>
+          <h3 className="text-lg font-semibold mb-2">{t("packs.noPacks")}</h3>
+          <p className="text-sm text-muted-foreground">{t("packs.createLike")}</p>
         </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -191,12 +193,12 @@ export default function PacksPage() {
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent className="glass-card border-0 max-w-md">
           <DialogHeader>
-            <DialogTitle>{editingPack ? "Edit Pack" : "New Pack"}</DialogTitle>
-            <DialogDescription>{editingPack ? "Update this subscription pack" : "Create a new subscription pack"}</DialogDescription>
+            <DialogTitle>{editingPack ? t("packs.editPack") : t("packs.newPack")}</DialogTitle>
+            <DialogDescription>{editingPack ? t("packs.updateThis") : t("packs.createNew")}</DialogDescription>
           </DialogHeader>
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="space-y-2">
-              <Label>Pack Name *</Label>
+              <Label>{t("packs.packName")} *</Label>
               <Input
                 data-testid="input-pack-name"
                 placeholder="e.g. Monthly, 3 Months, Annual"
@@ -207,7 +209,7 @@ export default function PacksPage() {
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label>Duration (days) *</Label>
+                <Label>{t("packs.durationDays")} *</Label>
                 <Input
                   data-testid="input-pack-duration"
                   type="number"
@@ -219,7 +221,7 @@ export default function PacksPage() {
                 />
               </div>
               <div className="space-y-2">
-                <Label>Price (MAD) *</Label>
+                <Label>{t("packs.priceMAD")} *</Label>
                 <Input
                   data-testid="input-pack-price"
                   type="number"
@@ -233,11 +235,11 @@ export default function PacksPage() {
               </div>
             </div>
             <p className="text-xs text-muted-foreground">
-              Preview: {form.name || "Pack"} - {form.durationDays ? formatDuration(parseInt(form.durationDays)) : "?"} - {form.price || "?"} MAD
+              {t("packs.preview")}: {form.name || "Pack"} - {form.durationDays ? formatDuration(parseInt(form.durationDays)) : "?"} - {form.price || "?"} MAD
             </p>
             <DialogFooter>
               <Button type="submit" disabled={createMutation.isPending || updateMutation.isPending} data-testid="button-save-pack">
-                {editingPack ? "Update Pack" : "Create Pack"}
+                {editingPack ? t("packs.updatePack") : t("packs.createPack")}
               </Button>
             </DialogFooter>
           </form>
@@ -247,16 +249,16 @@ export default function PacksPage() {
       <AlertDialog open={!!deleteId} onOpenChange={(open) => !open && setDeleteId(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Delete Pack</AlertDialogTitle>
-            <AlertDialogDescription>Are you sure you want to delete this pack? This action cannot be undone.</AlertDialogDescription>
+            <AlertDialogTitle>{t("packs.deletePack")}</AlertDialogTitle>
+            <AlertDialogDescription>{t("packs.deleteConfirm")}</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel data-testid="button-cancel-delete">Cancel</AlertDialogCancel>
+            <AlertDialogCancel data-testid="button-cancel-delete">{t("common.cancel")}</AlertDialogCancel>
             <AlertDialogAction
               onClick={() => deleteId && deleteMutation.mutate(deleteId)}
               data-testid="button-confirm-delete"
             >
-              Delete
+              {t("common.delete")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

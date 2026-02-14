@@ -79,7 +79,17 @@ A modern multi-club gym management web application with glassmorphism UI. Built 
 - Logic: when subscription is expired, turnstile should not open for that member
 - Integration points: POST /api/access/check already validates member status, will be extended for biometric device API
 
+## Internationalization (i18n)
+- **File**: `client/src/lib/i18n.tsx` - I18nProvider context, useI18n hook, all translations
+- **Languages**: French (fr, default), Arabic (ar, with RTL), English (en)
+- **Storage**: localStorage key `gym_language`, defaults to French
+- **RTL**: Arabic mode sets `dir="rtl"` and `lang="ar"` on `<html>` element
+- **Usage**: `const { t, language, setLanguage, dir } = useI18n();` then `t("key.subkey")`
+- **Switcher**: Globe icon in top header bar, dropdown with 3 language options
+- **Coverage**: All pages, sidebar, login, dashboard, members, subscriptions, payments, expenses, packs, closures, agents
+
 ## Recent Changes
+- Full i18n integration: French, Arabic (RTL), English with language switcher in header
 - Added biometric access enrollment buttons (Fingerprint + Face) to member form and profile page (placeholder for device API)
 - Restricted subscription pause/edit/delete to admin-only (agents cannot modify subscriptions)
 - Added dedicated Closure History page with full details and "Show All" button

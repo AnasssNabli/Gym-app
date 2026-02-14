@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { authFetch, useAuth } from "@/lib/auth";
 import { queryClient } from "@/lib/queryClient";
+import { useI18n } from "@/lib/i18n";
 import type { Subscription, Member, Pack } from "@shared/schema";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -45,6 +46,7 @@ const TRIAL_PRICE = 30;
 const TRIAL_DURATION = 1;
 
 export default function SubscriptionsPage() {
+  const { t } = useI18n();
   const { toast } = useToast();
   const { activeClubId } = useAuth();
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -93,9 +95,9 @@ export default function SubscriptionsPage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/subscriptions", activeClubId] });
       setDialogOpen(false);
-      toast({ title: isTrialMode ? "Trial session created" : "Subscription created" });
+      toast({ title: isTrialMode ? t("subscriptions.trialCreated") : t("subscriptions.created") });
     },
-    onError: (err: any) => toast({ title: "Error", description: err.message, variant: "destructive" }),
+    onError: (err: any) => toast({ title: t("common.error"), description: err.message, variant: "destructive" }),
   });
 
   const handlePackChange = (packId: string) => {
@@ -175,8 +177,8 @@ export default function SubscriptionsPage() {
       <div className="flex-1 p-6 flex items-center justify-center">
         <div className="text-center glass-card p-8 max-w-md">
           <AlertCircle className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
-          <h2 className="text-xl font-semibold mb-2">No Club Selected</h2>
-          <p className="text-sm text-muted-foreground">Select a club to manage subscriptions.</p>
+          <h2 className="text-xl font-semibold mb-2">{t("common.noClub")}</h2>
+          <p className="text-sm text-muted-foreground">{t("common.selectClubMsg")}</p>
         </div>
       </div>
     );
@@ -186,17 +188,17 @@ export default function SubscriptionsPage() {
     <div className="flex-1 p-6 space-y-6 overflow-auto">
       <div className="flex items-center justify-between gap-4 flex-wrap">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight" data-testid="text-subscriptions-title">Subscriptions</h1>
-          <p className="text-sm text-muted-foreground mt-1">{subscriptions.length} total subscriptions</p>
+          <h1 className="text-2xl font-bold tracking-tight" data-testid="text-subscriptions-title">{t("subscriptions.title")}</h1>
+          <p className="text-sm text-muted-foreground mt-1">{subscriptions.length} {t("subscriptions.totalSubs")}</p>
         </div>
         <div className="flex items-center gap-2 flex-wrap">
           <Button variant="outline" onClick={() => openCreateDialog(true)} data-testid="button-add-trial">
             <Clock className="w-4 h-4 mr-2" />
-            Trial Session ({TRIAL_PRICE} MAD)
+            {t("subscriptions.trialSession")} ({TRIAL_PRICE} MAD)
           </Button>
           <Button onClick={() => openCreateDialog(false)} data-testid="button-add-subscription">
             <Plus className="w-4 h-4 mr-2" />
-            Add Subscription
+            {t("subscriptions.addSubscription")}
           </Button>
         </div>
       </div>
@@ -208,8 +210,8 @@ export default function SubscriptionsPage() {
       ) : subscriptions.length === 0 ? (
         <div className="glass-card p-12 text-center">
           <CreditCard className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
-          <h3 className="text-lg font-semibold mb-2">No subscriptions</h3>
-          <p className="text-sm text-muted-foreground">Create a subscription for a member</p>
+          <h3 className="text-lg font-semibold mb-2">{t("subscriptions.noSubs")}</h3>
+          <p className="text-sm text-muted-foreground">{t("subscriptions.createForMember")}</p>
         </div>
       ) : (
         <Card className="glass-card border-0">
@@ -217,13 +219,13 @@ export default function SubscriptionsPage() {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Member</TableHead>
-                  <TableHead>Type</TableHead>
-                  <TableHead>Period</TableHead>
-                  <TableHead>Total</TableHead>
-                  <TableHead>Paid</TableHead>
-                  <TableHead>Reste</TableHead>
-                  <TableHead>Status</TableHead>
+                  <TableHead>{t("subscriptions.member")}</TableHead>
+                  <TableHead>{t("common.type")}</TableHead>
+                  <TableHead>{t("subscriptions.period")}</TableHead>
+                  <TableHead>{t("common.total")}</TableHead>
+                  <TableHead>{t("common.paid")}</TableHead>
+                  <TableHead>{t("subscriptions.reste")}</TableHead>
+                  <TableHead>{t("common.status")}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -233,15 +235,15 @@ export default function SubscriptionsPage() {
                     <TableRow key={sub.id} data-testid={`row-subscription-${sub.id}`}>
                       <TableCell className="font-medium">
                         {(sub as any).memberName || sub.memberId}
-                        {sub.isRenewal && <Badge variant="outline" className="ml-1 text-xs no-default-active-elevate" data-testid={`badge-renewal-${sub.id}`}>Renewal</Badge>}
-                        {sub.isTrialSession && <Badge variant="outline" className="ml-1 text-xs no-default-active-elevate" data-testid={`badge-trial-${sub.id}`}>Trial</Badge>}
+                        {sub.isRenewal && <Badge variant="outline" className="ml-1 text-xs no-default-active-elevate" data-testid={`badge-renewal-${sub.id}`}>{t("subscriptions.renewal")}</Badge>}
+                        {sub.isTrialSession && <Badge variant="outline" className="ml-1 text-xs no-default-active-elevate" data-testid={`badge-trial-${sub.id}`}>{t("subscriptions.trialSession")}</Badge>}
                       </TableCell>
                       <TableCell className="capitalize">{sub.type}</TableCell>
                       <TableCell className="text-sm text-muted-foreground">{sub.startDate} → {sub.endDate}</TableCell>
                       <TableCell>{sub.totalAmount} MAD</TableCell>
                       <TableCell>{sub.paidAmount} MAD</TableCell>
                       <TableCell className={credit > 0 ? "text-destructive font-medium" : "text-green-500"}>
-                        {credit > 0 ? `${credit.toFixed(2)} MAD` : "Paid"}
+                        {credit > 0 ? `${credit.toFixed(2)} MAD` : t("common.paid")}
                       </TableCell>
                       <TableCell>
                         <Badge variant={getStatusColor(sub.status) as any}>{sub.status}</Badge>
@@ -258,14 +260,14 @@ export default function SubscriptionsPage() {
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent className="glass-card border-0 max-w-lg">
           <DialogHeader>
-            <DialogTitle>{isTrialMode ? "New Trial Session (S\u00e9ance Essai)" : "New Subscription"}</DialogTitle>
+            <DialogTitle>{isTrialMode ? t("subscriptions.newTrial") : t("subscriptions.newSubscription")}</DialogTitle>
             <DialogDescription>
-              {isTrialMode ? `Record a single trial session at ${TRIAL_PRICE} MAD` : "Create a subscription for a member"}
+              {isTrialMode ? `${t("subscriptions.recordTrial")} ${TRIAL_PRICE} MAD` : t("subscriptions.createForMember")}
             </DialogDescription>
           </DialogHeader>
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="space-y-2">
-              <Label>Member *</Label>
+              <Label>{t("subscriptions.member")} *</Label>
               <Popover open={memberSearchOpen} onOpenChange={setMemberSearchOpen}>
                 <PopoverTrigger asChild>
                   <Button
@@ -278,17 +280,17 @@ export default function SubscriptionsPage() {
                     {form.memberId
                       ? (() => {
                           const m = members.find((m) => m.id === form.memberId);
-                          return m ? `${m.firstName} ${m.lastName}` : "Select member";
+                          return m ? `${m.firstName} ${m.lastName}` : t("subscriptions.searchMember");
                         })()
-                      : "Search member..."}
+                      : t("subscriptions.searchMember")}
                     <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                   </Button>
                 </PopoverTrigger>
                 <PopoverContent className="w-[--radix-popover-trigger-width] p-0" align="start">
                   <Command>
-                    <CommandInput placeholder="Search by name..." data-testid="input-member-search" />
+                    <CommandInput placeholder={t("subscriptions.searchByName")} data-testid="input-member-search" />
                     <CommandList>
-                      <CommandEmpty>No member found.</CommandEmpty>
+                      <CommandEmpty>{t("subscriptions.noMemberFound")}</CommandEmpty>
                       <CommandGroup>
                         {members.filter(m => m.status === "active").map((m) => (
                           <CommandItem
@@ -314,12 +316,12 @@ export default function SubscriptionsPage() {
             {!isTrialMode && (
               <>
                 <div className="space-y-2">
-                  <Label>Pack *</Label>
+                  <Label>{t("subscriptions.pack")} *</Label>
                   {packsList.length === 0 ? (
-                    <p className="text-sm text-muted-foreground">No packs created yet. Go to Packs page to create one.</p>
+                    <p className="text-sm text-muted-foreground">{t("subscriptions.noPacks")}</p>
                   ) : (
                     <Select value={form.packId} onValueChange={handlePackChange}>
-                      <SelectTrigger data-testid="select-subscription-pack"><SelectValue placeholder="Select a pack" /></SelectTrigger>
+                      <SelectTrigger data-testid="select-subscription-pack"><SelectValue placeholder={t("subscriptions.selectPack")} /></SelectTrigger>
                       <SelectContent>
                         {[...packsList].sort((a, b) => a.durationDays - b.durationDays).map((p) => (
                           <SelectItem key={p.id} value={p.id}>{p.name} - {p.price} MAD</SelectItem>
@@ -338,9 +340,9 @@ export default function SubscriptionsPage() {
                   <div>
                     <Label className="text-sm font-medium flex items-center gap-1.5">
                       <RefreshCw className="w-3.5 h-3.5" />
-                      Renewal
+                      {t("subscriptions.renewal")}
                     </Label>
-                    <p className="text-xs text-muted-foreground">Mark as subscription renewal</p>
+                    <p className="text-xs text-muted-foreground">{t("subscriptions.markRenewal")}</p>
                   </div>
                 </div>
               </>
@@ -348,27 +350,27 @@ export default function SubscriptionsPage() {
 
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label>Start Date *</Label>
+                <Label>{t("subscriptions.startDate")} *</Label>
                 <Input data-testid="input-subscription-start" type="date" value={form.startDate} onChange={(e) => handleStartDateChange(e.target.value)} required />
               </div>
               <div className="space-y-2">
-                <Label>End Date *</Label>
+                <Label>{t("subscriptions.endDate")} *</Label>
                 <Input data-testid="input-subscription-end" type="date" value={form.endDate} readOnly />
               </div>
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label>Total Amount (MAD) *</Label>
+                <Label>{t("subscriptions.totalAmount")} *</Label>
                 <Input data-testid="input-subscription-total" type="number" step="0.01" value={form.totalAmount} onChange={(e) => setForm({ ...form, totalAmount: e.target.value })} required readOnly={isTrialMode} />
               </div>
               <div className="space-y-2">
-                <Label>Paid Amount (MAD)</Label>
+                <Label>{t("subscriptions.paidAmount")}</Label>
                 <Input data-testid="input-subscription-paid" type="number" step="0.01" value={form.paidAmount} onChange={(e) => setForm({ ...form, paidAmount: e.target.value })} />
               </div>
             </div>
             <DialogFooter>
               <Button type="submit" disabled={createMutation.isPending} data-testid="button-save-subscription">
-                {isTrialMode ? "Record Trial Session" : "Create Subscription"}
+                {isTrialMode ? t("subscriptions.recordTrialBtn") : t("subscriptions.createBtn")}
               </Button>
             </DialogFooter>
           </form>

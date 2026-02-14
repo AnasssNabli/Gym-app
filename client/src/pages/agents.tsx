@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { authFetch, useAuth } from "@/lib/auth";
 import { queryClient } from "@/lib/queryClient";
+import { useI18n } from "@/lib/i18n";
 import { AVAILABLE_PERMISSIONS } from "@shared/schema";
 import type { User } from "@shared/schema";
 import { Card, CardContent } from "@/components/ui/card";
@@ -26,6 +27,7 @@ import { Plus, Users, Pencil, Trash2, ShieldCheck } from "lucide-react";
 export default function AgentsPage() {
   const { toast } = useToast();
   const { user } = useAuth();
+  const { t } = useI18n();
   const [dialogOpen, setDialogOpen] = useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [deletingAgent, setDeletingAgent] = useState<User | null>(null);
@@ -57,9 +59,9 @@ export default function AgentsPage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/agents", activeClubId] });
       setDialogOpen(false);
-      toast({ title: "Agent created" });
+      toast({ title: t("agents.created") });
     },
-    onError: (err: any) => toast({ title: "Error", description: err.message, variant: "destructive" }),
+    onError: (err: any) => toast({ title: t("common.error"), description: err.message, variant: "destructive" }),
   });
 
   const updateMutation = useMutation({
@@ -70,9 +72,9 @@ export default function AgentsPage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/agents", activeClubId] });
       setDialogOpen(false);
-      toast({ title: "Agent updated" });
+      toast({ title: t("agents.updated") });
     },
-    onError: (err: any) => toast({ title: "Error", description: err.message, variant: "destructive" }),
+    onError: (err: any) => toast({ title: t("common.error"), description: err.message, variant: "destructive" }),
   });
 
   const deleteMutation = useMutation({
@@ -83,9 +85,9 @@ export default function AgentsPage() {
       queryClient.invalidateQueries({ queryKey: ["/api/agents", activeClubId] });
       setDeleteDialogOpen(false);
       setDeletingAgent(null);
-      toast({ title: "Agent deleted" });
+      toast({ title: t("agents.deleted") });
     },
-    onError: (err: any) => toast({ title: "Error", description: err.message, variant: "destructive" }),
+    onError: (err: any) => toast({ title: t("common.error"), description: err.message, variant: "destructive" }),
   });
 
   const openCreate = () => {
@@ -127,7 +129,7 @@ export default function AgentsPage() {
       updateMutation.mutate({ id: editing.id, ...data });
     } else {
       if (!form.password) {
-        toast({ title: "Error", description: "Password is required for new agents", variant: "destructive" });
+        toast({ title: t("common.error"), description: t("agents.passwordRequired"), variant: "destructive" });
         return;
       }
       createMutation.mutate(data);
@@ -148,8 +150,8 @@ export default function AgentsPage() {
       <div className="flex-1 p-6 flex items-center justify-center">
         <div className="text-center glass-card p-8 max-w-md">
           <ShieldCheck className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
-          <h2 className="text-xl font-semibold mb-2">Access Denied</h2>
-          <p className="text-sm text-muted-foreground">Only administrators can manage agents.</p>
+          <h2 className="text-xl font-semibold mb-2">{t("agents.accessDenied")}</h2>
+          <p className="text-sm text-muted-foreground">{t("agents.adminOnly")}</p>
         </div>
       </div>
     );
@@ -159,12 +161,12 @@ export default function AgentsPage() {
     <div className="flex-1 p-6 space-y-6 overflow-auto">
       <div className="flex items-center justify-between gap-4 flex-wrap">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight" data-testid="text-agents-title">Agents</h1>
-          <p className="text-sm text-muted-foreground mt-1">Manage staff users and permissions</p>
+          <h1 className="text-2xl font-bold tracking-tight" data-testid="text-agents-title">{t("agents.title")}</h1>
+          <p className="text-sm text-muted-foreground mt-1">{t("agents.subtitle")}</p>
         </div>
         <Button onClick={openCreate} data-testid="button-add-agent">
           <Plus className="w-4 h-4 mr-2" />
-          Add Agent
+          {t("agents.addAgent")}
         </Button>
       </div>
 
@@ -173,8 +175,8 @@ export default function AgentsPage() {
       ) : agents.length === 0 ? (
         <div className="glass-card p-12 text-center">
           <Users className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
-          <h3 className="text-lg font-semibold mb-2">No agents yet</h3>
-          <p className="text-sm text-muted-foreground">Add your first staff member</p>
+          <h3 className="text-lg font-semibold mb-2">{t("agents.noAgents")}</h3>
+          <p className="text-sm text-muted-foreground">{t("agents.addFirst")}</p>
         </div>
       ) : (
         <Card className="glass-card border-0">
@@ -182,11 +184,11 @@ export default function AgentsPage() {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Username</TableHead>
-                  <TableHead>Display Name</TableHead>
-                  <TableHead>Role</TableHead>
-                  <TableHead>Permissions</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
+                  <TableHead>{t("agents.username")}</TableHead>
+                  <TableHead>{t("agents.displayName")}</TableHead>
+                  <TableHead>{t("agents.role")}</TableHead>
+                  <TableHead>{t("agents.permissions")}</TableHead>
+                  <TableHead className="text-right">{t("common.actions")}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -196,19 +198,19 @@ export default function AgentsPage() {
                     <TableCell data-testid={`text-agent-displayname-${agent.id}`}>{agent.displayName || "—"}</TableCell>
                     <TableCell>
                       <Badge variant={agent.role === "admin" ? "default" : "secondary"} data-testid={`badge-agent-role-${agent.id}`}>
-                        {agent.role}
+                        {agent.role === "admin" ? t("agents.admin") : t("agents.agent")}
                       </Badge>
                     </TableCell>
                     <TableCell>
                       <div className="flex gap-1 flex-wrap">
                         {agent.role === "admin" ? (
-                          <Badge variant="secondary" className="text-xs no-default-hover-elevate">All permissions</Badge>
+                          <Badge variant="secondary" className="text-xs no-default-hover-elevate">{t("agents.allPermissions")}</Badge>
                         ) : (agent.permissions || []).length > 0 ? (
                           (agent.permissions || []).map((p: string) => (
                             <Badge key={p} variant="secondary" className="text-xs capitalize no-default-hover-elevate">{p}</Badge>
                           ))
                         ) : (
-                          <span className="text-sm text-muted-foreground">None</span>
+                          <span className="text-sm text-muted-foreground">{t("agents.none")}</span>
                         )}
                       </div>
                     </TableCell>
@@ -233,12 +235,12 @@ export default function AgentsPage() {
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent className="glass-card border-0 max-w-lg">
           <DialogHeader>
-            <DialogTitle>{editing ? "Edit Agent" : "Add Agent"}</DialogTitle>
-            <DialogDescription>{editing ? "Update agent details and permissions" : "Create a new staff member"}</DialogDescription>
+            <DialogTitle>{editing ? t("agents.editAgent") : t("agents.addAgent")}</DialogTitle>
+            <DialogDescription>{editing ? t("agents.updateDetails") : t("agents.createNew")}</DialogDescription>
           </DialogHeader>
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="space-y-2">
-              <Label>Username *</Label>
+              <Label>{t("agents.username")} *</Label>
               <Input
                 data-testid="input-agent-username"
                 value={form.username}
@@ -247,7 +249,7 @@ export default function AgentsPage() {
               />
             </div>
             <div className="space-y-2">
-              <Label>Display Name</Label>
+              <Label>{t("agents.displayName")}</Label>
               <Input
                 data-testid="input-agent-displayname"
                 value={form.displayName}
@@ -255,7 +257,7 @@ export default function AgentsPage() {
               />
             </div>
             <div className="space-y-2">
-              <Label>{editing ? "Password (leave empty to keep current)" : "Password *"}</Label>
+              <Label>{editing ? t("agents.passwordEdit") : t("agents.passwordNew")}</Label>
               <Input
                 data-testid="input-agent-password"
                 type="password"
@@ -265,20 +267,20 @@ export default function AgentsPage() {
               />
             </div>
             <div className="space-y-2">
-              <Label>Role</Label>
+              <Label>{t("agents.role")}</Label>
               <Select
                 value={form.role}
                 onValueChange={(v: "admin" | "agent") => setForm({ ...form, role: v })}
               >
                 <SelectTrigger data-testid="select-agent-role"><SelectValue /></SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="admin">Admin</SelectItem>
-                  <SelectItem value="agent">Agent</SelectItem>
+                  <SelectItem value="admin">{t("agents.admin")}</SelectItem>
+                  <SelectItem value="agent">{t("agents.agent")}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
             <div className="space-y-2">
-              <Label>Permissions</Label>
+              <Label>{t("agents.permissions")}</Label>
               <div className="grid grid-cols-2 gap-3 p-3 rounded-lg border bg-muted/30">
                 {AVAILABLE_PERMISSIONS.map((perm) => {
                   const isAdmin = form.role === "admin";
@@ -300,12 +302,12 @@ export default function AgentsPage() {
                 })}
               </div>
               {form.role === "admin" && (
-                <p className="text-xs text-muted-foreground">Admins automatically have all permissions</p>
+                <p className="text-xs text-muted-foreground">{t("agents.adminsAllPerms")}</p>
               )}
             </div>
             <DialogFooter>
               <Button type="submit" disabled={createMutation.isPending || updateMutation.isPending} data-testid="button-save-agent">
-                {editing ? "Update" : "Create Agent"}
+                {editing ? t("common.save") : t("agents.createAgent")}
               </Button>
             </DialogFooter>
           </form>
@@ -315,14 +317,14 @@ export default function AgentsPage() {
       <Dialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
         <DialogContent className="glass-card border-0">
           <DialogHeader>
-            <DialogTitle>Delete Agent</DialogTitle>
+            <DialogTitle>{t("agents.deleteAgent")}</DialogTitle>
             <DialogDescription>
-              Are you sure you want to delete agent "{deletingAgent?.username}"? This action cannot be undone.
+              {t("agents.deleteConfirm")}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter className="gap-2">
             <Button variant="outline" onClick={() => setDeleteDialogOpen(false)} data-testid="button-cancel-delete">
-              Cancel
+              {t("common.cancel")}
             </Button>
             <Button
               variant="destructive"
@@ -330,7 +332,7 @@ export default function AgentsPage() {
               disabled={deleteMutation.isPending}
               data-testid="button-confirm-delete"
             >
-              Delete
+              {t("common.delete")}
             </Button>
           </DialogFooter>
         </DialogContent>

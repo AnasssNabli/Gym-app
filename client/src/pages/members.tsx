@@ -3,6 +3,7 @@ import { useQuery, useMutation } from "@tanstack/react-query";
 import { useLocation } from "wouter";
 import { authFetch, useAuth } from "@/lib/auth";
 import { queryClient } from "@/lib/queryClient";
+import { useI18n } from "@/lib/i18n";
 import type { Member } from "@shared/schema";
 
 type MemberWithExpiry = Member & { subscriptionEndDate?: string | null };
@@ -32,6 +33,7 @@ export default function MembersPage() {
   const { toast } = useToast();
   const { activeClubId } = useAuth();
   const [, navigate] = useLocation();
+  const { t } = useI18n();
 
   const [dialogOpen, setDialogOpen] = useState(false);
   const [qrDialog, setQrDialog] = useState<string | null>(null);
@@ -69,9 +71,9 @@ export default function MembersPage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/members", activeClubId] });
       setDialogOpen(false);
-      toast({ title: "Member added" });
+      toast({ title: t("members.added") });
     },
-    onError: (err: any) => toast({ title: "Error", description: err.message, variant: "destructive" }),
+    onError: (err: any) => toast({ title: t("common.error"), description: err.message, variant: "destructive" }),
   });
 
   const updateMutation = useMutation({
@@ -82,18 +84,18 @@ export default function MembersPage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/members", activeClubId] });
       setDialogOpen(false);
-      toast({ title: "Member updated" });
+      toast({ title: t("members.updated") });
     },
-    onError: (err: any) => toast({ title: "Error", description: err.message, variant: "destructive" }),
+    onError: (err: any) => toast({ title: t("common.error"), description: err.message, variant: "destructive" }),
   });
 
   const deleteMutation = useMutation({
     mutationFn: async (id: string) => { await authFetch(`/api/members/${id}`, { method: "DELETE" }); },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/members", activeClubId] });
-      toast({ title: "Member deleted" });
+      toast({ title: t("members.deleted") });
     },
-    onError: (err: any) => toast({ title: "Error", description: err.message, variant: "destructive" }),
+    onError: (err: any) => toast({ title: t("common.error"), description: err.message, variant: "destructive" }),
   });
 
   const openCreate = () => {
@@ -130,9 +132,9 @@ export default function MembersPage() {
       if (!res.ok) throw new Error("Upload failed");
       const data = await res.json();
       setForm((prev) => ({ ...prev, photo: data.url }));
-      toast({ title: "Photo uploaded" });
+      toast({ title: t("members.photoUploaded") });
     } catch {
-      toast({ title: "Error", description: "Failed to upload photo", variant: "destructive" });
+      toast({ title: t("common.error"), description: t("members.photoFailed"), variant: "destructive" });
     } finally {
       setUploading(false);
     }
@@ -166,8 +168,8 @@ export default function MembersPage() {
       <div className="flex-1 p-6 flex items-center justify-center">
         <div className="text-center glass-card p-8 max-w-md">
           <AlertCircle className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
-          <h2 className="text-xl font-semibold mb-2" data-testid="text-no-club">No Club Selected</h2>
-          <p className="text-sm text-muted-foreground">Select a club from the sidebar to manage members.</p>
+          <h2 className="text-xl font-semibold mb-2" data-testid="text-no-club">{t("common.noClub")}</h2>
+          <p className="text-sm text-muted-foreground">{t("common.selectClubMsg")}</p>
         </div>
       </div>
     );
@@ -177,12 +179,12 @@ export default function MembersPage() {
     <div className="flex-1 p-6 space-y-4 overflow-auto">
       <div className="flex items-center justify-between gap-4 flex-wrap">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight" data-testid="text-members-title">Members</h1>
-          <p className="text-sm text-muted-foreground mt-1">{members.length} total members</p>
+          <h1 className="text-2xl font-bold tracking-tight" data-testid="text-members-title">{t("members.title")}</h1>
+          <p className="text-sm text-muted-foreground mt-1">{members.length} {t("members.totalMembers")}</p>
         </div>
         <Button onClick={openCreate} data-testid="button-add-member">
           <Plus className="w-4 h-4 mr-2" />
-          Add Member
+          {t("members.addMember")}
         </Button>
       </div>
 
@@ -191,7 +193,7 @@ export default function MembersPage() {
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
           <Input
             data-testid="input-search-members"
-            placeholder="Search by name, phone, CIN, member #..."
+            placeholder={t("members.searchPlaceholder")}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="pl-10 glass-input"
@@ -200,23 +202,23 @@ export default function MembersPage() {
 
         <Select value={statusFilter} onValueChange={setStatusFilter}>
           <SelectTrigger data-testid="select-filter-status" className="w-[130px]">
-            <SelectValue placeholder="Status" />
+            <SelectValue placeholder={t("common.status")} />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">All Status</SelectItem>
-            <SelectItem value="active">Active</SelectItem>
-            <SelectItem value="inactive">Inactive</SelectItem>
+            <SelectItem value="all">{t("members.allStatus")}</SelectItem>
+            <SelectItem value="active">{t("common.active")}</SelectItem>
+            <SelectItem value="inactive">{t("common.inactive")}</SelectItem>
           </SelectContent>
         </Select>
 
         <Select value={genderFilter} onValueChange={setGenderFilter}>
           <SelectTrigger data-testid="select-filter-gender" className="w-[130px]">
-            <SelectValue placeholder="Gender" />
+            <SelectValue placeholder={t("members.gender")} />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">All Gender</SelectItem>
-            <SelectItem value="male">Male</SelectItem>
-            <SelectItem value="female">Female</SelectItem>
+            <SelectItem value="all">{t("members.allGender")}</SelectItem>
+            <SelectItem value="male">{t("members.male")}</SelectItem>
+            <SelectItem value="female">{t("members.female")}</SelectItem>
           </SelectContent>
         </Select>
 
@@ -273,8 +275,8 @@ export default function MembersPage() {
       ) : filtered.length === 0 ? (
         <div className="glass-card p-12 text-center">
           <Users className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
-          <h3 className="text-lg font-semibold mb-2" data-testid="text-no-members">No members found</h3>
-          <p className="text-sm text-muted-foreground">{search ? "Try a different search" : "Add your first member"}</p>
+          <h3 className="text-lg font-semibold mb-2" data-testid="text-no-members">{t("members.noMembers")}</h3>
+          <p className="text-sm text-muted-foreground">{search ? t("members.tryDifferent") : t("members.addFirst")}</p>
         </div>
       ) : viewMode === "grid" ? (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
@@ -305,19 +307,19 @@ export default function MembersPage() {
                       className={m.status === "active" ? "bg-green-600 text-white no-default-hover-elevate" : "no-default-hover-elevate"}
                       data-testid={`badge-member-status-${m.id}`}
                     >
-                      {m.status === "active" ? "Active" : "Inactive"}
+                      {m.status === "active" ? t("common.active") : t("common.inactive")}
                     </Badge>
                   </div>
                   <p className="text-sm text-muted-foreground" data-testid={`text-member-phone-${m.id}`}>
-                    {m.phone || "No phone"}
+                    {m.phone || t("profile.noPhone")}
                   </p>
                   {m.subscriptionEndDate ? (
                     <div className="flex items-center gap-1 text-xs text-muted-foreground" data-testid={`text-member-expiry-${m.id}`}>
                       <CalendarClock className="w-3 h-3" />
-                      <span>Exp: {m.subscriptionEndDate}</span>
+                      <span>{t("members.exp")}: {m.subscriptionEndDate}</span>
                     </div>
                   ) : (
-                    <p className="text-xs text-destructive" data-testid={`text-member-no-sub-${m.id}`}>No active subscription</p>
+                    <p className="text-xs text-destructive" data-testid={`text-member-no-sub-${m.id}`}>{t("members.noActiveSub")}</p>
                   )}
                 </div>
                 <div className="flex justify-end gap-1 mt-3">
@@ -348,12 +350,12 @@ export default function MembersPage() {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Name</TableHead>
-                  <TableHead>Phone</TableHead>
-                  <TableHead>CIN</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead>Access Code</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
+                  <TableHead>{t("common.name")}</TableHead>
+                  <TableHead>{t("common.phone")}</TableHead>
+                  <TableHead>{t("members.cin")}</TableHead>
+                  <TableHead>{t("common.status")}</TableHead>
+                  <TableHead>{t("members.accessCode")}</TableHead>
+                  <TableHead className="text-right">{t("common.actions")}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -376,7 +378,7 @@ export default function MembersPage() {
                         className={m.status === "active" ? "bg-green-600 text-white no-default-hover-elevate" : "no-default-hover-elevate"}
                         data-testid={`badge-member-status-${m.id}`}
                       >
-                        {m.status === "active" ? "Active" : "Inactive"}
+                        {m.status === "active" ? t("common.active") : t("common.inactive")}
                       </Badge>
                     </TableCell>
                     <TableCell>
@@ -409,8 +411,8 @@ export default function MembersPage() {
         <DialogContent className="glass-card border border-primary/30 max-w-lg max-h-[90vh] p-0 overflow-hidden">
           <div className="p-6 space-y-5 overflow-y-auto max-h-[85vh]">
             <DialogHeader className="text-center space-y-1">
-              <DialogTitle className="text-xl font-bold">{editing ? "Edit Member" : "Add Member"}</DialogTitle>
-              <DialogDescription className="text-sm opacity-70">{editing ? "Update member information" : "Register a new member"}</DialogDescription>
+              <DialogTitle className="text-xl font-bold">{editing ? t("members.editMember") : t("members.addMember")}</DialogTitle>
+              <DialogDescription className="text-sm opacity-70">{editing ? t("members.updateInfo") : t("members.registerMember")}</DialogDescription>
             </DialogHeader>
 
             <form onSubmit={handleSubmit} className="space-y-5">
@@ -436,82 +438,82 @@ export default function MembersPage() {
 
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-1.5">
-                  <Label className="text-sm font-semibold">First Name *</Label>
+                  <Label className="text-sm font-semibold">{t("members.firstName")} *</Label>
                   <Input data-testid="input-member-firstname" className="member-dialog-input" value={form.firstName} onChange={(e) => setForm({ ...form, firstName: e.target.value })} required placeholder="First name" />
                 </div>
                 <div className="space-y-1.5">
-                  <Label className="text-sm font-semibold">Last Name *</Label>
+                  <Label className="text-sm font-semibold">{t("members.lastName")} *</Label>
                   <Input data-testid="input-member-lastname" className="member-dialog-input" value={form.lastName} onChange={(e) => setForm({ ...form, lastName: e.target.value })} required placeholder="Last name" />
                 </div>
               </div>
 
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-1.5">
-                  <Label className="text-sm font-semibold">Phone</Label>
+                  <Label className="text-sm font-semibold">{t("common.phone")}</Label>
                   <Input data-testid="input-member-phone" className="member-dialog-input" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} placeholder="+212 6XX XXX XXX" />
                 </div>
                 <div className="space-y-1.5">
-                  <Label className="text-sm font-semibold">CIN</Label>
+                  <Label className="text-sm font-semibold">{t("members.cin")}</Label>
                   <Input data-testid="input-member-cin" className="member-dialog-input" value={form.cin} onChange={(e) => setForm({ ...form, cin: e.target.value })} placeholder="CIN number" />
                 </div>
               </div>
 
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-1.5">
-                  <Label className="text-sm font-semibold">Birth Date</Label>
+                  <Label className="text-sm font-semibold">{t("members.birthDate")}</Label>
                   <Input data-testid="input-member-birthdate" className="member-dialog-input" type="date" value={form.birthDate} onChange={(e) => setForm({ ...form, birthDate: e.target.value })} />
                 </div>
                 <div className="space-y-1.5">
-                  <Label className="text-sm font-semibold">Gender</Label>
+                  <Label className="text-sm font-semibold">{t("members.gender")}</Label>
                   <Select value={form.gender} onValueChange={(v) => setForm({ ...form, gender: v })}>
-                    <SelectTrigger data-testid="select-member-gender" className="member-dialog-input"><SelectValue placeholder="Select gender" /></SelectTrigger>
+                    <SelectTrigger data-testid="select-member-gender" className="member-dialog-input"><SelectValue placeholder={t("members.selectGender")} /></SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="male">Male</SelectItem>
-                      <SelectItem value="female">Female</SelectItem>
+                      <SelectItem value="male">{t("members.male")}</SelectItem>
+                      <SelectItem value="female">{t("members.female")}</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
               </div>
 
               <div className="space-y-1.5">
-                <Label className="text-sm font-semibold">Address</Label>
+                <Label className="text-sm font-semibold">{t("common.address")}</Label>
                 <Input data-testid="input-member-address" className="member-dialog-input" value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} placeholder="Member address" />
               </div>
 
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-1.5">
-                  <Label className="text-sm font-semibold">Access Code {editing ? "" : "(auto if empty)"}</Label>
-                  <Input data-testid="input-member-accesscode" className="member-dialog-input" value={form.accessCode} onChange={(e) => setForm({ ...form, accessCode: e.target.value })} placeholder="Auto-generated" />
+                  <Label className="text-sm font-semibold">{editing ? t("members.accessCode") : t("members.accessCodeAuto")}</Label>
+                  <Input data-testid="input-member-accesscode" className="member-dialog-input" value={form.accessCode} onChange={(e) => setForm({ ...form, accessCode: e.target.value })} placeholder={t("members.autoGenerated")} />
                 </div>
                 <div className="space-y-1.5">
-                  <Label className="text-sm font-semibold">Biometric Access</Label>
+                  <Label className="text-sm font-semibold">{t("members.biometricAccess")}</Label>
                   <div className="flex gap-2">
                     <Button
                       type="button"
                       variant="outline"
                       className="flex-1"
-                      onClick={() => toast({ title: "Device not connected", description: "Fingerprint scanner integration pending. API will be configured soon." })}
+                      onClick={() => toast({ title: t("members.deviceNotConnected"), description: t("members.fingerprintPending") })}
                       data-testid="button-enroll-fingerprint"
                     >
                       <Fingerprint className="w-4 h-4 mr-1.5" />
-                      Fingerprint
+                      {t("members.fingerprint")}
                     </Button>
                     <Button
                       type="button"
                       variant="outline"
                       className="flex-1"
-                      onClick={() => toast({ title: "Device not connected", description: "Face scanner integration pending. API will be configured soon." })}
+                      onClick={() => toast({ title: t("members.deviceNotConnected"), description: t("members.facePending") })}
                       data-testid="button-enroll-face"
                     >
                       <ScanFace className="w-4 h-4 mr-1.5" />
-                      Face
+                      {t("members.face")}
                     </Button>
                   </div>
                 </div>
               </div>
 
               <div className="space-y-1.5">
-                <Label className="text-sm font-semibold">Notes</Label>
+                <Label className="text-sm font-semibold">{t("common.notes")}</Label>
                 <Textarea
                   data-testid="input-member-notes"
                   value={form.notes}
@@ -524,7 +526,7 @@ export default function MembersPage() {
 
               <div className="pt-2">
                 <Button type="submit" className="w-full" disabled={createMutation.isPending || updateMutation.isPending || uploading} data-testid="button-save-member">
-                  {uploading ? "Uploading..." : editing ? "Update Member" : "Add Member"}
+                  {uploading ? "Uploading..." : editing ? t("members.editMember") : t("members.addMember")}
                 </Button>
               </div>
             </form>

@@ -7,9 +7,13 @@ import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { AppSidebar } from "@/components/app-sidebar";
 import { AuthProvider, useAuth } from "@/lib/auth";
 import { ThemeProvider, useTheme } from "@/components/theme-provider";
+import { I18nProvider, useI18n, Language } from "@/lib/i18n";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Moon, Sun, Search } from "lucide-react";
+import { Moon, Sun, Search, Globe } from "lucide-react";
+import {
+  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { useState } from "react";
 import { useLocation } from "wouter";
 import { useQuery } from "@tanstack/react-query";
@@ -38,6 +42,33 @@ function ThemeToggle() {
   );
 }
 
+const languageLabels: Record<Language, string> = { fr: "Français", ar: "العربية", en: "English" };
+
+function LanguageSwitcher() {
+  const { language, setLanguage } = useI18n();
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button size="icon" variant="ghost" data-testid="button-language-toggle">
+          <Globe className="w-4 h-4" />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        {(["fr", "ar", "en"] as Language[]).map((lang) => (
+          <DropdownMenuItem
+            key={lang}
+            onClick={() => setLanguage(lang)}
+            className={language === lang ? "bg-accent" : ""}
+            data-testid={`option-lang-${lang}`}
+          >
+            {languageLabels[lang]}
+          </DropdownMenuItem>
+        ))}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
 function Router() {
   return (
     <Switch>
@@ -62,6 +93,7 @@ function GlobalSearch() {
   const [open, setOpen] = useState(false);
   const [, navigate] = useLocation();
   const { activeClubId } = useAuth();
+  const { t } = useI18n();
 
   const { data: allMembers = [] } = useQuery<Member[]>({
     queryKey: ["/api/members", activeClubId],
@@ -86,7 +118,7 @@ function GlobalSearch() {
       <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
       <Input
         data-testid="input-global-search"
-        placeholder="Search members..."
+        placeholder={t("app.searchMembers")}
         className="pl-8 h-9 text-sm"
         value={query}
         onChange={(e) => { setQuery(e.target.value); setOpen(true); }}
@@ -136,6 +168,7 @@ function AuthenticatedApp() {
             </div>
             <div className="flex items-center gap-2 flex-wrap">
               <GlobalSearch />
+              <LanguageSwitcher />
               <ThemeToggle />
             </div>
           </header>
@@ -166,14 +199,16 @@ function AppContent() {
 function App() {
   return (
     <ThemeProvider>
-      <QueryClientProvider client={queryClient}>
-        <TooltipProvider>
-          <AuthProvider>
-            <AppContent />
-          </AuthProvider>
-          <Toaster />
-        </TooltipProvider>
-      </QueryClientProvider>
+      <I18nProvider>
+        <QueryClientProvider client={queryClient}>
+          <TooltipProvider>
+            <AuthProvider>
+              <AppContent />
+            </AuthProvider>
+            <Toaster />
+          </TooltipProvider>
+        </QueryClientProvider>
+      </I18nProvider>
     </ThemeProvider>
   );
 }
