@@ -179,6 +179,15 @@ export default function DashboardPage() {
   const getCreditMessage = (name: string, credit: number) =>
     `Bonjour ${name}, vous avez un solde restant de ${fmt(credit)} au Fitness Center. Merci de régulariser votre paiement. Cordialement.`;
 
+  const sendAllWhatsApp = (items: { phone: string; message: string }[]) => {
+    const withPhone = items.filter(i => i.phone);
+    withPhone.forEach((item, index) => {
+      setTimeout(() => {
+        window.open(buildWhatsAppUrl(item.phone, item.message), "_blank");
+      }, index * 800);
+    });
+  };
+
   return (
     <div className="flex-1 p-6 space-y-6 overflow-auto">
       <div className="flex items-center justify-between gap-4 flex-wrap">
@@ -522,7 +531,25 @@ export default function DashboardPage() {
               <CalendarClock className="w-4 h-4" />
               Expiring Soon
             </CardTitle>
-            <Badge variant="secondary" className="no-default-active-elevate">{s.expiringMonthMembers.length}</Badge>
+            <div className="flex items-center gap-2">
+              {s.expiringMonthMembers.filter(m => m.phone).length > 0 && (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="text-green-500 gap-1"
+                  data-testid="btn-send-all-expiring"
+                  onClick={() => sendAllWhatsApp(
+                    s.expiringMonthMembers
+                      .filter(m => m.phone)
+                      .map(m => ({ phone: m.phone, message: getExpiryMessage(m.memberName, m.endDate) }))
+                  )}
+                >
+                  <SiWhatsapp className="w-3.5 h-3.5" />
+                  Send All
+                </Button>
+              )}
+              <Badge variant="secondary" className="no-default-active-elevate">{s.expiringMonthMembers.length}</Badge>
+            </div>
           </CardHeader>
           <CardContent>
             <div className="max-h-72 overflow-auto space-y-2" data-testid="list-expiring-whatsapp">
@@ -577,7 +604,25 @@ export default function DashboardPage() {
               <CreditCard className="w-4 h-4" />
               Members with Credit
             </CardTitle>
-            <Badge variant="secondary" className="no-default-active-elevate">{s.membersWithCredit.length}</Badge>
+            <div className="flex items-center gap-2">
+              {s.membersWithCredit.filter(m => m.phone).length > 0 && (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="text-green-500 gap-1"
+                  data-testid="btn-send-all-credit"
+                  onClick={() => sendAllWhatsApp(
+                    s.membersWithCredit
+                      .filter(m => m.phone)
+                      .map(m => ({ phone: m.phone, message: getCreditMessage(m.memberName, m.credit) }))
+                  )}
+                >
+                  <SiWhatsapp className="w-3.5 h-3.5" />
+                  Send All
+                </Button>
+              )}
+              <Badge variant="secondary" className="no-default-active-elevate">{s.membersWithCredit.length}</Badge>
+            </div>
           </CardHeader>
           <CardContent>
             <div className="max-h-72 overflow-auto space-y-2" data-testid="list-credit-whatsapp">
