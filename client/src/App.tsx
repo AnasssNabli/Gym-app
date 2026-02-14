@@ -9,7 +9,7 @@ import { AuthProvider, useAuth } from "@/lib/auth";
 import { ThemeProvider, useTheme } from "@/components/theme-provider";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Moon, Sun, UserPlus, Receipt, Search } from "lucide-react";
+import { Moon, Sun, Search } from "lucide-react";
 import { useState } from "react";
 import { useLocation } from "wouter";
 import { useQuery } from "@tanstack/react-query";
@@ -133,28 +133,6 @@ function AuthenticatedApp() {
           <header className="flex items-center justify-between gap-2 p-3 border-b border-border/50 sticky top-0 z-50 bg-background/60 backdrop-blur-md">
             <div className="flex items-center gap-2 flex-wrap">
               <SidebarTrigger data-testid="button-sidebar-toggle" />
-              {hasPermission("members") && (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => navigate("/members")}
-                  data-testid="button-quick-add-member"
-                >
-                  <UserPlus className="w-3.5 h-3.5 mr-1.5" />
-                  <span className="hidden sm:inline">Member</span>
-                </Button>
-              )}
-              {hasPermission("expenses") && (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => navigate("/expenses")}
-                  data-testid="button-quick-add-expense"
-                >
-                  <Receipt className="w-3.5 h-3.5 mr-1.5" />
-                  <span className="hidden sm:inline">Expense</span>
-                </Button>
-              )}
             </div>
             <div className="flex items-center gap-2 flex-wrap">
               <GlobalSearch />
