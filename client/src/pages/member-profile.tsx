@@ -113,8 +113,8 @@ export default function MemberProfilePage() {
     onError: (err: any) => toast({ title: "Error", description: err.message, variant: "destructive" }),
   });
 
-  const openPaymentDialog = (subscriptionId?: string) => {
-    setPaymentForm({ subscriptionId: subscriptionId || "", amount: "", method: "cash", reference: "", comment: "" });
+  const openPaymentDialog = (subscriptionId?: string, prefillAmount?: string) => {
+    setPaymentForm({ subscriptionId: subscriptionId || "", amount: prefillAmount || "", method: "cash", reference: "", comment: "" });
     setPaymentDialogOpen(true);
   };
 
@@ -492,11 +492,18 @@ export default function MemberProfilePage() {
                           <p className="text-sm font-medium">{sub.type}</p>
                           <p className="text-xs text-muted-foreground">Ends: {sub.endDate}</p>
                         </div>
-                        <div className="text-right">
-                          <p className="text-sm font-medium" data-testid={`text-sub-credit-${sub.id}`}>
-                            {credit > 0 ? formatMAD(credit) : formatMAD(0)}
-                          </p>
-                          <p className="text-xs text-muted-foreground">credit</p>
+                        <div className="flex items-center gap-2">
+                          <div className="text-right">
+                            <p className={`text-sm font-medium ${credit > 0 ? "text-destructive" : ""}`} data-testid={`text-sub-credit-${sub.id}`}>
+                              {credit > 0 ? formatMAD(credit) : formatMAD(0)}
+                            </p>
+                            <p className="text-xs text-muted-foreground">credit</p>
+                          </div>
+                          {credit > 0 && (
+                            <Button size="sm" variant="outline" onClick={() => openPaymentDialog(sub.id, credit.toFixed(2))} data-testid={`button-pay-credit-${sub.id}`}>
+                              <CreditCard className="w-3 h-3 mr-1" /> Pay
+                            </Button>
+                          )}
                         </div>
                       </div>
                     );
@@ -567,8 +574,8 @@ export default function MemberProfilePage() {
                           </TableCell>
                           <TableCell>
                             <div className="flex items-center gap-1">
-                              {parseFloat(sub.totalAmount) - parseFloat(sub.paidAmount) > 0 && (
-                                <Button size="icon" variant="ghost" onClick={() => openPaymentDialog(sub.id)} data-testid={`button-pay-sub-${sub.id}`}>
+                              {credit > 0 && (
+                                <Button size="icon" variant="ghost" onClick={() => openPaymentDialog(sub.id, credit.toFixed(2))} data-testid={`button-pay-sub-${sub.id}`}>
                                   <CreditCard className="w-4 h-4 text-green-500" />
                                 </Button>
                               )}
