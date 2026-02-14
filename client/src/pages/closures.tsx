@@ -25,6 +25,7 @@ import {
   CreditCard, ArrowRightLeft, FileCheck, RefreshCw, UserPlus, Clock,
 } from "lucide-react";
 import { format } from "date-fns";
+import { useLocation } from "wouter";
 
 interface ClosureData {
   totalIncome: number;
@@ -43,6 +44,7 @@ interface ClosureData {
 export default function ClosuresPage() {
   const { toast } = useToast();
   const { activeClubId } = useAuth();
+  const [, navigate] = useLocation();
   const [dateFrom, setDateFrom] = useState(format(new Date(), "yyyy-MM-dd"));
   const [dateTo, setDateTo] = useState(format(new Date(), "yyyy-MM-dd"));
   const [confirmDialogOpen, setConfirmDialogOpen] = useState(false);
@@ -338,8 +340,16 @@ export default function ClosuresPage() {
           </div>
 
           <Card className="glass-card border-0">
-            <CardHeader className="pb-2">
+            <CardHeader className="pb-2 flex flex-row items-center justify-between gap-2 flex-wrap">
               <CardTitle className="text-base font-semibold">Closure History</CardTitle>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => navigate("/closures/history")}
+                data-testid="button-show-all-closures"
+              >
+                Show All
+              </Button>
             </CardHeader>
             <CardContent>
               <div className="max-h-64 overflow-auto" data-testid="table-closure-history">
@@ -361,7 +371,7 @@ export default function ClosuresPage() {
                       </TableRow>
                     </TableHeader>
                     <TableBody>
-                      {closures.map((c) => (
+                      {closures.slice(0, 5).map((c) => (
                         <TableRow key={c.id} data-testid={`row-closure-${c.id}`}>
                           <TableCell className="font-medium">{c.dateEnd ? `${c.date} — ${c.dateEnd}` : c.date}</TableCell>
                           <TableCell className="text-green-500">{fmt(parseFloat(c.totalIncome))}</TableCell>

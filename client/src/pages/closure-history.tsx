@@ -1,0 +1,127 @@
+import { useQuery } from "@tanstack/react-query";
+import { authFetch, useAuth } from "@/lib/auth";
+import type { DailyClosure } from "@shared/schema";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Skeleton } from "@/components/ui/skeleton";
+import {
+  Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
+} from "@/components/ui/table";
+import { Lock, ArrowLeft, AlertCircle, History } from "lucide-react";
+import { useLocation } from "wouter";
+
+export default function ClosureHistoryPage() {
+  const { activeClubId } = useAuth();
+  const [, navigate] = useLocation();
+
+  const { data: closures = [], isLoading } = useQuery<(DailyClosure & { closedByName?: string })[]>({
+    queryKey: ["/api/closures", activeClubId],
+    queryFn: async () => {
+      if (!activeClubId) return [];
+      const res = await authFetch(`/api/closures?clubId=${activeClubId}`);
+      return res.json();
+    },
+    enabled: !!activeClubId,
+  });
+
+  const fmt = (n: number) => new Intl.NumberFormat("en", { style: "currency", currency: "MAD", minimumFractionDigits: 0 }).format(n);
+
+  if (!activeClubId) {
+    return (
+      <div className="flex-1 p-6 flex items-center justify-center">
+        <div className="text-center glass-card p-8 max-w-md">
+          <AlertCircle className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
+          <h2 className="text-xl font-semibold mb-2">No Club Selected</h2>
+          <p className="text-sm text-muted-foreground">Select a club to view closure history.</p>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex-1 p-6 space-y-6 overflow-auto">
+      <div className="flex items-center justify-between gap-4 flex-wrap">
+        <div className="flex items-center gap-3">
+          <Button variant="ghost" size="icon" onClick={() => navigate("/closures")} data-testid="button-back-closures">
+            <ArrowLeft className="w-4 h-4" />
+          </Button>
+          <div>
+            <h1 className="text-2xl font-bold tracking-tight" data-testid="text-closure-history-title">Closure History</h1>
+            <p className="text-sm text-muted-foreground mt-1">All recorded closures for this club</p>
+          </div>
+        </div>
+        <Badge variant="secondary" className="no-default-active-elevate gap-1 text-sm py-1.5 px-3" data-testid="badge-closure-count">
+          <History className="w-3 h-3" />
+          {closures.length} {closures.length === 1 ? "closure" : "closures"}
+        </Badge>
+      </div>
+
+      <Card className="glass-card border-0">
+        <CardContent className="pt-6">
+          {isLoading ? (
+            <div className="space-y-3">
+              {[1, 2, 3, 4, 5].map(i => <Skeleton key={i} className="h-12 rounded-md" />)}
+            </div>
+          ) : closures.length === 0 ? (
+            <div className="text-center py-12">
+              <History className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
+              <p className="text-lg font-medium mb-1">No closures recorded yet</p>
+              <p className="text-sm text-muted-foreground">Closures will appear here after you close a period.</p>
+            </div>
+          ) : (
+            <div className="overflow-auto" data-testid="table-full-closure-history">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Date / Period</TableHead>
+                    <TableHead>Income</TableHead>
+                    <TableHead>Expenses</TableHead>
+                    <TableHead>Trials</TableHead>
+                    <TableHead>Net Amount</TableHead>
+                    <TableHead>Transfer Method</TableHead>
+                    <TableHead>Reference</TableHead>
+                    <TableHead>Notes</TableHead>
+                    <TableHead>Closed By</TableHead>
+                    <TableHead>Status</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {closures.map((c) => (
+                    <TableRow key={c.id} data-testid={`row-history-closure-${c.id}`}>
+                      <TableCell className="font-medium whitespace-nowrap">
+                        {c.dateEnd ? `${c.date} — ${c.dateEnd}` : c.date}
+                      </TableCell>
+                      <TableCell className="text-green-500 font-semibold">{fmt(parseFloat(c.totalIncome))}</TableCell>
+                      <TableCell className="text-destructive font-semibold">{fmt(parseFloat(c.totalExpenses))}</TableCell>
+                      <TableCell>{fmt(parseFloat(c.totalTrialSessions || "0"))}</TableCell>
+                      <TableCell className="font-bold">{fmt(parseFloat(c.netAmount))}</TableCell>
+                      <TableCell>
+                        {c.transferMethod ? (
+                          <Badge variant="secondary" className="capitalize text-xs">{c.transferMethod}</Badge>
+                        ) : "-"}
+                      </TableCell>
+                      <TableCell className="text-sm text-muted-foreground max-w-[120px] truncate">
+                        {c.transferReference || "-"}
+                      </TableCell>
+                      <TableCell className="text-sm text-muted-foreground max-w-[150px] truncate">
+                        {c.notes || "-"}
+                      </TableCell>
+                      <TableCell className="text-sm text-muted-foreground whitespace-nowrap">{c.closedByName || "-"}</TableCell>
+                      <TableCell>
+                        <Badge variant={c.status === "closed" ? "default" : "secondary"} className="gap-1">
+                          {c.status === "closed" && <Lock className="w-3 h-3" />}
+                          {c.status}
+                        </Badge>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+    </div>
+  );
+}

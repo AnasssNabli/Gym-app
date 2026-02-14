@@ -27,6 +27,7 @@ import AgentsPage from "@/pages/agents";
 import PacksPage from "@/pages/packs";
 import MemberProfilePage from "@/pages/member-profile";
 import ClosuresPage from "@/pages/closures";
+import ClosureHistoryPage from "@/pages/closure-history";
 
 function ThemeToggle() {
   const { theme, toggleTheme } = useTheme();
@@ -49,6 +50,7 @@ function Router() {
       <Route path="/expenses" component={ExpensesPage} />
       <Route path="/packs" component={PacksPage} />
       <Route path="/closures" component={ClosuresPage} />
+      <Route path="/closures/history" component={ClosureHistoryPage} />
       <Route path="/agents" component={AgentsPage} />
       <Route component={NotFound} />
     </Switch>
