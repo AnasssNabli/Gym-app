@@ -497,10 +497,11 @@ export async function registerRoutes(
   app.get("/api/closures/data", authMiddleware, permissionMiddleware("closures"), async (req, res) => {
     try {
       const clubId = req.query.clubId as string;
-      const date = req.query.date as string;
-      if (!clubId || !date) return res.status(400).json({ message: "clubId and date required" });
-      const data = await storage.getClosureData(clubId, date);
-      const existing = await storage.getDailyClosureByDate(clubId, date);
+      const dateFrom = req.query.dateFrom as string || req.query.date as string;
+      const dateTo = req.query.dateTo as string || dateFrom;
+      if (!clubId || !dateFrom) return res.status(400).json({ message: "clubId and dateFrom required" });
+      const data = await storage.getClosureData(clubId, dateFrom, dateTo);
+      const existing = await storage.getDailyClosureByRange(clubId, dateFrom, dateTo);
       res.json({ ...data, existingClosure: existing || null });
     } catch (err: any) {
       res.status(500).json({ message: err.message });
@@ -516,7 +517,8 @@ export async function registerRoutes(
         status: "closed" as const,
         closedAt: new Date(),
       };
-      const existing = await storage.getDailyClosureByDate(data.clubId, data.date);
+      const dateTo = data.dateEnd || data.date;
+      const existing = await storage.getDailyClosureByRange(data.clubId, data.date, dateTo);
       if (existing) {
         const updated = await storage.updateDailyClosure(existing.id, data);
         return res.json(updated);

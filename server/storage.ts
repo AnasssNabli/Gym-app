@@ -60,9 +60,10 @@ export interface IStorage {
   getDailyClosures(clubId: string): Promise<(DailyClosure & { closedByName?: string })[]>;
   getDailyClosure(id: string): Promise<DailyClosure | undefined>;
   getDailyClosureByDate(clubId: string, date: string): Promise<DailyClosure | undefined>;
+  getDailyClosureByRange(clubId: string, dateFrom: string, dateTo: string): Promise<DailyClosure | undefined>;
   createDailyClosure(closure: InsertDailyClosure): Promise<DailyClosure>;
   updateDailyClosure(id: string, data: Partial<InsertDailyClosure>): Promise<DailyClosure>;
-  getClosureData(clubId: string, date: string): Promise<any>;
+  getClosureData(clubId: string, dateFrom: string, dateTo?: string): Promise<any>;
 
   getDashboardStats(clubId: string, date?: string): Promise<any>;
   getMemberProfile(memberId: string): Promise<any>;
@@ -325,6 +326,15 @@ export class DatabaseStorage implements IStorage {
     return closure;
   }
 
+  async getDailyClosureByRange(clubId: string, dateFrom: string, dateTo: string) {
+    const allClosures = await db.select().from(dailyClosures)
+      .where(eq(dailyClosures.clubId, clubId));
+    return allClosures.find(c => {
+      const cEnd = c.dateEnd || c.date;
+      return c.date === dateFrom && cEnd === dateTo;
+    });
+  }
+
   async createDailyClosure(closure: InsertDailyClosure) {
     const [created] = await db.insert(dailyClosures).values(closure).returning();
     return created;
@@ -335,19 +345,25 @@ export class DatabaseStorage implements IStorage {
     return updated;
   }
 
-  async getClosureData(clubId: string, date: string) {
+  async getClosureData(clubId: string, dateFrom: string, dateTo?: string) {
+    const endDate = dateTo || dateFrom;
     const allPayments = await db.select().from(payments).where(eq(payments.clubId, clubId));
     const allExpenses = await db.select().from(expenses).where(eq(expenses.clubId, clubId));
     const allSubs = await db.select().from(subscriptions).where(eq(subscriptions.clubId, clubId));
     const allMembers = await db.select().from(members).where(eq(members.clubId, clubId));
 
-    const dayPayments = allPayments.filter(p => p.date.startsWith(date));
-    const dayExpenses = allExpenses.filter(e => e.date === date);
+    const isInRange = (d: string) => {
+      const dateOnly = d.includes("T") ? d.split("T")[0] : d;
+      return dateOnly >= dateFrom && dateOnly <= endDate;
+    };
+
+    const dayPayments = allPayments.filter(p => isInRange(p.date));
+    const dayExpenses = allExpenses.filter(e => isInRange(e.date));
 
     const totalIncome = dayPayments.reduce((s, p) => s + parseFloat(p.amount), 0);
     const totalExpensesAmt = dayExpenses.reduce((s, e) => s + parseFloat(e.amount), 0);
 
-    const trialSubs = allSubs.filter(s => s.isTrialSession && s.startDate === date);
+    const trialSubs = allSubs.filter(s => s.isTrialSession && isInRange(s.startDate));
     const totalTrialSessions = trialSubs.reduce((s, sub) => s + parseFloat(sub.paidAmount), 0);
 
     const byMethod: Record<string, number> = { cash: 0, card: 0, transfer: 0, check: 0 };
@@ -355,9 +371,9 @@ export class DatabaseStorage implements IStorage {
       byMethod[p.method] = (byMethod[p.method] || 0) + parseFloat(p.amount);
     });
 
-    const newSubs = allSubs.filter(s => s.startDate === date && !s.isRenewal && !s.isTrialSession);
-    const renewals = allSubs.filter(s => s.startDate === date && s.isRenewal);
-    const trials = allSubs.filter(s => s.startDate === date && s.isTrialSession);
+    const newSubs = allSubs.filter(s => isInRange(s.startDate) && !s.isRenewal && !s.isTrialSession);
+    const renewals = allSubs.filter(s => isInRange(s.startDate) && s.isRenewal);
+    const trials = allSubs.filter(s => isInRange(s.startDate) && s.isTrialSession);
 
     const paymentDetails = dayPayments.map(p => {
       const member = allMembers.find(m => m.id === p.memberId);

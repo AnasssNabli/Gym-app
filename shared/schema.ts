@@ -107,6 +107,7 @@ export const dailyClosures = pgTable("daily_closures", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   clubId: varchar("club_id").notNull().references(() => clubs.id),
   date: text("date").notNull(),
+  dateEnd: text("date_end"),
   totalIncome: numeric("total_income", { precision: 10, scale: 2 }).notNull().default("0"),
   totalExpenses: numeric("total_expenses", { precision: 10, scale: 2 }).notNull().default("0"),
   totalTrialSessions: numeric("total_trial_sessions", { precision: 10, scale: 2 }).notNull().default("0"),

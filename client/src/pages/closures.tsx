@@ -43,17 +43,18 @@ interface ClosureData {
 export default function ClosuresPage() {
   const { toast } = useToast();
   const { activeClubId } = useAuth();
-  const [selectedDate, setSelectedDate] = useState(format(new Date(), "yyyy-MM-dd"));
+  const [dateFrom, setDateFrom] = useState(format(new Date(), "yyyy-MM-dd"));
+  const [dateTo, setDateTo] = useState(format(new Date(), "yyyy-MM-dd"));
   const [confirmDialogOpen, setConfirmDialogOpen] = useState(false);
   const [closureNotes, setClosureNotes] = useState("");
   const [transferMethod, setTransferMethod] = useState("transfer");
   const [transferReference, setTransferReference] = useState("");
 
   const { data: closureData, isLoading: dataLoading } = useQuery<ClosureData>({
-    queryKey: ["/api/closures/data", activeClubId, selectedDate],
+    queryKey: ["/api/closures/data", activeClubId, dateFrom, dateTo],
     queryFn: async () => {
       if (!activeClubId) return null;
-      const res = await authFetch(`/api/closures/data?clubId=${activeClubId}&date=${selectedDate}`);
+      const res = await authFetch(`/api/closures/data?clubId=${activeClubId}&dateFrom=${dateFrom}&dateTo=${dateTo}`);
       return res.json();
     },
     enabled: !!activeClubId,
@@ -76,9 +77,9 @@ export default function ClosuresPage() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/closures", activeClubId] });
-      queryClient.invalidateQueries({ queryKey: ["/api/closures/data", activeClubId, selectedDate] });
+      queryClient.invalidateQueries({ queryKey: ["/api/closures/data", activeClubId, dateFrom, dateTo] });
       setConfirmDialogOpen(false);
-      toast({ title: "Day closed successfully" });
+      toast({ title: "Period closed successfully" });
     },
     onError: (err: any) => toast({ title: "Error", description: err.message, variant: "destructive" }),
   });
@@ -87,7 +88,8 @@ export default function ClosuresPage() {
     if (!closureData || !activeClubId) return;
     closeMutation.mutate({
       clubId: activeClubId,
-      date: selectedDate,
+      date: dateFrom,
+      dateEnd: dateTo !== dateFrom ? dateTo : null,
       totalIncome: closureData.totalIncome.toFixed(2),
       totalExpenses: closureData.totalExpenses.toFixed(2),
       totalTrialSessions: closureData.totalTrialSessions.toFixed(2),
@@ -97,6 +99,8 @@ export default function ClosuresPage() {
       notes: closureNotes,
     });
   };
+
+  const dateLabel = dateFrom === dateTo ? dateFrom : `${dateFrom} to ${dateTo}`;
 
   const fmt = (n: number) => new Intl.NumberFormat("en", { style: "currency", currency: "MAD", minimumFractionDigits: 0 }).format(n);
   const isClosed = closureData?.existingClosure?.status === "closed";
@@ -117,21 +121,43 @@ export default function ClosuresPage() {
     <div className="flex-1 p-6 space-y-6 overflow-auto">
       <div className="flex items-center justify-between gap-4 flex-wrap">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight" data-testid="text-closures-title">Daily Closure</h1>
-          <p className="text-sm text-muted-foreground mt-1">End-of-day accounting and bank transfer</p>
+          <h1 className="text-2xl font-bold tracking-tight" data-testid="text-closures-title">Closure</h1>
+          <p className="text-sm text-muted-foreground mt-1">Period accounting and bank transfer</p>
         </div>
         <div className="flex items-center gap-3 flex-wrap">
-          <Input
-            type="date"
-            value={selectedDate}
-            onChange={(e) => setSelectedDate(e.target.value)}
-            className="w-auto"
-            data-testid="input-closure-date"
-          />
+          <div className="flex items-center gap-2">
+            <div className="space-y-1">
+              <Label className="text-xs text-muted-foreground">From</Label>
+              <Input
+                type="date"
+                value={dateFrom}
+                onChange={(e) => {
+                  setDateFrom(e.target.value);
+                  if (e.target.value > dateTo) setDateTo(e.target.value);
+                }}
+                className="w-auto"
+                data-testid="input-closure-date-from"
+              />
+            </div>
+            <div className="space-y-1">
+              <Label className="text-xs text-muted-foreground">To</Label>
+              <Input
+                type="date"
+                value={dateTo}
+                onChange={(e) => {
+                  setDateTo(e.target.value);
+                  if (e.target.value < dateFrom) setDateFrom(e.target.value);
+                }}
+                min={dateFrom}
+                className="w-auto"
+                data-testid="input-closure-date-to"
+              />
+            </div>
+          </div>
           {isClosed ? (
             <Badge variant="default" className="no-default-active-elevate gap-1 text-sm py-1.5 px-3" data-testid="badge-day-closed">
               <Lock className="w-3 h-3" />
-              Day Closed
+              Closed
             </Badge>
           ) : (
             <Button
@@ -140,7 +166,7 @@ export default function ClosuresPage() {
               data-testid="button-close-day"
             >
               <FileCheck className="w-4 h-4 mr-2" />
-              Close Day
+              Close Period
             </Button>
           )}
         </div>
@@ -240,7 +266,7 @@ export default function ClosuresPage() {
               <CardContent>
                 <div className="max-h-80 overflow-auto" data-testid="table-closure-payments">
                   {closureData.paymentDetails.length === 0 ? (
-                    <p className="text-sm text-muted-foreground text-center py-4">No payments this day</p>
+                    <p className="text-sm text-muted-foreground text-center py-4">No payments in this period</p>
                   ) : (
                     <Table>
                       <TableHeader>
@@ -285,7 +311,7 @@ export default function ClosuresPage() {
               <CardContent>
                 <div className="max-h-80 overflow-auto" data-testid="table-closure-expenses">
                   {closureData.expenseDetails.length === 0 ? (
-                    <p className="text-sm text-muted-foreground text-center py-4">No expenses this day</p>
+                    <p className="text-sm text-muted-foreground text-center py-4">No expenses in this period</p>
                   ) : (
                     <Table>
                       <TableHeader>
@@ -337,7 +363,7 @@ export default function ClosuresPage() {
                     <TableBody>
                       {closures.map((c) => (
                         <TableRow key={c.id} data-testid={`row-closure-${c.id}`}>
-                          <TableCell className="font-medium">{c.date}</TableCell>
+                          <TableCell className="font-medium">{c.dateEnd ? `${c.date} — ${c.dateEnd}` : c.date}</TableCell>
                           <TableCell className="text-green-500">{fmt(parseFloat(c.totalIncome))}</TableCell>
                           <TableCell className="text-destructive">{fmt(parseFloat(c.totalExpenses))}</TableCell>
                           <TableCell className="font-bold">{fmt(parseFloat(c.netAmount))}</TableCell>
@@ -363,8 +389,8 @@ export default function ClosuresPage() {
       <Dialog open={confirmDialogOpen} onOpenChange={setConfirmDialogOpen}>
         <DialogContent className="glass-card border-0 max-w-md">
           <DialogHeader>
-            <DialogTitle>Close Day - {selectedDate}</DialogTitle>
-            <DialogDescription>Confirm the daily closure and record the bank transfer</DialogDescription>
+            <DialogTitle>Close Period - {dateLabel}</DialogTitle>
+            <DialogDescription>Confirm the closure and record the bank transfer</DialogDescription>
           </DialogHeader>
           {closureData && (
             <div className="space-y-4">
