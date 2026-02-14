@@ -73,7 +73,17 @@ A modern multi-club gym management web application with glassmorphism UI. Built 
 ## Currency
 - MAD (Moroccan Dirham) used throughout
 
+## Future Integration: Biometric Access Control
+- Fingerprint and face scan buttons added to member creation form and member profile page
+- Buttons currently show "Device not connected" message - awaiting API from hardware vendor
+- Logic: when subscription is expired, turnstile should not open for that member
+- Integration points: POST /api/access/check already validates member status, will be extended for biometric device API
+
 ## Recent Changes
+- Added biometric access enrollment buttons (Fingerprint + Face) to member form and profile page (placeholder for device API)
+- Restricted subscription pause/edit/delete to admin-only (agents cannot modify subscriptions)
+- Added dedicated Closure History page with full details and "Show All" button
+- Added date range support for closures (From/To date pickers)
 - Added daily closure (Cloturé) system: dailyClosures table, /api/closures endpoints, Closures page with auto-calculation
 - Added trial session support: isTrialSession flag on subscriptions, "Trial Session" quick button on subscriptions page (30 MAD, 1 day)
 - Added renewal tracking: isRenewal flag on subscriptions, renewal toggle in subscription form

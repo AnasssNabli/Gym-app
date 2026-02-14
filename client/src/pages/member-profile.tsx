@@ -23,7 +23,7 @@ import {
 } from "@/components/ui/table";
 import {
   User, ArrowLeft, Phone, Calendar, CreditCard, Hash,
-  FileText, Clock, Save, Plus, Zap, Pencil, Trash2, Pause, Play,
+  FileText, Clock, Save, Plus, Zap, Pencil, Trash2, Pause, Play, Fingerprint, ScanFace,
 } from "lucide-react";
 import { format, addDays, addMonths } from "date-fns";
 
@@ -380,6 +380,26 @@ export default function MemberProfilePage() {
                   <p className="text-sm text-muted-foreground" data-testid="text-access-code">
                     Code: {member.accessCode}
                   </p>
+                </div>
+                <div className="flex gap-2 mt-3">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => toast({ title: "Device not connected", description: "Fingerprint scanner integration pending. API will be configured soon." })}
+                    data-testid="button-profile-enroll-fingerprint"
+                  >
+                    <Fingerprint className="w-4 h-4 mr-1.5" />
+                    Fingerprint
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => toast({ title: "Device not connected", description: "Face scanner integration pending. API will be configured soon." })}
+                    data-testid="button-profile-enroll-face"
+                  >
+                    <ScanFace className="w-4 h-4 mr-1.5" />
+                    Face
+                  </Button>
                 </div>
               </div>
             </CardContent>

@@ -23,7 +23,7 @@ import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from "@/components/ui/table";
 import { useToast } from "@/hooks/use-toast";
-import { Users, Plus, Search, Grid3X3, List, User, Edit, Trash2, AlertCircle, QrCode, Camera, CalendarClock, Hash } from "lucide-react";
+import { Users, Plus, Search, Grid3X3, List, User, Edit, Trash2, AlertCircle, QrCode, Camera, CalendarClock, Hash, Fingerprint, ScanFace } from "lucide-react";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 
 const ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
@@ -482,6 +482,31 @@ export default function MembersPage() {
                 <div className="space-y-1.5">
                   <Label className="text-sm font-semibold">Access Code {editing ? "" : "(auto if empty)"}</Label>
                   <Input data-testid="input-member-accesscode" className="member-dialog-input" value={form.accessCode} onChange={(e) => setForm({ ...form, accessCode: e.target.value })} placeholder="Auto-generated" />
+                </div>
+                <div className="space-y-1.5">
+                  <Label className="text-sm font-semibold">Biometric Access</Label>
+                  <div className="flex gap-2">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className="flex-1"
+                      onClick={() => toast({ title: "Device not connected", description: "Fingerprint scanner integration pending. API will be configured soon." })}
+                      data-testid="button-enroll-fingerprint"
+                    >
+                      <Fingerprint className="w-4 h-4 mr-1.5" />
+                      Fingerprint
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className="flex-1"
+                      onClick={() => toast({ title: "Device not connected", description: "Face scanner integration pending. API will be configured soon." })}
+                      data-testid="button-enroll-face"
+                    >
+                      <ScanFace className="w-4 h-4 mr-1.5" />
+                      Face
+                    </Button>
+                  </div>
                 </div>
               </div>
 
