@@ -8,7 +8,7 @@ export const memberStatusEnum = pgEnum("member_status", ["active", "inactive"]);
 export const genderEnum = pgEnum("gender", ["male", "female"]);
 export const subscriptionStatusEnum = pgEnum("subscription_status", ["active", "expired", "cancelled", "paused"]);
 export const paymentMethodEnum = pgEnum("payment_method", ["cash", "card", "transfer", "check"]);
-export const expenseCategoryEnum = pgEnum("expense_category", ["rent", "salary", "electricity", "equipment", "maintenance", "cleaning", "transport", "plumbing", "technician", "supplies", "other"]);
+export const expenseCategoryEnum = pgEnum("expense_category", ["rent", "salary", "electricity", "equipment", "maintenance", "cleaning", "transport", "plumbing", "technician", "supplies", "wifi", "other"]);
 export const accessStatusEnum = pgEnum("access_status", ["granted", "denied"]);
 export const closureStatusEnum = pgEnum("closure_status", ["pending", "closed"]);
 
@@ -120,6 +120,16 @@ export const dailyClosures = pgTable("daily_closures", {
   closedAt: timestamp("closed_at"),
 });
 
+export const fixedExpenses = pgTable("fixed_expenses", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  clubId: varchar("club_id").notNull().references(() => clubs.id),
+  title: text("title").notNull(),
+  category: expenseCategoryEnum("category").notNull(),
+  amount: numeric("amount", { precision: 10, scale: 2 }).notNull(),
+  description: text("description"),
+  isActive: boolean("is_active").notNull().default(true),
+});
+
 export const AVAILABLE_PERMISSIONS = [
   "dashboard",
   "clubs",
@@ -144,6 +154,7 @@ export const insertPaymentSchema = createInsertSchema(payments).omit({ id: true 
 export const insertExpenseSchema = createInsertSchema(expenses).omit({ id: true });
 export const insertPackSchema = createInsertSchema(packs).omit({ id: true });
 export const insertDailyClosureSchema = createInsertSchema(dailyClosures).omit({ id: true });
+export const insertFixedExpenseSchema = createInsertSchema(fixedExpenses).omit({ id: true });
 
 export type InsertUser = z.infer<typeof insertUserSchema>;
 export type User = typeof users.$inferSelect;
@@ -162,3 +173,5 @@ export type InsertPack = z.infer<typeof insertPackSchema>;
 export type Pack = typeof packs.$inferSelect;
 export type InsertDailyClosure = z.infer<typeof insertDailyClosureSchema>;
 export type DailyClosure = typeof dailyClosures.$inferSelect;
+export type InsertFixedExpense = z.infer<typeof insertFixedExpenseSchema>;
+export type FixedExpense = typeof fixedExpenses.$inferSelect;
