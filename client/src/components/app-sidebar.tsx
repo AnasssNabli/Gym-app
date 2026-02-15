@@ -35,12 +35,14 @@ import {
   Shield,
   Package,
   FileCheck,
+  UserX,
 } from "lucide-react";
 
 const navItems = [
   { titleKey: "nav.dashboard", url: "/", icon: LayoutDashboard, permission: "dashboard", needsClub: false },
   { titleKey: "nav.clubs", url: "/clubs", icon: Building2, permission: "clubs", needsClub: false },
   { titleKey: "nav.members", url: "/members", icon: Users, permission: "members", needsClub: true },
+  { titleKey: "nav.expiredMembers", url: "/members/expired", icon: UserX, permission: "members", needsClub: true },
   { titleKey: "nav.packs", url: "/packs", icon: Package, permission: "subscriptions", needsClub: true },
   { titleKey: "nav.expenses", url: "/expenses", icon: Receipt, permission: "expenses", needsClub: true },
   { titleKey: "nav.closures", url: "/closures", icon: FileCheck, permission: "closures", needsClub: true },

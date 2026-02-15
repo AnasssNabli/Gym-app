@@ -32,6 +32,7 @@ import PacksPage from "@/pages/packs";
 import MemberProfilePage from "@/pages/member-profile";
 import ClosuresPage from "@/pages/closures";
 import ClosureHistoryPage from "@/pages/closure-history";
+import ExpiredMembersPage from "@/pages/expired-members";
 
 function ThemeToggle() {
   const { theme, toggleTheme } = useTheme();
@@ -75,6 +76,7 @@ function Router() {
       <Route path="/" component={DashboardPage} />
       <Route path="/clubs" component={ClubsPage} />
       <Route path="/members" component={MembersPage} />
+      <Route path="/members/expired" component={ExpiredMembersPage} />
       <Route path="/members/:id" component={MemberProfilePage} />
       <Route path="/subscriptions" component={SubscriptionsPage} />
       <Route path="/payments" component={PaymentsPage} />

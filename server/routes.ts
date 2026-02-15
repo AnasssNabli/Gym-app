@@ -284,6 +284,66 @@ export async function registerRoutes(
     }
   });
 
+  app.get("/api/members/expired", authMiddleware, permissionMiddleware("members"), async (req, res) => {
+    try {
+      const clubId = req.query.clubId as string;
+      if (!clubId) return res.status(400).json({ message: "clubId required" });
+      const allMembers = await storage.getMembers(clubId);
+      const allSubs = await storage.getSubscriptions(clubId);
+      const today = new Date().toISOString().split("T")[0];
+      const soon = new Date();
+      soon.setDate(soon.getDate() + 7);
+      const soonStr = soon.toISOString().split("T")[0];
+
+      const activeSubs = allSubs.filter(s => s.status === "active" || s.status === "expired");
+      const memberLastSub = new Map<string, { endDate: string; type: string }>();
+      for (const s of activeSubs) {
+        const existing = memberLastSub.get(s.memberId);
+        if (!existing || s.endDate > existing.endDate) {
+          memberLastSub.set(s.memberId, { endDate: s.endDate, type: s.type });
+        }
+      }
+
+      const hasActiveSub = new Set<string>();
+      for (const s of allSubs) {
+        if (s.status === "active" && s.endDate >= today) {
+          hasActiveSub.add(s.memberId);
+        }
+      }
+
+      const expired: any[] = [];
+      const soonExpiring: any[] = [];
+
+      for (const m of allMembers) {
+        if (hasActiveSub.has(m.id)) {
+          const sub = memberLastSub.get(m.id);
+          if (sub && sub.endDate >= today && sub.endDate <= soonStr) {
+            soonExpiring.push({
+              id: m.id, firstName: m.firstName, lastName: m.lastName,
+              photo: m.photo, phone: m.phone, endDate: sub.endDate, type: sub.type,
+            });
+          }
+          continue;
+        }
+        const sub = memberLastSub.get(m.id);
+        if (!sub) continue;
+        if (sub.endDate < today) {
+          expired.push({
+            id: m.id, firstName: m.firstName, lastName: m.lastName,
+            photo: m.photo, phone: m.phone, endDate: sub.endDate, type: sub.type,
+          });
+        }
+      }
+
+      expired.sort((a, b) => b.endDate.localeCompare(a.endDate));
+      soonExpiring.sort((a, b) => a.endDate.localeCompare(b.endDate));
+
+      res.json({ expired, soonExpiring });
+    } catch (err: any) {
+      res.status(500).json({ message: err.message });
+    }
+  });
+
   app.get("/api/members/qr/:code", async (req, res) => {
     try {
       const qr = await QRCode.toDataURL(req.params.code, { width: 300, margin: 2 });
