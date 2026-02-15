@@ -323,7 +323,7 @@ export async function registerRoutes(
           method: req.body.paymentMethod || "cash",
           reference: "",
           comment: "Auto-created with subscription",
-          date: new Date().toISOString(),
+          date: new Date().toISOString().split("T")[0],
         });
       }
       res.json(sub);
@@ -368,7 +368,11 @@ export async function registerRoutes(
 
   app.post("/api/payments", authMiddleware, permissionMiddleware("payments"), async (req, res) => {
     try {
-      const payment = await storage.createPayment(req.body);
+      const paymentData = { ...req.body };
+      if (paymentData.date && paymentData.date.includes("T")) {
+        paymentData.date = paymentData.date.split("T")[0];
+      }
+      const payment = await storage.createPayment(paymentData);
       res.json(payment);
     } catch (err: any) {
       res.status(500).json({ message: err.message });

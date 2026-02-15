@@ -491,8 +491,9 @@ export class DatabaseStorage implements IStorage {
 
     const rangePayments = allPayments.filter(p => isInRange(p.date));
     const rangeRevenue = rangePayments.reduce((s, p) => s + parseFloat(p.amount), 0);
-    const monthRevenue = allPayments.filter(p => p.date >= monthStart).reduce((s, p) => s + parseFloat(p.amount), 0);
-    const yearRevenue = allPayments.filter(p => p.date >= yearStart).reduce((s, p) => s + parseFloat(p.amount), 0);
+    const normalizeDate = (d: string) => d.includes("T") ? d.split("T")[0] : d;
+    const monthRevenue = allPayments.filter(p => normalizeDate(p.date) >= monthStart).reduce((s, p) => s + parseFloat(p.amount), 0);
+    const yearRevenue = allPayments.filter(p => normalizeDate(p.date) >= yearStart).reduce((s, p) => s + parseFloat(p.amount), 0);
 
     const rangeByMethod: Record<string, number> = { cash: 0, card: 0, transfer: 0, check: 0 };
     rangePayments.forEach(p => {
@@ -540,8 +541,11 @@ export class DatabaseStorage implements IStorage {
     const todayDenied = todayLogs.filter(l => l.status === "denied").length;
 
     const revenueByDayMap = new Map<string, number>();
-    allPayments.filter(p => p.date >= monthStart).forEach(p => {
-      const d = p.date;
+    allPayments.filter(p => {
+      const dateOnly = p.date.includes("T") ? p.date.split("T")[0] : p.date;
+      return dateOnly >= monthStart;
+    }).forEach(p => {
+      const d = p.date.includes("T") ? p.date.split("T")[0] : p.date;
       revenueByDayMap.set(d, (revenueByDayMap.get(d) || 0) + parseFloat(p.amount));
     });
     const revenueByDay = Array.from(revenueByDayMap.entries())
