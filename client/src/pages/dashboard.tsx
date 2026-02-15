@@ -372,17 +372,15 @@ export default function DashboardPage() {
                         ))}
                       </tbody>
                     </table>
-                    {s.todaySubPayments.length > 3 && (
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        className="w-full mt-2"
-                        onClick={() => setShowAllPayments(!showAllPayments)}
-                        data-testid="button-show-more-payments"
-                      >
-                        {showAllPayments ? t("common.showLess") : t("common.showMore")} ({s.todaySubPayments.length})
-                      </Button>
-                    )}
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="w-full mt-2"
+                      onClick={() => setShowAllPayments(!showAllPayments)}
+                      data-testid="button-show-more-payments"
+                    >
+                      {showAllPayments ? t("common.showLess") : t("common.showMore")} ({s.todaySubPayments.length})
+                    </Button>
                   </>
                 )}
               </div>
