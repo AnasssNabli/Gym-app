@@ -160,6 +160,7 @@ export default function SubscriptionsPage() {
       paidAmount: form.paidAmount,
       isRenewal: form.isRenewal,
       isTrialSession: form.isTrialSession,
+      createdAt: new Date().toISOString(),
     });
   };
 

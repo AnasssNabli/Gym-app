@@ -56,6 +56,17 @@ interface MemberProfile {
 const formatMAD = (value: number) =>
   new Intl.NumberFormat("fr-MA", { style: "currency", currency: "MAD" }).format(value);
 
+function formatDateTime(dateStr: string): string {
+  if (!dateStr) return "";
+  if (dateStr.includes("T")) {
+    const d = new Date(dateStr);
+    const date = d.toLocaleDateString("fr-FR", { year: "numeric", month: "2-digit", day: "2-digit" });
+    const time = d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+    return `${date} ${time}`;
+  }
+  return dateStr;
+}
+
 function calculateAge(birthDate: string): number {
   const birth = new Date(birthDate);
   const today = new Date();
@@ -265,6 +276,7 @@ export default function MemberProfilePage() {
       isRenewal: subForm.isRenewal,
       isTrialSession: subForm.isTrialSession,
       paymentMethod: subForm.paymentMethod,
+      createdAt: new Date().toISOString(),
     });
   };
 
@@ -445,7 +457,7 @@ export default function MemberProfilePage() {
             <CardContent className="space-y-3">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-sm text-muted-foreground">{t("profile.registration")}</span>
-                <span className="text-sm font-medium" data-testid="text-registration-date">{member.registrationDate}</span>
+                <span className="text-sm font-medium" data-testid="text-registration-date">{formatDateTime(member.registrationDate)}</span>
               </div>
               <div className="flex items-center justify-between gap-2">
                 <span className="text-sm text-muted-foreground">{t("profile.balance")}</span>
@@ -568,6 +580,7 @@ export default function MemberProfilePage() {
                     <TableRow>
                       <TableHead>{t("profile.start")}</TableHead>
                       <TableHead>{t("profile.end")}</TableHead>
+                      <TableHead>{t("profile.activatedAt")}</TableHead>
                       <TableHead>{t("common.type")}</TableHead>
                       <TableHead>Paid/Total</TableHead>
                       <TableHead>{t("dashboard.credit")}</TableHead>
@@ -582,6 +595,7 @@ export default function MemberProfilePage() {
                         <TableRow key={sub.id} data-testid={`row-sub-${sub.id}`}>
                           <TableCell className="text-sm">{sub.startDate}</TableCell>
                           <TableCell className="text-sm">{sub.endDate}</TableCell>
+                          <TableCell className="text-sm text-muted-foreground">{sub.createdAt ? formatDateTime(sub.createdAt) : "—"}</TableCell>
                           <TableCell className="text-sm font-medium">{sub.type}</TableCell>
                           <TableCell className="text-sm">
                             {formatMAD(parseFloat(sub.paidAmount))} / {formatMAD(parseFloat(sub.totalAmount))}

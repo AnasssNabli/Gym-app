@@ -48,7 +48,7 @@ export default function MembersPage() {
     firstName: "", lastName: "", phone: "", cin: "",
     birthDate: "", status: "inactive" as "active" | "inactive",
     accessCode: "", gender: "" as string, address: "" as string, notes: "" as string,
-    registrationDate: new Date().toISOString().split("T")[0],
+    registrationDate: new Date().toISOString(),
     photo: "" as string,
   });
   const [uploading, setUploading] = useState(false);
@@ -100,7 +100,7 @@ export default function MembersPage() {
 
   const openCreate = () => {
     setEditing(null);
-    setForm({ firstName: "", lastName: "", phone: "", cin: "", birthDate: "", status: "inactive", accessCode: "", gender: "", address: "", notes: "", registrationDate: new Date().toISOString().split("T")[0], photo: "" });
+    setForm({ firstName: "", lastName: "", phone: "", cin: "", birthDate: "", status: "inactive", accessCode: "", gender: "", address: "", notes: "", registrationDate: new Date().toISOString(), photo: "" });
     setDialogOpen(true);
   };
 

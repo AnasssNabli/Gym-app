@@ -62,6 +62,7 @@ export const subscriptions = pgTable("subscriptions", {
   status: subscriptionStatusEnum("status").notNull().default("active"),
   isRenewal: boolean("is_renewal").default(false),
   isTrialSession: boolean("is_trial_session").default(false),
+  createdAt: text("created_at"),
 });
 
 export const payments = pgTable("payments", {
