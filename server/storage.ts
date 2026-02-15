@@ -1,11 +1,12 @@
 import { db } from "./db";
 import { eq, and, sql, gte, lte, desc, ne } from "drizzle-orm";
 import {
-  users, clubs, members, subscriptions, payments, expenses, accessLogs, packs, dailyClosures,
+  users, clubs, members, subscriptions, payments, expenses, accessLogs, packs, dailyClosures, fixedExpenses,
   type InsertUser, type User, type InsertClub, type Club,
   type InsertMember, type Member, type InsertSubscription, type Subscription,
   type InsertPayment, type Payment, type InsertExpense, type Expense, type AccessLog,
   type InsertPack, type Pack, type InsertDailyClosure, type DailyClosure,
+  type InsertFixedExpense, type FixedExpense,
 } from "@shared/schema";
 
 export interface IStorage {
@@ -64,6 +65,12 @@ export interface IStorage {
   createDailyClosure(closure: InsertDailyClosure): Promise<DailyClosure>;
   updateDailyClosure(id: string, data: Partial<InsertDailyClosure>): Promise<DailyClosure>;
   getClosureData(clubId: string, dateFrom: string, dateTo?: string): Promise<any>;
+
+  getFixedExpenses(clubId: string): Promise<FixedExpense[]>;
+  getFixedExpense(id: string): Promise<FixedExpense | undefined>;
+  createFixedExpense(data: InsertFixedExpense): Promise<FixedExpense>;
+  updateFixedExpense(id: string, data: Partial<InsertFixedExpense>): Promise<FixedExpense>;
+  deleteFixedExpense(id: string): Promise<void>;
 
   getDashboardStats(clubId: string, date?: string, dateFrom?: string, dateTo?: string): Promise<any>;
   getMemberProfile(memberId: string): Promise<any>;
@@ -262,6 +269,29 @@ export class DatabaseStorage implements IStorage {
 
   async deleteExpense(id: string) {
     await db.delete(expenses).where(eq(expenses.id, id));
+  }
+
+  async getFixedExpenses(clubId: string) {
+    return db.select().from(fixedExpenses).where(eq(fixedExpenses.clubId, clubId));
+  }
+
+  async getFixedExpense(id: string) {
+    const [fe] = await db.select().from(fixedExpenses).where(eq(fixedExpenses.id, id));
+    return fe;
+  }
+
+  async createFixedExpense(data: InsertFixedExpense) {
+    const [created] = await db.insert(fixedExpenses).values(data).returning();
+    return created;
+  }
+
+  async updateFixedExpense(id: string, data: Partial<InsertFixedExpense>) {
+    const [updated] = await db.update(fixedExpenses).set(data).where(eq(fixedExpenses.id, id)).returning();
+    return updated;
+  }
+
+  async deleteFixedExpense(id: string) {
+    await db.delete(fixedExpenses).where(eq(fixedExpenses.id, id));
   }
 
   async getPacks(clubId: string) {

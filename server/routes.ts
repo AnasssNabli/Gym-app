@@ -413,6 +413,68 @@ export async function registerRoutes(
     }
   });
 
+  app.get("/api/fixed-expenses", authMiddleware, permissionMiddleware("expenses"), async (req, res) => {
+    try {
+      const clubId = req.query.clubId as string;
+      if (!clubId) return res.status(400).json({ message: "clubId required" });
+      const items = await storage.getFixedExpenses(clubId);
+      res.json(items);
+    } catch (err: any) {
+      res.status(500).json({ message: err.message });
+    }
+  });
+
+  app.post("/api/fixed-expenses", authMiddleware, permissionMiddleware("expenses"), async (req, res) => {
+    try {
+      const item = await storage.createFixedExpense(req.body);
+      res.json(item);
+    } catch (err: any) {
+      res.status(500).json({ message: err.message });
+    }
+  });
+
+  app.patch("/api/fixed-expenses/:id", authMiddleware, permissionMiddleware("expenses"), async (req, res) => {
+    try {
+      const item = await storage.updateFixedExpense(req.params.id, req.body);
+      res.json(item);
+    } catch (err: any) {
+      res.status(500).json({ message: err.message });
+    }
+  });
+
+  app.delete("/api/fixed-expenses/:id", authMiddleware, permissionMiddleware("expenses"), async (req, res) => {
+    try {
+      await storage.deleteFixedExpense(req.params.id);
+      res.json({ ok: true });
+    } catch (err: any) {
+      res.status(500).json({ message: err.message });
+    }
+  });
+
+  app.post("/api/fixed-expenses/apply", authMiddleware, permissionMiddleware("expenses"), async (req, res) => {
+    try {
+      const { clubId, date } = req.body;
+      if (!clubId || !date) return res.status(400).json({ message: "clubId and date required" });
+      const fixedItems = await storage.getFixedExpenses(clubId);
+      const activeItems = fixedItems.filter(f => f.isActive);
+      const created: any[] = [];
+      for (const item of activeItems) {
+        const expense = await storage.createExpense({
+          clubId,
+          title: item.title,
+          category: item.category,
+          amount: item.amount,
+          date,
+          description: item.description || undefined,
+        });
+        created.push(expense);
+      }
+      res.json({ count: created.length, expenses: created });
+    } catch (err: any) {
+      res.status(500).json({ message: err.message });
+    }
+  });
+
   app.get("/api/packs", authMiddleware, async (req, res) => {
     try {
       const clubId = req.query.clubId as string;
