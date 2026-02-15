@@ -30,9 +30,10 @@ import { Link } from "wouter";
 import { format } from "date-fns";
 
 interface DashboardStats {
-  revenue: { today: number; month: number; year: number };
+  revenue: { today: number; week: number; month: number; year: number };
   todayByMethod: { cash: number; card: number; transfer: number; check: number };
-  expenses: { today: number; month: number; year: number };
+  expenses: { today: number; week: number; month: number; year: number };
+  netProfitBreakdown: { week: number; month: number; year: number };
   credits: { total: number; membersCount: number; month: number };
   subscriptions: { active: number; expiringToday: number; expiringMonth: number };
   access: { todayGranted: number; todayDenied: number };
@@ -238,7 +239,8 @@ export default function DashboardPage() {
           gradient="stat-gradient-green"
           testId="card-today-revenue"
         >
-          <p className="text-xs text-muted-foreground mt-1">{t("dashboard.month")}: {fmt(s.revenue.month)}</p>
+          <p className="text-xs text-muted-foreground mt-1">{t("dashboard.week")}: {fmt(s.revenue.week)}</p>
+          <p className="text-xs text-muted-foreground">{t("dashboard.month")}: {fmt(s.revenue.month)}</p>
           <p className="text-xs text-muted-foreground">{t("dashboard.year")}: {fmt(s.revenue.year)}</p>
         </StatCard>
 
@@ -249,7 +251,8 @@ export default function DashboardPage() {
           gradient="stat-gradient-red"
           testId="card-today-expenses"
         >
-          <p className="text-xs text-muted-foreground mt-1">{t("dashboard.month")}: {fmt(s.expenses.month)}</p>
+          <p className="text-xs text-muted-foreground mt-1">{t("dashboard.week")}: {fmt(s.expenses.week)}</p>
+          <p className="text-xs text-muted-foreground">{t("dashboard.month")}: {fmt(s.expenses.month)}</p>
           <p className="text-xs text-muted-foreground">{t("dashboard.year")}: {fmt(s.expenses.year)}</p>
         </StatCard>
 
@@ -260,9 +263,9 @@ export default function DashboardPage() {
           gradient={s.netProfit >= 0 ? "stat-gradient-green" : "stat-gradient-red"}
           testId="card-net-profit"
         >
-          <p className="text-xs text-muted-foreground mt-1">
-            {dateLabel}
-          </p>
+          <p className="text-xs text-muted-foreground mt-1">{t("dashboard.week")}: {fmt(s.netProfitBreakdown.week)}</p>
+          <p className="text-xs text-muted-foreground">{t("dashboard.month")}: {fmt(s.netProfitBreakdown.month)}</p>
+          <p className="text-xs text-muted-foreground">{t("dashboard.year")}: {fmt(s.netProfitBreakdown.year)}</p>
         </StatCard>
 
         <StatCard

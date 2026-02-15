@@ -477,6 +477,13 @@ export class DatabaseStorage implements IStorage {
     const rangeTo = dateTo || today;
     const monthStart = today.substring(0, 7) + "-01";
     const yearStart = today.substring(0, 4) + "-01-01";
+    const weekStart = (() => {
+      const d = new Date(today + "T00:00:00");
+      const day = d.getDay();
+      const diff = day === 0 ? 6 : day - 1;
+      d.setDate(d.getDate() - diff);
+      return d.toISOString().split("T")[0];
+    })();
 
     const allPayments = await db.select().from(payments).where(eq(payments.clubId, clubId));
     const allExpenses = await db.select().from(expenses).where(eq(expenses.clubId, clubId));
@@ -492,6 +499,7 @@ export class DatabaseStorage implements IStorage {
     const rangePayments = allPayments.filter(p => isInRange(p.date));
     const rangeRevenue = rangePayments.reduce((s, p) => s + parseFloat(p.amount), 0);
     const normalizeDate = (d: string) => d.includes("T") ? d.split("T")[0] : d;
+    const weekRevenue = allPayments.filter(p => normalizeDate(p.date) >= weekStart).reduce((s, p) => s + parseFloat(p.amount), 0);
     const monthRevenue = allPayments.filter(p => normalizeDate(p.date) >= monthStart).reduce((s, p) => s + parseFloat(p.amount), 0);
     const yearRevenue = allPayments.filter(p => normalizeDate(p.date) >= yearStart).reduce((s, p) => s + parseFloat(p.amount), 0);
 
@@ -501,6 +509,7 @@ export class DatabaseStorage implements IStorage {
     });
 
     const rangeExpenses = allExpenses.filter(e => e.date >= rangeFrom && e.date <= rangeTo).reduce((s, e) => s + parseFloat(e.amount), 0);
+    const weekExpenses = allExpenses.filter(e => e.date >= weekStart).reduce((s, e) => s + parseFloat(e.amount), 0);
     const monthExpenses = allExpenses.filter(e => e.date >= monthStart).reduce((s, e) => s + parseFloat(e.amount), 0);
     const yearExpenses = allExpenses.filter(e => e.date >= yearStart).reduce((s, e) => s + parseFloat(e.amount), 0);
 
@@ -645,9 +654,14 @@ export class DatabaseStorage implements IStorage {
     const existingClosure = await this.getDailyClosureByDate(clubId, today);
 
     return {
-      revenue: { today: rangeRevenue, month: monthRevenue, year: yearRevenue },
+      revenue: { today: rangeRevenue, week: weekRevenue, month: monthRevenue, year: yearRevenue },
       todayByMethod: rangeByMethod,
-      expenses: { today: rangeExpenses, month: monthExpenses, year: yearExpenses },
+      expenses: { today: rangeExpenses, week: weekExpenses, month: monthExpenses, year: yearExpenses },
+      netProfitBreakdown: {
+        week: weekRevenue - weekExpenses,
+        month: monthRevenue - monthExpenses,
+        year: yearRevenue - yearExpenses,
+      },
       credits: { total: credits.total, membersCount: credits.memberIds.size, month: monthCredits },
       subscriptions: { active: activeSubs.length, expiringToday: expiringToday.length, expiringMonth: expiringMonth.length },
       access: { todayGranted, todayDenied },
