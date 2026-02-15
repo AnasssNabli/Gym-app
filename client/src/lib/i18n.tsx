@@ -82,6 +82,8 @@ const translations: Record<Language, Record<string, string>> = {
     "common.sendAll": "Send All",
     "common.noPhone": "No phone",
     "common.showAll": "Show All",
+    "common.showMore": "Show More",
+    "common.showLess": "Show Less",
 
     // Dashboard
     "dashboard.title": "Dashboard",
@@ -480,6 +482,8 @@ const translations: Record<Language, Record<string, string>> = {
     "common.sendAll": "Envoyer tout",
     "common.noPhone": "Pas de téléphone",
     "common.showAll": "Voir tout",
+    "common.showMore": "Voir plus",
+    "common.showLess": "Voir moins",
 
     "dashboard.title": "Tableau de bord",
     "dashboard.subtitle": "Vue d'ensemble de la performance de votre salle",
@@ -865,6 +869,8 @@ const translations: Record<Language, Record<string, string>> = {
     "common.sendAll": "إرسال الكل",
     "common.noPhone": "لا يوجد هاتف",
     "common.showAll": "عرض الكل",
+    "common.showMore": "عرض المزيد",
+    "common.showLess": "عرض أقل",
 
     "dashboard.title": "لوحة التحكم",
     "dashboard.subtitle": "نظرة عامة على أداء صالتك",

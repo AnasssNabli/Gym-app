@@ -93,6 +93,7 @@ export default function DashboardPage() {
   const todayStr = format(new Date(), "yyyy-MM-dd");
   const [dateFrom, setDateFrom] = useState(todayStr);
   const [dateTo, setDateTo] = useState(todayStr);
+  const [showAllPayments, setShowAllPayments] = useState(false);
 
   const { data: stats, isLoading } = useQuery<DashboardStats>({
     queryKey: ["/api/dashboard", activeClubId, dateFrom, dateTo],
@@ -334,42 +335,55 @@ export default function DashboardPage() {
               <Badge variant="secondary" className="no-default-active-elevate">{s.todaySubPayments.length}</Badge>
             </CardHeader>
             <CardContent>
-              <div className="max-h-64 overflow-auto space-y-2" data-testid="table-today-subscriptions">
+              <div className="space-y-2" data-testid="table-today-subscriptions">
                 {s.todaySubPayments.length === 0 ? (
                   <p className="text-sm text-muted-foreground text-center py-4">{t("dashboard.noSubsInPeriod")}</p>
                 ) : (
-                  <table className="w-full text-sm">
-                    <thead>
-                      <tr className="text-xs text-muted-foreground border-b">
-                        <th className="text-left py-1 font-medium">{t("common.name")}</th>
-                        <th className="text-right py-1 font-medium">{t("common.amount")}</th>
-                        <th className="text-right py-1 font-medium">{t("dashboard.credit")}</th>
-                        <th className="text-right py-1 font-medium">{t("common.method")}</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {s.todaySubPayments.map((p) => (
-                        <tr key={p.id} className="border-b border-border/30" data-testid={`row-sub-payment-${p.id}`}>
-                          <td className="py-1.5">
-                            <Link href={`/members/${p.id}`} className="text-primary hover:underline" data-testid={`link-member-${p.id}`}>
-                              {p.memberName}
-                            </Link>
-                          </td>
-                          <td className="text-right py-1.5">{fmt(p.amount)}</td>
-                          <td className="text-right py-1.5">
-                            {p.credit > 0 ? (
-                              <Badge variant="destructive" className="text-xs no-default-active-elevate" data-testid={`badge-credit-${p.id}`}>{fmt(p.credit)}</Badge>
-                            ) : (
-                              <span className="text-muted-foreground">-</span>
-                            )}
-                          </td>
-                          <td className="text-right py-1.5">
-                            <Badge variant="outline" className="text-xs no-default-active-elevate" data-testid={`badge-method-${p.id}`}>{p.method}</Badge>
-                          </td>
+                  <>
+                    <table className="w-full text-sm">
+                      <thead>
+                        <tr className="text-xs text-muted-foreground border-b">
+                          <th className="text-left py-1 font-medium">{t("common.name")}</th>
+                          <th className="text-right py-1 font-medium">{t("common.amount")}</th>
+                          <th className="text-right py-1 font-medium">{t("dashboard.credit")}</th>
+                          <th className="text-right py-1 font-medium">{t("common.method")}</th>
                         </tr>
-                      ))}
-                    </tbody>
-                  </table>
+                      </thead>
+                      <tbody>
+                        {(showAllPayments ? s.todaySubPayments : s.todaySubPayments.slice(0, 3)).map((p) => (
+                          <tr key={p.id} className="border-b border-border/30" data-testid={`row-sub-payment-${p.id}`}>
+                            <td className="py-1.5">
+                              <Link href={`/members/${p.id}`} className="text-primary hover:underline" data-testid={`link-member-${p.id}`}>
+                                {p.memberName}
+                              </Link>
+                            </td>
+                            <td className="text-right py-1.5">{fmt(p.amount)}</td>
+                            <td className="text-right py-1.5">
+                              {p.credit > 0 ? (
+                                <Badge variant="destructive" className="text-xs no-default-active-elevate" data-testid={`badge-credit-${p.id}`}>{fmt(p.credit)}</Badge>
+                              ) : (
+                                <span className="text-muted-foreground">-</span>
+                              )}
+                            </td>
+                            <td className="text-right py-1.5">
+                              <Badge variant="outline" className="text-xs no-default-active-elevate" data-testid={`badge-method-${p.id}`}>{p.method}</Badge>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                    {s.todaySubPayments.length > 3 && (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="w-full mt-2"
+                        onClick={() => setShowAllPayments(!showAllPayments)}
+                        data-testid="button-show-more-payments"
+                      >
+                        {showAllPayments ? t("common.showLess") : t("common.showMore")} ({s.todaySubPayments.length})
+                      </Button>
+                    )}
+                  </>
                 )}
               </div>
             </CardContent>
