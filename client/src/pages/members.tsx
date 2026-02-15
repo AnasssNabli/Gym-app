@@ -27,7 +27,6 @@ import { useToast } from "@/hooks/use-toast";
 import { Users, Plus, Search, Grid3X3, List, User, Edit, Trash2, AlertCircle, QrCode, Camera, CalendarClock, Hash, Fingerprint, ScanFace } from "lucide-react";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 
-const ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
 
 export default function MembersPage() {
   const { toast } = useToast();
@@ -43,7 +42,6 @@ export default function MembersPage() {
   const [viewMode, setViewMode] = useState<"grid" | "table">("grid");
   const [statusFilter, setStatusFilter] = useState("all");
   const [genderFilter, setGenderFilter] = useState("all");
-  const [letterFilter, setLetterFilter] = useState("all");
 
   const [form, setForm] = useState({
     firstName: "", lastName: "", phone: "", cin: "",
@@ -160,7 +158,6 @@ export default function MembersPage() {
     if (search && !searchStr.includes(search.toLowerCase())) return false;
     if (statusFilter !== "all" && m.status !== statusFilter) return false;
     if (genderFilter !== "all" && (m.gender || "").toLowerCase() !== genderFilter) return false;
-    if (letterFilter !== "all" && !m.lastName.toUpperCase().startsWith(letterFilter)) return false;
     return true;
   });
 
@@ -243,28 +240,6 @@ export default function MembersPage() {
             <List className="w-4 h-4" />
           </Button>
         </div>
-      </div>
-
-      <div className="flex items-center gap-1 flex-wrap">
-        <Button
-          size="sm"
-          variant={letterFilter === "all" ? "default" : "ghost"}
-          onClick={() => setLetterFilter("all")}
-          data-testid="button-letter-all"
-        >
-          All
-        </Button>
-        {ALPHABET.map((letter) => (
-          <Button
-            key={letter}
-            size="sm"
-            variant={letterFilter === letter ? "default" : "ghost"}
-            onClick={() => setLetterFilter(letter)}
-            data-testid={`button-letter-${letter}`}
-          >
-            {letter}
-          </Button>
-        ))}
       </div>
 
       {isLoading ? (
