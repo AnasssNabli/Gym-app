@@ -87,7 +87,8 @@ function StatCard({ title, value, children, icon: Icon, gradient, testId }: {
 }
 
 export default function DashboardPage() {
-  const { activeClubId } = useAuth();
+  const { activeClubId, user } = useAuth();
+  const isAdmin = user?.role === "admin";
   const { t } = useI18n();
 
   const todayStr = format(new Date(), "yyyy-MM-dd");
@@ -240,9 +241,13 @@ export default function DashboardPage() {
           gradient="stat-gradient-green"
           testId="card-today-revenue"
         >
-          <p className="text-xs text-muted-foreground mt-1">{t("dashboard.week")}: {fmt(s.revenue.week)}</p>
-          <p className="text-xs text-muted-foreground">{t("dashboard.month")}: {fmt(s.revenue.month)}</p>
-          <p className="text-xs text-muted-foreground">{t("dashboard.year")}: {fmt(s.revenue.year)}</p>
+          {isAdmin && (
+            <>
+              <p className="text-xs text-muted-foreground mt-1">{t("dashboard.week")}: {fmt(s.revenue.week)}</p>
+              <p className="text-xs text-muted-foreground">{t("dashboard.month")}: {fmt(s.revenue.month)}</p>
+              <p className="text-xs text-muted-foreground">{t("dashboard.year")}: {fmt(s.revenue.year)}</p>
+            </>
+          )}
         </StatCard>
 
         <StatCard
@@ -264,9 +269,13 @@ export default function DashboardPage() {
           gradient={s.netProfit >= 0 ? "stat-gradient-green" : "stat-gradient-red"}
           testId="card-net-profit"
         >
-          <p className="text-xs text-muted-foreground mt-1">{t("dashboard.week")}: {fmt(s.netProfitBreakdown.week)}</p>
-          <p className="text-xs text-muted-foreground">{t("dashboard.month")}: {fmt(s.netProfitBreakdown.month)}</p>
-          <p className="text-xs text-muted-foreground">{t("dashboard.year")}: {fmt(s.netProfitBreakdown.year)}</p>
+          {isAdmin && (
+            <>
+              <p className="text-xs text-muted-foreground mt-1">{t("dashboard.week")}: {fmt(s.netProfitBreakdown.week)}</p>
+              <p className="text-xs text-muted-foreground">{t("dashboard.month")}: {fmt(s.netProfitBreakdown.month)}</p>
+              <p className="text-xs text-muted-foreground">{t("dashboard.year")}: {fmt(s.netProfitBreakdown.year)}</p>
+            </>
+          )}
         </StatCard>
 
         <StatCard
