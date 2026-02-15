@@ -109,6 +109,9 @@ export default function MemberProfilePage() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/members", memberId, "profile"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/dashboard"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/closures"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/payments"] });
       setPaymentDialogOpen(false);
       toast({ title: t("payments.recorded") });
     },
@@ -131,7 +134,7 @@ export default function MemberProfilePage() {
       method: paymentForm.method,
       reference: paymentForm.reference,
       comment: paymentForm.comment,
-      date: new Date().toISOString(),
+      date: new Date().toISOString().split("T")[0],
     });
   };
 
