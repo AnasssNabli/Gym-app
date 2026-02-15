@@ -34,7 +34,8 @@ const CATEGORIES = ["rent", "salary", "electricity", "equipment", "maintenance",
 export default function ExpensesPage() {
   const { t } = useI18n();
   const { toast } = useToast();
-  const { activeClubId } = useAuth();
+  const { activeClubId, user } = useAuth();
+  const isAdmin = user?.role === "admin";
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState<Expense | null>(null);
   const [form, setForm] = useState({
@@ -238,10 +239,12 @@ export default function ExpensesPage() {
           <h1 className="text-2xl font-bold tracking-tight" data-testid="text-expenses-title">{t("expenses.title")}</h1>
           <p className="text-sm text-muted-foreground mt-1">{t("expenses.subtitle")}</p>
         </div>
-        <Button onClick={openCreate} data-testid="button-add-expense">
-          <Plus className="w-4 h-4 mr-2" />
-          {t("expenses.addExpense")}
-        </Button>
+        {isAdmin && (
+          <Button onClick={openCreate} data-testid="button-add-expense">
+            <Plus className="w-4 h-4 mr-2" />
+            {t("expenses.addExpense")}
+          </Button>
+        )}
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -290,18 +293,20 @@ export default function ExpensesPage() {
               <p className="text-sm text-muted-foreground mt-0.5">{t("expenses.fixedChargesDesc")}</p>
             </div>
           </div>
-          <div className="flex items-center gap-2 flex-wrap">
-            {activeFixedCount > 0 && (
-              <Button variant="outline" onClick={() => setApplyConfirmOpen(true)} data-testid="button-apply-fixed">
-                <Download className="w-4 h-4 mr-2" />
-                {t("expenses.applyFixedCharges")}
+          {isAdmin && (
+            <div className="flex items-center gap-2 flex-wrap">
+              {activeFixedCount > 0 && (
+                <Button variant="outline" onClick={() => setApplyConfirmOpen(true)} data-testid="button-apply-fixed">
+                  <Download className="w-4 h-4 mr-2" />
+                  {t("expenses.applyFixedCharges")}
+                </Button>
+              )}
+              <Button variant="secondary" onClick={openFixedCreate} data-testid="button-add-fixed-charge">
+                <Plus className="w-4 h-4 mr-2" />
+                {t("expenses.addFixedCharge")}
               </Button>
-            )}
-            <Button variant="secondary" onClick={openFixedCreate} data-testid="button-add-fixed-charge">
-              <Plus className="w-4 h-4 mr-2" />
-              {t("expenses.addFixedCharge")}
-            </Button>
-          </div>
+            </div>
+          )}
         </CardHeader>
         <CardContent>
           {fixedLoading ? (
@@ -338,12 +343,16 @@ export default function ExpensesPage() {
                   </div>
                   <div className="flex items-center gap-2 flex-shrink-0">
                     <span className="font-bold text-sm whitespace-nowrap">{parseFloat(fe.amount).toFixed(2)} MAD{t("expenses.perMonth")}</span>
-                    <Button size="icon" variant="ghost" onClick={() => openFixedEdit(fe)} data-testid={`button-edit-fixed-${fe.id}`}>
-                      <Pencil className="w-4 h-4" />
-                    </Button>
-                    <Button size="icon" variant="ghost" onClick={() => deleteFixedMutation.mutate(fe.id)} data-testid={`button-delete-fixed-${fe.id}`}>
-                      <Trash2 className="w-4 h-4 text-destructive" />
-                    </Button>
+                    {isAdmin && (
+                      <>
+                        <Button size="icon" variant="ghost" onClick={() => openFixedEdit(fe)} data-testid={`button-edit-fixed-${fe.id}`}>
+                          <Pencil className="w-4 h-4" />
+                        </Button>
+                        <Button size="icon" variant="ghost" onClick={() => deleteFixedMutation.mutate(fe.id)} data-testid={`button-delete-fixed-${fe.id}`}>
+                          <Trash2 className="w-4 h-4 text-destructive" />
+                        </Button>
+                      </>
+                    )}
                   </div>
                 </div>
               ))}
@@ -391,12 +400,16 @@ export default function ExpensesPage() {
                     <TableCell className="text-sm text-muted-foreground max-w-[200px] truncate">{exp.description || "—"}</TableCell>
                     <TableCell className="text-right">
                       <div className="flex justify-end gap-1">
-                        <Button size="icon" variant="ghost" onClick={() => openEdit(exp)} data-testid={`button-edit-expense-${exp.id}`}>
-                          <Pencil className="w-4 h-4" />
-                        </Button>
-                        <Button size="icon" variant="ghost" onClick={() => deleteMutation.mutate(exp.id)} data-testid={`button-delete-expense-${exp.id}`}>
-                          <Trash2 className="w-4 h-4 text-destructive" />
-                        </Button>
+                        {isAdmin && (
+                          <>
+                            <Button size="icon" variant="ghost" onClick={() => openEdit(exp)} data-testid={`button-edit-expense-${exp.id}`}>
+                              <Pencil className="w-4 h-4" />
+                            </Button>
+                            <Button size="icon" variant="ghost" onClick={() => deleteMutation.mutate(exp.id)} data-testid={`button-delete-expense-${exp.id}`}>
+                              <Trash2 className="w-4 h-4 text-destructive" />
+                            </Button>
+                          </>
+                        )}
                       </div>
                     </TableCell>
                   </TableRow>

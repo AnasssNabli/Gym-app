@@ -31,7 +31,8 @@ const ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
 
 export default function MembersPage() {
   const { toast } = useToast();
-  const { activeClubId } = useAuth();
+  const { activeClubId, user } = useAuth();
+  const isAdmin = user?.role === "admin";
   const [, navigate] = useLocation();
   const { t } = useI18n();
 
@@ -331,14 +332,16 @@ export default function MembersPage() {
                   >
                     <Edit className="w-4 h-4" />
                   </Button>
-                  <Button
-                    size="icon"
-                    variant="ghost"
-                    onClick={(e) => { e.stopPropagation(); deleteMutation.mutate(m.id); }}
-                    data-testid={`button-delete-member-${m.id}`}
-                  >
-                    <Trash2 className="w-4 h-4 text-destructive" />
-                  </Button>
+                  {isAdmin && (
+                    <Button
+                      size="icon"
+                      variant="ghost"
+                      onClick={(e) => { e.stopPropagation(); deleteMutation.mutate(m.id); }}
+                      data-testid={`button-delete-member-${m.id}`}
+                    >
+                      <Trash2 className="w-4 h-4 text-destructive" />
+                    </Button>
+                  )}
                 </div>
               </CardContent>
             </Card>
@@ -394,9 +397,11 @@ export default function MembersPage() {
                         <Button size="icon" variant="ghost" onClick={() => openEdit(m)} data-testid={`button-edit-member-${m.id}`}>
                           <Edit className="w-4 h-4" />
                         </Button>
-                        <Button size="icon" variant="ghost" onClick={() => deleteMutation.mutate(m.id)} data-testid={`button-delete-member-${m.id}`}>
-                          <Trash2 className="w-4 h-4 text-destructive" />
-                        </Button>
+                        {isAdmin && (
+                          <Button size="icon" variant="ghost" onClick={() => deleteMutation.mutate(m.id)} data-testid={`button-delete-member-${m.id}`}>
+                            <Trash2 className="w-4 h-4 text-destructive" />
+                          </Button>
+                        )}
                       </div>
                     </TableCell>
                   </TableRow>
