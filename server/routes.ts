@@ -450,7 +450,7 @@ export async function registerRoutes(
     }
   });
 
-  app.post("/api/expenses", authMiddleware, adminMiddleware, async (req, res) => {
+  app.post("/api/expenses", authMiddleware, permissionMiddleware("expenses"), async (req, res) => {
     try {
       const expense = await storage.createExpense(req.body);
       res.json(expense);
@@ -459,7 +459,7 @@ export async function registerRoutes(
     }
   });
 
-  app.patch("/api/expenses/:id", authMiddleware, adminMiddleware, async (req, res) => {
+  app.patch("/api/expenses/:id", authMiddleware, permissionMiddleware("expenses"), async (req, res) => {
     try {
       const expense = await storage.updateExpense(req.params.id, req.body);
       res.json(expense);
@@ -468,7 +468,7 @@ export async function registerRoutes(
     }
   });
 
-  app.delete("/api/expenses/:id", authMiddleware, adminMiddleware, async (req, res) => {
+  app.delete("/api/expenses/:id", authMiddleware, permissionMiddleware("expenses"), async (req, res) => {
     try {
       await storage.deleteExpense(req.params.id);
       res.json({ ok: true });
@@ -488,7 +488,7 @@ export async function registerRoutes(
     }
   });
 
-  app.post("/api/fixed-expenses", authMiddleware, adminMiddleware, async (req, res) => {
+  app.post("/api/fixed-expenses", authMiddleware, permissionMiddleware("expenses"), async (req, res) => {
     try {
       const item = await storage.createFixedExpense(req.body);
       res.json(item);
@@ -497,7 +497,7 @@ export async function registerRoutes(
     }
   });
 
-  app.patch("/api/fixed-expenses/:id", authMiddleware, adminMiddleware, async (req, res) => {
+  app.patch("/api/fixed-expenses/:id", authMiddleware, permissionMiddleware("expenses"), async (req, res) => {
     try {
       const item = await storage.updateFixedExpense(req.params.id, req.body);
       res.json(item);
@@ -506,7 +506,7 @@ export async function registerRoutes(
     }
   });
 
-  app.delete("/api/fixed-expenses/:id", authMiddleware, adminMiddleware, async (req, res) => {
+  app.delete("/api/fixed-expenses/:id", authMiddleware, permissionMiddleware("expenses"), async (req, res) => {
     try {
       await storage.deleteFixedExpense(req.params.id);
       res.json({ ok: true });
@@ -515,7 +515,7 @@ export async function registerRoutes(
     }
   });
 
-  app.post("/api/fixed-expenses/apply", authMiddleware, adminMiddleware, async (req, res) => {
+  app.post("/api/fixed-expenses/apply", authMiddleware, permissionMiddleware("expenses"), async (req, res) => {
     try {
       const { clubId, date } = req.body;
       if (!clubId || !date) return res.status(400).json({ message: "clubId and date required" });
