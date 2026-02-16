@@ -35,6 +35,7 @@ export default function ExpensesPage() {
   const { t } = useI18n();
   const { toast } = useToast();
   const { activeClubId, user } = useAuth();
+  const isAdmin = user?.role === "admin";
 
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState<Expense | null>(null);
@@ -282,82 +283,84 @@ export default function ExpensesPage() {
       </div>
 
       {/* Fixed Charges Section */}
-      <Card className="glass-card border-0">
-        <CardHeader className="flex flex-row items-center justify-between gap-4 flex-wrap">
-          <div className="flex items-center gap-3">
-            <Pin className="w-5 h-5 text-muted-foreground" />
-            <div>
-              <CardTitle className="text-lg">{t("expenses.fixedCharges")}</CardTitle>
-              <p className="text-sm text-muted-foreground mt-0.5">{t("expenses.fixedChargesDesc")}</p>
+      {isAdmin && (
+        <Card className="glass-card border-0">
+          <CardHeader className="flex flex-row items-center justify-between gap-4 flex-wrap">
+            <div className="flex items-center gap-3">
+              <Pin className="w-5 h-5 text-muted-foreground" />
+              <div>
+                <CardTitle className="text-lg">{t("expenses.fixedCharges")}</CardTitle>
+                <p className="text-sm text-muted-foreground mt-0.5">{t("expenses.fixedChargesDesc")}</p>
+              </div>
             </div>
-          </div>
-          <div className="flex items-center gap-2 flex-wrap">
-            {activeFixedCount > 0 && (
-              <Button variant="outline" onClick={() => setApplyConfirmOpen(true)} data-testid="button-apply-fixed">
-                <Download className="w-4 h-4 mr-2" />
-                {t("expenses.applyFixedCharges")}
+            <div className="flex items-center gap-2 flex-wrap">
+              {activeFixedCount > 0 && (
+                <Button variant="outline" onClick={() => setApplyConfirmOpen(true)} data-testid="button-apply-fixed">
+                  <Download className="w-4 h-4 mr-2" />
+                  {t("expenses.applyFixedCharges")}
+                </Button>
+              )}
+              <Button variant="secondary" onClick={openFixedCreate} data-testid="button-add-fixed-charge">
+                <Plus className="w-4 h-4 mr-2" />
+                {t("expenses.addFixedCharge")}
               </Button>
-            )}
-            <Button variant="secondary" onClick={openFixedCreate} data-testid="button-add-fixed-charge">
-              <Plus className="w-4 h-4 mr-2" />
-              {t("expenses.addFixedCharge")}
-            </Button>
-          </div>
-        </CardHeader>
-        <CardContent>
-          {fixedLoading ? (
-            <Skeleton className="h-24 rounded-xl" />
-          ) : fixedExpenses.length === 0 ? (
-            <div className="text-center py-8">
-              <Pin className="w-10 h-10 text-muted-foreground mx-auto mb-3" />
-              <p className="text-sm font-medium">{t("expenses.noFixedCharges")}</p>
-              <p className="text-xs text-muted-foreground mt-1">{t("expenses.addFixedFirst")}</p>
             </div>
-          ) : (
-            <div className="space-y-2">
-              {fixedExpenses.map((fe) => (
-                <div
-                  key={fe.id}
-                  className={`flex items-center justify-between gap-4 p-3 rounded-lg border ${fe.isActive ? "bg-background/50" : "bg-muted/30 opacity-60"}`}
-                  data-testid={`row-fixed-expense-${fe.id}`}
-                >
-                  <div className="flex items-center gap-3 min-w-0 flex-1">
-                    <Switch
-                      checked={fe.isActive}
-                      onCheckedChange={() => toggleFixedActive(fe)}
-                      data-testid={`switch-fixed-active-${fe.id}`}
-                    />
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <span className="font-medium truncate">{fe.title}</span>
-                        <Badge variant="secondary" className="capitalize text-xs">{fe.category}</Badge>
+          </CardHeader>
+          <CardContent>
+            {fixedLoading ? (
+              <Skeleton className="h-24 rounded-xl" />
+            ) : fixedExpenses.length === 0 ? (
+              <div className="text-center py-8">
+                <Pin className="w-10 h-10 text-muted-foreground mx-auto mb-3" />
+                <p className="text-sm font-medium">{t("expenses.noFixedCharges")}</p>
+                <p className="text-xs text-muted-foreground mt-1">{t("expenses.addFixedFirst")}</p>
+              </div>
+            ) : (
+              <div className="space-y-2">
+                {fixedExpenses.map((fe) => (
+                  <div
+                    key={fe.id}
+                    className={`flex items-center justify-between gap-4 p-3 rounded-lg border ${fe.isActive ? "bg-background/50" : "bg-muted/30 opacity-60"}`}
+                    data-testid={`row-fixed-expense-${fe.id}`}
+                  >
+                    <div className="flex items-center gap-3 min-w-0 flex-1">
+                      <Switch
+                        checked={fe.isActive}
+                        onCheckedChange={() => toggleFixedActive(fe)}
+                        data-testid={`switch-fixed-active-${fe.id}`}
+                      />
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="font-medium truncate">{fe.title}</span>
+                          <Badge variant="secondary" className="capitalize text-xs">{fe.category}</Badge>
+                        </div>
+                        {fe.description && (
+                          <p className="text-xs text-muted-foreground mt-0.5 truncate">{fe.description}</p>
+                        )}
                       </div>
-                      {fe.description && (
-                        <p className="text-xs text-muted-foreground mt-0.5 truncate">{fe.description}</p>
-                      )}
+                    </div>
+                    <div className="flex items-center gap-2 flex-shrink-0">
+                      <span className="font-bold text-sm whitespace-nowrap">{parseFloat(fe.amount).toFixed(2)} MAD{t("expenses.perMonth")}</span>
+                      <Button size="icon" variant="ghost" onClick={() => openFixedEdit(fe)} data-testid={`button-edit-fixed-${fe.id}`}>
+                        <Pencil className="w-4 h-4" />
+                      </Button>
+                      <Button size="icon" variant="ghost" onClick={() => deleteFixedMutation.mutate(fe.id)} data-testid={`button-delete-fixed-${fe.id}`}>
+                        <Trash2 className="w-4 h-4 text-destructive" />
+                      </Button>
                     </div>
                   </div>
-                  <div className="flex items-center gap-2 flex-shrink-0">
-                    <span className="font-bold text-sm whitespace-nowrap">{parseFloat(fe.amount).toFixed(2)} MAD{t("expenses.perMonth")}</span>
-                    <Button size="icon" variant="ghost" onClick={() => openFixedEdit(fe)} data-testid={`button-edit-fixed-${fe.id}`}>
-                      <Pencil className="w-4 h-4" />
-                    </Button>
-                    <Button size="icon" variant="ghost" onClick={() => deleteFixedMutation.mutate(fe.id)} data-testid={`button-delete-fixed-${fe.id}`}>
-                      <Trash2 className="w-4 h-4 text-destructive" />
-                    </Button>
+                ))}
+                {activeFixedCount > 0 && (
+                  <div className="flex items-center justify-between pt-2 border-t mt-2">
+                    <span className="text-sm text-muted-foreground">{t("common.total")} ({activeFixedCount} {t("expenses.activeCharge").toLowerCase()})</span>
+                    <span className="font-bold">{fixedMonthlyTotal.toFixed(2)} MAD{t("expenses.perMonth")}</span>
                   </div>
-                </div>
-              ))}
-              {activeFixedCount > 0 && (
-                <div className="flex items-center justify-between pt-2 border-t mt-2">
-                  <span className="text-sm text-muted-foreground">{t("common.total")} ({activeFixedCount} {t("expenses.activeCharge").toLowerCase()})</span>
-                  <span className="font-bold">{fixedMonthlyTotal.toFixed(2)} MAD{t("expenses.perMonth")}</span>
-                </div>
-              )}
-            </div>
-          )}
-        </CardContent>
-      </Card>
+                )}
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      )}
 
       {/* Expenses Table */}
       {isLoading ? (
