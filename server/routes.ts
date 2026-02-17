@@ -371,8 +371,9 @@ export async function registerRoutes(
       const paidAmount = parseFloat(req.body.paidAmount || "0");
       const subData = { ...req.body, paidAmount: "0" };
       const sub = await storage.createSubscription(subData);
-      if (sub.memberId) {
-        await storage.updateMember(sub.memberId, { status: "active" });
+      const memberId = sub.memberId || req.body.memberId;
+      if (memberId) {
+        await storage.updateMember(memberId, { status: "active" });
       }
       if (paidAmount > 0 && sub.id && sub.memberId && sub.clubId) {
         await storage.createPayment({
