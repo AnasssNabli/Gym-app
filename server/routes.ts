@@ -268,7 +268,20 @@ export async function registerRoutes(
 
   app.patch("/api/members/:id", authMiddleware, permissionMiddleware("members"), async (req, res) => {
     try {
-      const member = await storage.updateMember(req.params.id, req.body);
+      const updateData = { ...req.body };
+      if (updateData.status === "inactive") {
+        const memberId = req.params.id;
+        const clubId = updateData.clubId;
+        if (clubId) {
+          const subs = await storage.getSubscriptions(clubId);
+          const today = new Date().toISOString().split("T")[0];
+          const hasActiveSub = subs.some(s => s.memberId === memberId && s.status === "active" && s.endDate >= today);
+          if (hasActiveSub) {
+            updateData.status = "active";
+          }
+        }
+      }
+      const member = await storage.updateMember(req.params.id, updateData);
       res.json(member);
     } catch (err: any) {
       res.status(500).json({ message: err.message });
