@@ -7,6 +7,7 @@ import QRCode from "qrcode";
 import multer from "multer";
 import path from "path";
 import express from "express";
+import sharp from "sharp";
 
 const JWT_SECRET = process.env.SESSION_SECRET || "gymanager-secret-key";
 
@@ -58,19 +59,13 @@ async function generateAccessCode(clubId: string, storage: IStorage): Promise<st
   return `FC${maxNum}`;
 }
 
-const uploadStorage = multer.diskStorage({
-  destination: (_req, _file, cb) => cb(null, path.join(process.cwd(), "uploads")),
-  filename: (_req, file, cb) => {
-    const ext = path.extname(file.originalname) || ".jpg";
-    cb(null, `${Date.now()}-${Math.random().toString(36).slice(2)}${ext}`);
-  },
-});
+const ALLOWED_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
 const upload = multer({
-  storage: uploadStorage,
+  storage: multer.memoryStorage(),
   limits: { fileSize: 5 * 1024 * 1024 },
   fileFilter: (_req, file, cb) => {
-    if (file.mimetype.startsWith("image/")) cb(null, true);
-    else cb(new Error("Only image files are allowed"));
+    if (ALLOWED_IMAGE_TYPES.includes(file.mimetype)) cb(null, true);
+    else cb(new Error("Only JPEG, PNG, and WebP images are allowed"));
   },
 });
 
@@ -81,9 +76,19 @@ export async function registerRoutes(
 
   app.use("/uploads", express.static(path.join(process.cwd(), "uploads")));
 
-  app.post("/api/upload", authMiddleware, upload.single("photo"), (req, res) => {
-    if (!req.file) return res.status(400).json({ message: "No file uploaded" });
-    res.json({ url: `/uploads/${req.file.filename}` });
+  app.post("/api/upload", authMiddleware, upload.single("photo"), async (req, res) => {
+    try {
+      if (!req.file) return res.status(400).json({ message: "No file uploaded" });
+      const compressed = await sharp(req.file.buffer)
+        .resize(300, 300, { fit: "cover" })
+        .jpeg({ quality: 80 })
+        .toBuffer();
+      const base64 = compressed.toString("base64");
+      const dataUrl = `data:image/jpeg;base64,${base64}`;
+      res.json({ url: dataUrl });
+    } catch (err) {
+      res.status(500).json({ message: "Failed to process image" });
+    }
   });
 
   app.post("/api/auth/login", async (req, res) => {
