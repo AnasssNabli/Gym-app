@@ -127,13 +127,13 @@ export default function PaymentsPage() {
           </div>
         </div>
         <div className="flex items-center gap-2 flex-wrap">
-          {payments.length > ITEMS_PER_PAGE && (
+          {payments.length > 0 && (
             <Button
               variant="outline"
               onClick={() => { setShowAll(!showAll); setCurrentPage(1); }}
               data-testid="button-show-all-payments"
             >
-              {showAll ? t("common.showLess") : t("common.showMore")}
+              {showAll ? t("common.showLess") : t("common.showAll")}
             </Button>
           )}
           <Badge variant="secondary" className="no-default-active-elevate gap-1 text-sm py-1.5 px-3" data-testid="badge-payment-count">
