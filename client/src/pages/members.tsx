@@ -139,6 +139,35 @@ export default function MembersPage() {
     }
   };
 
+  const handleQuickPhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>, memberId: string) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploading(true);
+    try {
+      const fd = new FormData();
+      fd.append("photo", file);
+      const token = localStorage.getItem("gym_token");
+      const uploadRes = await fetch("/api/upload", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}` },
+        body: fd,
+      });
+      if (!uploadRes.ok) throw new Error("Upload failed");
+      const { url } = await uploadRes.json();
+      const patchRes = await authFetch(`/api/members/${memberId}`, {
+        method: "PATCH",
+        body: JSON.stringify({ photo: url }),
+      });
+      if (!patchRes.ok) throw new Error("Save failed");
+      queryClient.invalidateQueries({ queryKey: ["/api/members", activeClubId] });
+      toast({ title: t("members.photoUploaded") });
+    } catch {
+      toast({ title: t("common.error"), description: t("members.photoFailed"), variant: "destructive" });
+    } finally {
+      setUploading(false);
+    }
+  };
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     const payload: any = { ...form };
@@ -268,12 +297,22 @@ export default function MembersPage() {
                   <p className="text-xs text-primary font-mono font-bold" data-testid={`text-member-code-${m.id}`}>
                     {m.accessCode || `#${m.memberNumber}`}
                   </p>
-                  <Avatar className="w-16 h-16">
-                    {m.photo ? <AvatarImage src={m.photo} alt={`${m.firstName} ${m.lastName}`} /> : null}
-                    <AvatarFallback className="text-lg">
-                      {m.firstName[0]?.toUpperCase()}{m.lastName[0]?.toUpperCase()}
-                    </AvatarFallback>
-                  </Avatar>
+                  <div className="relative group">
+                    <Avatar className="w-16 h-16">
+                      {m.photo ? <AvatarImage src={m.photo} alt={`${m.firstName} ${m.lastName}`} /> : null}
+                      <AvatarFallback className="text-lg">
+                        {m.firstName[0]?.toUpperCase()}{m.lastName[0]?.toUpperCase()}
+                      </AvatarFallback>
+                    </Avatar>
+                    <label
+                      className="absolute inset-0 rounded-full bg-black/50 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
+                      onClick={(e) => e.stopPropagation()}
+                      data-testid={`button-quick-photo-${m.id}`}
+                    >
+                      <Camera className="w-5 h-5 text-white" />
+                      <input type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={(e) => handleQuickPhotoUpload(e, m.id)} disabled={uploading} />
+                    </label>
+                  </div>
                   <div className="space-y-1">
                     <h3 className="font-semibold text-base" data-testid={`text-member-name-${m.id}`}>
                       {m.firstName} {m.lastName}
