@@ -115,10 +115,21 @@ export default function PaymentsPage() {
           <h1 className="text-2xl font-bold tracking-tight" data-testid="text-payments-title">{t("payments.title")}</h1>
           <p className="text-sm text-muted-foreground mt-1">{payments.length} {t("payments.totalPayments")}</p>
         </div>
-        <Button onClick={() => { setForm({ memberId: "", subscriptionId: "", amount: "", method: "cash", reference: "", comment: "", date: format(new Date(), "yyyy-MM-dd") }); setDialogOpen(true); }} data-testid="button-add-payment">
-          <Plus className="w-4 h-4 mr-2" />
-          {t("payments.recordPayment")}
-        </Button>
+        <div className="flex items-center gap-2 flex-wrap">
+          {payments.length > ITEMS_PER_PAGE && (
+            <Button
+              variant={showAll ? "default" : "outline"}
+              onClick={() => { setShowAll(!showAll); setCurrentPage(1); }}
+              data-testid="button-show-all-payments"
+            >
+              {showAll ? t("common.showLess") : t("common.showMore")}
+            </Button>
+          )}
+          <Button onClick={() => { setForm({ memberId: "", subscriptionId: "", amount: "", method: "cash", reference: "", comment: "", date: format(new Date(), "yyyy-MM-dd") }); setDialogOpen(true); }} data-testid="button-add-payment">
+            <Plus className="w-4 h-4 mr-2" />
+            {t("payments.recordPayment")}
+          </Button>
+        </div>
       </div>
 
       {isLoading ? (
@@ -132,7 +143,7 @@ export default function PaymentsPage() {
       ) : (() => {
         const totalPages = Math.ceil(payments.length / ITEMS_PER_PAGE);
         const startIdx = (currentPage - 1) * ITEMS_PER_PAGE;
-        const paginatedPayments = payments.slice(startIdx, startIdx + ITEMS_PER_PAGE);
+        const paginatedPayments = showAll ? payments : payments.slice(startIdx, startIdx + ITEMS_PER_PAGE);
         return (
           <Card className="glass-card border-0">
             <CardContent className="p-0">
@@ -160,7 +171,7 @@ export default function PaymentsPage() {
                   ))}
                 </TableBody>
               </Table>
-              {totalPages > 1 && (
+              {!showAll && totalPages > 1 && (
                 <div className="flex items-center justify-between gap-4 p-4 border-t border-border/50">
                   <p className="text-sm text-muted-foreground">
                     {startIdx + 1}–{Math.min(startIdx + ITEMS_PER_PAGE, payments.length)} / {payments.length}
