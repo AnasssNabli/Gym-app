@@ -33,7 +33,7 @@ export default function PaymentsPage() {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
   const [showAll, setShowAll] = useState(false);
-  const ITEMS_PER_PAGE = 10;
+  const ITEMS_PER_PAGE = 5;
   const [form, setForm] = useState({
     memberId: "", subscriptionId: "", amount: "",
     method: "cash" as "cash" | "card" | "transfer" | "check",
