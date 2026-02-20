@@ -21,7 +21,7 @@ import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from "@/components/ui/table";
 import { useToast } from "@/hooks/use-toast";
-import { Plus, Wallet, AlertCircle } from "lucide-react";
+import { Plus, Wallet, AlertCircle, ChevronLeft, ChevronRight } from "lucide-react";
 import { format } from "date-fns";
 
 export default function PaymentsPage() {
@@ -29,6 +29,8 @@ export default function PaymentsPage() {
   const { toast } = useToast();
   const { activeClubId } = useAuth();
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [currentPage, setCurrentPage] = useState(1);
+  const ITEMS_PER_PAGE = 10;
   const [form, setForm] = useState({
     memberId: "", subscriptionId: "", amount: "",
     method: "cash" as "cash" | "card" | "transfer" | "check",
@@ -126,36 +128,79 @@ export default function PaymentsPage() {
           <h3 className="text-lg font-semibold mb-2">{t("payments.noPayments")}</h3>
           <p className="text-sm text-muted-foreground">{t("payments.recordFirst")}</p>
         </div>
-      ) : (
-        <Card className="glass-card border-0">
-          <CardContent className="p-0">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>{t("common.date")}</TableHead>
-                  <TableHead>{t("subscriptions.member")}</TableHead>
-                  <TableHead>{t("common.amount")}</TableHead>
-                  <TableHead>{t("common.method")}</TableHead>
-                  <TableHead>{t("common.reference")}</TableHead>
-                  <TableHead>{t("common.comment")}</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {payments.map((p) => (
-                  <TableRow key={p.id} data-testid={`row-payment-${p.id}`}>
-                    <TableCell className="text-sm">{p.date}</TableCell>
-                    <TableCell className="font-medium">{(p as any).memberName || p.memberId}</TableCell>
-                    <TableCell className="font-semibold">{p.amount} MAD</TableCell>
-                    <TableCell><Badge variant={methodColors[p.method] as any} className="capitalize">{p.method}</Badge></TableCell>
-                    <TableCell className="text-sm text-muted-foreground">{p.reference || "—"}</TableCell>
-                    <TableCell className="text-sm text-muted-foreground max-w-[200px] truncate">{p.comment || "—"}</TableCell>
+      ) : (() => {
+        const totalPages = Math.ceil(payments.length / ITEMS_PER_PAGE);
+        const startIdx = (currentPage - 1) * ITEMS_PER_PAGE;
+        const paginatedPayments = payments.slice(startIdx, startIdx + ITEMS_PER_PAGE);
+        return (
+          <Card className="glass-card border-0">
+            <CardContent className="p-0">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>{t("common.date")}</TableHead>
+                    <TableHead>{t("subscriptions.member")}</TableHead>
+                    <TableHead>{t("common.amount")}</TableHead>
+                    <TableHead>{t("common.method")}</TableHead>
+                    <TableHead>{t("common.reference")}</TableHead>
+                    <TableHead>{t("common.comment")}</TableHead>
                   </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </CardContent>
-        </Card>
-      )}
+                </TableHeader>
+                <TableBody>
+                  {paginatedPayments.map((p) => (
+                    <TableRow key={p.id} data-testid={`row-payment-${p.id}`}>
+                      <TableCell className="text-sm">{p.date}</TableCell>
+                      <TableCell className="font-medium">{(p as any).memberName || p.memberId}</TableCell>
+                      <TableCell className="font-semibold">{p.amount} MAD</TableCell>
+                      <TableCell><Badge variant={methodColors[p.method] as any} className="capitalize">{p.method}</Badge></TableCell>
+                      <TableCell className="text-sm text-muted-foreground">{p.reference || "—"}</TableCell>
+                      <TableCell className="text-sm text-muted-foreground max-w-[200px] truncate">{p.comment || "—"}</TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+              {totalPages > 1 && (
+                <div className="flex items-center justify-between gap-4 p-4 border-t border-border/50">
+                  <p className="text-sm text-muted-foreground">
+                    {startIdx + 1}–{Math.min(startIdx + ITEMS_PER_PAGE, payments.length)} / {payments.length}
+                  </p>
+                  <div className="flex items-center gap-1">
+                    <Button
+                      size="icon"
+                      variant="ghost"
+                      disabled={currentPage === 1}
+                      onClick={() => setCurrentPage((p) => p - 1)}
+                      data-testid="button-payment-prev-page"
+                    >
+                      <ChevronLeft className="w-4 h-4" />
+                    </Button>
+                    {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
+                      <Button
+                        key={page}
+                        size="icon"
+                        variant={page === currentPage ? "default" : "ghost"}
+                        onClick={() => setCurrentPage(page)}
+                        data-testid={`button-payment-page-${page}`}
+                      >
+                        {page}
+                      </Button>
+                    ))}
+                    <Button
+                      size="icon"
+                      variant="ghost"
+                      disabled={currentPage === totalPages}
+                      onClick={() => setCurrentPage((p) => p + 1)}
+                      data-testid="button-payment-next-page"
+                    >
+                      <ChevronRight className="w-4 h-4" />
+                    </Button>
+                  </div>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        );
+      })()}
 
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent className="glass-card border-0 max-w-lg">
