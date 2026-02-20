@@ -21,13 +21,15 @@ import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from "@/components/ui/table";
 import { useToast } from "@/hooks/use-toast";
-import { Plus, Wallet, AlertCircle, ChevronLeft, ChevronRight } from "lucide-react";
+import { Plus, Wallet, AlertCircle, ChevronLeft, ChevronRight, ArrowLeft } from "lucide-react";
 import { format } from "date-fns";
+import { useLocation } from "wouter";
 
 export default function PaymentsPage() {
   const { t } = useI18n();
   const { toast } = useToast();
   const { activeClubId } = useAuth();
+  const [, navigate] = useLocation();
   const [dialogOpen, setDialogOpen] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
   const [showAll, setShowAll] = useState(false);
@@ -108,23 +110,36 @@ export default function PaymentsPage() {
     );
   }
 
+  const totalPages = Math.ceil(payments.length / ITEMS_PER_PAGE);
+  const startIdx = (currentPage - 1) * ITEMS_PER_PAGE;
+  const displayedPayments = showAll ? payments : payments.slice(startIdx, startIdx + ITEMS_PER_PAGE);
+
   return (
     <div className="flex-1 p-6 space-y-6 overflow-auto">
       <div className="flex items-center justify-between gap-4 flex-wrap">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight" data-testid="text-payments-title">{t("payments.title")}</h1>
-          <p className="text-sm text-muted-foreground mt-1">{payments.length} {t("payments.totalPayments")}</p>
+        <div className="flex items-center gap-3">
+          <Button variant="ghost" size="icon" onClick={() => navigate("/")} data-testid="button-back-dashboard">
+            <ArrowLeft className="w-4 h-4" />
+          </Button>
+          <div>
+            <h1 className="text-2xl font-bold tracking-tight" data-testid="text-payments-title">{t("payments.title")}</h1>
+            <p className="text-sm text-muted-foreground mt-1">{t("payments.allPayments")}</p>
+          </div>
         </div>
         <div className="flex items-center gap-2 flex-wrap">
           {payments.length > ITEMS_PER_PAGE && (
             <Button
-              variant={showAll ? "default" : "outline"}
+              variant="outline"
               onClick={() => { setShowAll(!showAll); setCurrentPage(1); }}
               data-testid="button-show-all-payments"
             >
               {showAll ? t("common.showLess") : t("common.showMore")}
             </Button>
           )}
+          <Badge variant="secondary" className="no-default-active-elevate gap-1 text-sm py-1.5 px-3" data-testid="badge-payment-count">
+            <Wallet className="w-3 h-3" />
+            {payments.length} {t("payments.totalPayments")}
+          </Badge>
           <Button onClick={() => { setForm({ memberId: "", subscriptionId: "", amount: "", method: "cash", reference: "", comment: "", date: format(new Date(), "yyyy-MM-dd") }); setDialogOpen(true); }} data-testid="button-add-payment">
             <Plus className="w-4 h-4 mr-2" />
             {t("payments.recordPayment")}
@@ -132,21 +147,20 @@ export default function PaymentsPage() {
         </div>
       </div>
 
-      {isLoading ? (
-        <Skeleton className="h-64 rounded-xl" />
-      ) : payments.length === 0 ? (
-        <div className="glass-card p-12 text-center">
-          <Wallet className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
-          <h3 className="text-lg font-semibold mb-2">{t("payments.noPayments")}</h3>
-          <p className="text-sm text-muted-foreground">{t("payments.recordFirst")}</p>
-        </div>
-      ) : (() => {
-        const totalPages = Math.ceil(payments.length / ITEMS_PER_PAGE);
-        const startIdx = (currentPage - 1) * ITEMS_PER_PAGE;
-        const paginatedPayments = showAll ? payments : payments.slice(startIdx, startIdx + ITEMS_PER_PAGE);
-        return (
-          <Card className="glass-card border-0">
-            <CardContent className="p-0">
+      <Card className="glass-card border-0">
+        <CardContent className="pt-6">
+          {isLoading ? (
+            <div className="space-y-3">
+              {[1, 2, 3, 4, 5].map(i => <Skeleton key={i} className="h-12 rounded-md" />)}
+            </div>
+          ) : payments.length === 0 ? (
+            <div className="text-center py-12">
+              <Wallet className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
+              <h3 className="text-lg font-semibold mb-2">{t("payments.noPayments")}</h3>
+              <p className="text-sm text-muted-foreground">{t("payments.recordFirst")}</p>
+            </div>
+          ) : (
+            <div className="overflow-auto" data-testid="table-payments">
               <Table>
                 <TableHeader>
                   <TableRow>
@@ -159,12 +173,12 @@ export default function PaymentsPage() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {paginatedPayments.map((p) => (
+                  {displayedPayments.map((p) => (
                     <TableRow key={p.id} data-testid={`row-payment-${p.id}`}>
-                      <TableCell className="text-sm">{p.date}</TableCell>
+                      <TableCell className="text-sm whitespace-nowrap">{p.date}</TableCell>
                       <TableCell className="font-medium">{(p as any).memberName || p.memberId}</TableCell>
-                      <TableCell className="font-semibold">{p.amount} MAD</TableCell>
-                      <TableCell><Badge variant={methodColors[p.method] as any} className="capitalize">{p.method}</Badge></TableCell>
+                      <TableCell className="font-semibold text-green-500">{p.amount} MAD</TableCell>
+                      <TableCell><Badge variant={methodColors[p.method] as any} className="capitalize text-xs">{p.method}</Badge></TableCell>
                       <TableCell className="text-sm text-muted-foreground">{p.reference || "—"}</TableCell>
                       <TableCell className="text-sm text-muted-foreground max-w-[200px] truncate">{p.comment || "—"}</TableCell>
                     </TableRow>
@@ -172,7 +186,7 @@ export default function PaymentsPage() {
                 </TableBody>
               </Table>
               {!showAll && totalPages > 1 && (
-                <div className="flex items-center justify-between gap-4 p-4 border-t border-border/50">
+                <div className="flex items-center justify-between gap-4 pt-4 mt-4 border-t border-border/50">
                   <p className="text-sm text-muted-foreground">
                     {startIdx + 1}–{Math.min(startIdx + ITEMS_PER_PAGE, payments.length)} / {payments.length}
                   </p>
@@ -209,10 +223,10 @@ export default function PaymentsPage() {
                   </div>
                 </div>
               )}
-            </CardContent>
-          </Card>
-        );
-      })()}
+            </div>
+          )}
+        </CardContent>
+      </Card>
 
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent className="glass-card border-0 max-w-lg">

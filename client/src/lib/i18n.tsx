@@ -243,6 +243,7 @@ const translations: Record<Language, Record<string, string>> = {
     // Payments
     "payments.title": "Payments",
     "payments.totalPayments": "total payments",
+    "payments.allPayments": "All recorded payments for this club",
     "payments.recordPayment": "Record Payment",
     "payments.addPayment": "Add a payment for a subscription",
     "payments.noPayments": "No payments",
@@ -637,6 +638,7 @@ const translations: Record<Language, Record<string, string>> = {
 
     "payments.title": "Paiements",
     "payments.totalPayments": "paiements au total",
+    "payments.allPayments": "Tous les paiements enregistrés pour ce club",
     "payments.recordPayment": "Enregistrer un paiement",
     "payments.addPayment": "Ajouter un paiement pour un abonnement",
     "payments.noPayments": "Aucun paiement",
@@ -1024,6 +1026,7 @@ const translations: Record<Language, Record<string, string>> = {
 
     "payments.title": "المدفوعات",
     "payments.totalPayments": "إجمالي المدفوعات",
+    "payments.allPayments": "جميع المدفوعات المسجلة لهذا النادي",
     "payments.recordPayment": "تسجيل دفعة",
     "payments.addPayment": "إضافة دفعة لاشتراك",
     "payments.noPayments": "لا توجد مدفوعات",
