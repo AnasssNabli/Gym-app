@@ -21,7 +21,7 @@ import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from "@/components/ui/table";
 import { useToast } from "@/hooks/use-toast";
-import { Plus, Wallet, AlertCircle, ChevronLeft, ChevronRight, ArrowLeft, Clock } from "lucide-react";
+import { Plus, Wallet, AlertCircle, ChevronLeft, ChevronRight, ArrowLeft, Clock, CalendarDays, X } from "lucide-react";
 import { format } from "date-fns";
 import { useLocation, Link } from "wouter";
 
@@ -33,6 +33,8 @@ export default function PaymentsPage() {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
   const [showAll, setShowAll] = useState(false);
+  const [dateFrom, setDateFrom] = useState("");
+  const [dateTo, setDateTo] = useState("");
   const ITEMS_PER_PAGE = 5;
   const [form, setForm] = useState({
     memberId: "", subscriptionId: "", amount: "",
@@ -110,9 +112,15 @@ export default function PaymentsPage() {
     );
   }
 
-  const totalPages = Math.ceil(payments.length / ITEMS_PER_PAGE);
+  const filteredPayments = payments.filter(p => {
+    if (dateFrom && p.date < dateFrom) return false;
+    if (dateTo && p.date > dateTo) return false;
+    return true;
+  });
+
+  const totalPages = Math.ceil(filteredPayments.length / ITEMS_PER_PAGE);
   const startIdx = (currentPage - 1) * ITEMS_PER_PAGE;
-  const displayedPayments = showAll ? payments : payments.slice(startIdx, startIdx + ITEMS_PER_PAGE);
+  const displayedPayments = showAll ? filteredPayments : filteredPayments.slice(startIdx, startIdx + ITEMS_PER_PAGE);
 
   return (
     <div className="flex-1 p-6 space-y-6 overflow-auto">
@@ -138,13 +146,47 @@ export default function PaymentsPage() {
           )}
           <Badge variant="secondary" className="no-default-active-elevate gap-1 text-sm py-1.5 px-3" data-testid="badge-payment-count">
             <Wallet className="w-3 h-3" />
-            {payments.length} {t("payments.totalPayments")}
+            {filteredPayments.length} {t("payments.totalPayments")}
           </Badge>
           <Button onClick={() => { setForm({ memberId: "", subscriptionId: "", amount: "", method: "cash", reference: "", comment: "", date: format(new Date(), "yyyy-MM-dd") }); setDialogOpen(true); }} data-testid="button-add-payment">
             <Plus className="w-4 h-4 mr-2" />
             {t("payments.recordPayment")}
           </Button>
         </div>
+      </div>
+
+      <div className="flex items-center gap-3 flex-wrap">
+        <CalendarDays className="w-4 h-4 text-muted-foreground" />
+        <div className="flex items-center gap-2">
+          <Label className="text-sm text-muted-foreground whitespace-nowrap">{t("common.from")}</Label>
+          <Input
+            type="date"
+            value={dateFrom}
+            onChange={(e) => { setDateFrom(e.target.value); setCurrentPage(1); }}
+            className="w-auto glass-input"
+            data-testid="input-date-from"
+          />
+        </div>
+        <div className="flex items-center gap-2">
+          <Label className="text-sm text-muted-foreground whitespace-nowrap">{t("common.to")}</Label>
+          <Input
+            type="date"
+            value={dateTo}
+            onChange={(e) => { setDateTo(e.target.value); setCurrentPage(1); }}
+            className="w-auto glass-input"
+            data-testid="input-date-to"
+          />
+        </div>
+        {(dateFrom || dateTo) && (
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={() => { setDateFrom(""); setDateTo(""); setCurrentPage(1); }}
+            data-testid="button-clear-date-filter"
+          >
+            <X className="w-4 h-4" />
+          </Button>
+        )}
       </div>
 
       <Card className="glass-card border-0">
