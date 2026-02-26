@@ -75,6 +75,7 @@ export const payments = pgTable("payments", {
   reference: text("reference"),
   comment: text("comment"),
   date: text("date").notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
 });
 
 export const expenses = pgTable("expenses", {

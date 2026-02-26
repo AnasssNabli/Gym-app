@@ -38,7 +38,7 @@ export interface IStorage {
   updateSubscription(id: string, sub: Partial<InsertSubscription>): Promise<Subscription>;
   deleteSubscription(id: string): Promise<void>;
 
-  getPayments(clubId: string): Promise<(Payment & { memberName: string })[]>;
+  getPayments(clubId: string): Promise<(Payment & { memberName: string; packName: string })[]>;
   getMemberPayments(memberId: string): Promise<Payment[]>;
   createPayment(payment: InsertPayment): Promise<Payment>;
 
@@ -229,7 +229,9 @@ export class DatabaseStorage implements IStorage {
     const pays = await db.select().from(payments).where(eq(payments.clubId, clubId)).orderBy(desc(payments.date));
     const membersList = await db.select().from(members).where(eq(members.clubId, clubId));
     const memberMap = new Map(membersList.map(m => [m.id, `${m.firstName} ${m.lastName}`]));
-    return pays.map(p => ({ ...p, memberName: memberMap.get(p.memberId) || "Unknown" }));
+    const subsList = await db.select().from(subscriptions).where(eq(subscriptions.clubId, clubId));
+    const subMap = new Map(subsList.map(s => [s.id, s.type]));
+    return pays.map(p => ({ ...p, memberName: memberMap.get(p.memberId) || "Unknown", packName: subMap.get(p.subscriptionId) || "—" }));
   }
 
   async getMemberPayments(memberId: string) {

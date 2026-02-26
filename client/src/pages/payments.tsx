@@ -21,9 +21,9 @@ import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from "@/components/ui/table";
 import { useToast } from "@/hooks/use-toast";
-import { Plus, Wallet, AlertCircle, ChevronLeft, ChevronRight, ArrowLeft } from "lucide-react";
+import { Plus, Wallet, AlertCircle, ChevronLeft, ChevronRight, ArrowLeft, Clock } from "lucide-react";
 import { format } from "date-fns";
-import { useLocation } from "wouter";
+import { useLocation, Link } from "wouter";
 
 export default function PaymentsPage() {
   const { t } = useI18n();
@@ -40,7 +40,7 @@ export default function PaymentsPage() {
     reference: "", comment: "", date: format(new Date(), "yyyy-MM-dd"),
   });
 
-  const { data: payments = [], isLoading } = useQuery<(Payment & { memberName?: string })[]>({
+  const { data: payments = [], isLoading } = useQuery<(Payment & { memberName?: string; packName?: string; createdAt?: string })[]>({
     queryKey: ["/api/payments", activeClubId],
     queryFn: async () => {
       if (!activeClubId) return [];
@@ -165,7 +165,9 @@ export default function PaymentsPage() {
                 <TableHeader>
                   <TableRow>
                     <TableHead>{t("common.date")}</TableHead>
+                    <TableHead>{t("payments.time")}</TableHead>
                     <TableHead>{t("subscriptions.member")}</TableHead>
+                    <TableHead>{t("payments.pack")}</TableHead>
                     <TableHead>{t("common.amount")}</TableHead>
                     <TableHead>{t("common.method")}</TableHead>
                     <TableHead>{t("common.reference")}</TableHead>
@@ -173,16 +175,31 @@ export default function PaymentsPage() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {displayedPayments.map((p) => (
-                    <TableRow key={p.id} data-testid={`row-payment-${p.id}`}>
-                      <TableCell className="text-sm whitespace-nowrap">{p.date}</TableCell>
-                      <TableCell className="font-medium">{(p as any).memberName || p.memberId}</TableCell>
-                      <TableCell className="font-semibold text-green-500">{p.amount} MAD</TableCell>
-                      <TableCell><Badge variant={methodColors[p.method] as any} className="capitalize text-xs">{p.method}</Badge></TableCell>
-                      <TableCell className="text-sm text-muted-foreground">{p.reference || "—"}</TableCell>
-                      <TableCell className="text-sm text-muted-foreground max-w-[200px] truncate">{p.comment || "—"}</TableCell>
-                    </TableRow>
-                  ))}
+                  {displayedPayments.map((p) => {
+                    const timeStr = p.createdAt ? format(new Date(p.createdAt), "HH:mm") : "—";
+                    return (
+                      <TableRow key={p.id} data-testid={`row-payment-${p.id}`}>
+                        <TableCell className="text-sm whitespace-nowrap">{p.date}</TableCell>
+                        <TableCell className="text-sm text-muted-foreground whitespace-nowrap">
+                          <span className="flex items-center gap-1"><Clock className="w-3 h-3" />{timeStr}</span>
+                        </TableCell>
+                        <TableCell>
+                          <Link
+                            href={`/members/${p.memberId}`}
+                            className="font-medium text-primary hover:underline cursor-pointer"
+                            data-testid={`link-member-${p.memberId}`}
+                          >
+                            {(p as any).memberName || p.memberId}
+                          </Link>
+                        </TableCell>
+                        <TableCell className="text-sm">{(p as any).packName || "—"}</TableCell>
+                        <TableCell className="font-semibold text-green-500">{p.amount} MAD</TableCell>
+                        <TableCell><Badge variant={methodColors[p.method] as any} className="capitalize text-xs">{p.method}</Badge></TableCell>
+                        <TableCell className="text-sm text-muted-foreground">{p.reference || "—"}</TableCell>
+                        <TableCell className="text-sm text-muted-foreground max-w-[200px] truncate">{p.comment || "—"}</TableCell>
+                      </TableRow>
+                    );
+                  })}
                 </TableBody>
               </Table>
               {!showAll && totalPages > 1 && (

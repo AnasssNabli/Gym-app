@@ -36,6 +36,7 @@ import {
   Package,
   FileCheck,
   UserX,
+  Wallet,
 } from "lucide-react";
 
 const navItems = [
@@ -44,6 +45,7 @@ const navItems = [
   { titleKey: "nav.members", url: "/members", icon: Users, permission: "members", needsClub: true },
   { titleKey: "nav.expiredMembers", url: "/members/expired", icon: UserX, permission: "members", needsClub: true },
   { titleKey: "nav.packs", url: "/packs", icon: Package, permission: "subscriptions", needsClub: true },
+  { titleKey: "nav.payments", url: "/payments", icon: Wallet, permission: "payments", needsClub: true },
   { titleKey: "nav.expenses", url: "/expenses", icon: Receipt, permission: "expenses", needsClub: true },
   { titleKey: "nav.closures", url: "/closures", icon: FileCheck, permission: "closures", needsClub: true },
   { titleKey: "nav.agents", url: "/agents", icon: Shield, permission: "agents", needsClub: false },
