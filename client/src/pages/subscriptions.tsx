@@ -27,7 +27,7 @@ import {
   Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList,
 } from "@/components/ui/command";
 import { useToast } from "@/hooks/use-toast";
-import { Plus, CreditCard, AlertCircle, Check, ChevronsUpDown, Clock, RefreshCw } from "lucide-react";
+import { Plus, CreditCard, AlertCircle, Check, ChevronsUpDown, Clock, RefreshCw, CalendarDays, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { format, addDays, addMonths } from "date-fns";
 
@@ -52,6 +52,8 @@ export default function SubscriptionsPage() {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [memberSearchOpen, setMemberSearchOpen] = useState(false);
   const [isTrialMode, setIsTrialMode] = useState(false);
+  const [dateFrom, setDateFrom] = useState("");
+  const [dateTo, setDateTo] = useState("");
   const [form, setForm] = useState({
     memberId: "", packId: "", type: "", startDate: format(new Date(), "yyyy-MM-dd"),
     endDate: "", totalAmount: "", paidAmount: "0", isRenewal: false, isTrialSession: false,
@@ -204,6 +206,23 @@ export default function SubscriptionsPage() {
         </div>
       </div>
 
+      <div className="flex items-center gap-3 flex-wrap">
+        <CalendarDays className="w-4 h-4 text-muted-foreground" />
+        <div className="flex items-center gap-2">
+          <Label className="text-sm text-muted-foreground whitespace-nowrap">{t("common.from")}</Label>
+          <Input type="date" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)} className="w-auto glass-input" data-testid="input-sub-date-from" />
+        </div>
+        <div className="flex items-center gap-2">
+          <Label className="text-sm text-muted-foreground whitespace-nowrap">{t("common.to")}</Label>
+          <Input type="date" value={dateTo} onChange={(e) => setDateTo(e.target.value)} className="w-auto glass-input" data-testid="input-sub-date-to" />
+        </div>
+        {(dateFrom || dateTo) && (
+          <Button variant="ghost" size="icon" onClick={() => { setDateFrom(""); setDateTo(""); }} data-testid="button-clear-sub-date">
+            <X className="w-4 h-4" />
+          </Button>
+        )}
+      </div>
+
       {isLoading ? (
         <div className="space-y-2">
           {[1, 2, 3].map((i) => <Skeleton key={i} className="h-14 rounded-md" />)}
@@ -230,7 +249,11 @@ export default function SubscriptionsPage() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {subscriptions.map((sub) => {
+                {subscriptions.filter(sub => {
+                  if (dateFrom && sub.startDate < dateFrom) return false;
+                  if (dateTo && sub.startDate > dateTo) return false;
+                  return true;
+                }).map((sub) => {
                   const credit = parseFloat(sub.totalAmount) - parseFloat(sub.paidAmount);
                   return (
                     <TableRow key={sub.id} data-testid={`row-subscription-${sub.id}`}>

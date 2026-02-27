@@ -3,19 +3,24 @@ import { authFetch, useAuth } from "@/lib/auth";
 import { useI18n } from "@/lib/i18n";
 import type { DailyClosure } from "@shared/schema";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from "@/components/ui/table";
-import { Lock, ArrowLeft, AlertCircle, History } from "lucide-react";
+import { Lock, ArrowLeft, AlertCircle, History, CalendarDays, X } from "lucide-react";
 import { useLocation } from "wouter";
 
 export default function ClosureHistoryPage() {
   const { activeClubId } = useAuth();
   const { t } = useI18n();
   const [, navigate] = useLocation();
+  const [dateFrom, setDateFrom] = useState("");
+  const [dateTo, setDateTo] = useState("");
 
   const { data: closures = [], isLoading } = useQuery<(DailyClosure & { closedByName?: string })[]>({
     queryKey: ["/api/closures", activeClubId],
@@ -59,6 +64,23 @@ export default function ClosureHistoryPage() {
         </Badge>
       </div>
 
+      <div className="flex items-center gap-3 flex-wrap">
+        <CalendarDays className="w-4 h-4 text-muted-foreground" />
+        <div className="flex items-center gap-2">
+          <Label className="text-sm text-muted-foreground whitespace-nowrap">{t("common.from")}</Label>
+          <Input type="date" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)} className="w-auto glass-input" data-testid="input-closure-date-from" />
+        </div>
+        <div className="flex items-center gap-2">
+          <Label className="text-sm text-muted-foreground whitespace-nowrap">{t("common.to")}</Label>
+          <Input type="date" value={dateTo} onChange={(e) => setDateTo(e.target.value)} className="w-auto glass-input" data-testid="input-closure-date-to" />
+        </div>
+        {(dateFrom || dateTo) && (
+          <Button variant="ghost" size="icon" onClick={() => { setDateFrom(""); setDateTo(""); }} data-testid="button-clear-closure-date">
+            <X className="w-4 h-4" />
+          </Button>
+        )}
+      </div>
+
       <Card className="glass-card border-0">
         <CardContent className="pt-6">
           {isLoading ? (
@@ -90,7 +112,11 @@ export default function ClosureHistoryPage() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {closures.map((c) => (
+                  {closures.filter(c => {
+                    if (dateFrom && c.date < dateFrom) return false;
+                    if (dateTo && c.date > dateTo) return false;
+                    return true;
+                  }).map((c) => (
                     <TableRow key={c.id} data-testid={`row-history-closure-${c.id}`}>
                       <TableCell className="font-medium whitespace-nowrap">
                         {c.dateEnd ? `${c.date} — ${c.dateEnd}` : c.date}

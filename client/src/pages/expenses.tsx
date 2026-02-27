@@ -26,7 +26,7 @@ import {
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { useToast } from "@/hooks/use-toast";
-import { Plus, Receipt, Pencil, Trash2, AlertCircle, DollarSign, Calendar, CalendarDays, Pin, Download } from "lucide-react";
+import { Plus, Receipt, Pencil, Trash2, AlertCircle, DollarSign, Calendar, CalendarDays, Pin, Download, X } from "lucide-react";
 import { format } from "date-fns";
 
 const CATEGORIES = ["rent", "salary", "electricity", "equipment", "maintenance", "cleaning", "transport", "plumbing", "technician", "supplies", "wifi", "other"] as const;
@@ -51,6 +51,8 @@ export default function ExpensesPage() {
     amount: "", description: "",
   });
   const [applyConfirmOpen, setApplyConfirmOpen] = useState(false);
+  const [dateFrom, setDateFrom] = useState("");
+  const [dateTo, setDateTo] = useState("");
 
   const { data: expenses = [], isLoading } = useQuery<Expense[]>({
     queryKey: ["/api/expenses", activeClubId],
@@ -362,6 +364,23 @@ export default function ExpensesPage() {
         </Card>
       )}
 
+      <div className="flex items-center gap-3 flex-wrap">
+        <CalendarDays className="w-4 h-4 text-muted-foreground" />
+        <div className="flex items-center gap-2">
+          <Label className="text-sm text-muted-foreground whitespace-nowrap">{t("common.from")}</Label>
+          <Input type="date" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)} className="w-auto glass-input" data-testid="input-expense-date-from" />
+        </div>
+        <div className="flex items-center gap-2">
+          <Label className="text-sm text-muted-foreground whitespace-nowrap">{t("common.to")}</Label>
+          <Input type="date" value={dateTo} onChange={(e) => setDateTo(e.target.value)} className="w-auto glass-input" data-testid="input-expense-date-to" />
+        </div>
+        {(dateFrom || dateTo) && (
+          <Button variant="ghost" size="icon" onClick={() => { setDateFrom(""); setDateTo(""); }} data-testid="button-clear-expense-date">
+            <X className="w-4 h-4" />
+          </Button>
+        )}
+      </div>
+
       {/* Expenses Table */}
       {isLoading ? (
         <Skeleton className="h-64 rounded-xl" />
@@ -371,7 +390,13 @@ export default function ExpensesPage() {
           <h3 className="text-lg font-semibold mb-2">{t("expenses.noExpenses")}</h3>
           <p className="text-sm text-muted-foreground">{t("expenses.addFirst")}</p>
         </div>
-      ) : (
+      ) : (() => {
+        const filteredExpenses = expenses.filter(exp => {
+          if (dateFrom && exp.date < dateFrom) return false;
+          if (dateTo && exp.date > dateTo) return false;
+          return true;
+        });
+        return (
         <Card className="glass-card border-0">
           <CardContent className="p-0">
             <Table>
@@ -386,7 +411,7 @@ export default function ExpensesPage() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {expenses.map((exp) => (
+                {filteredExpenses.map((exp) => (
                   <TableRow key={exp.id} data-testid={`row-expense-${exp.id}`}>
                     <TableCell className="text-sm">{exp.date}</TableCell>
                     <TableCell className="font-medium">{exp.title}</TableCell>
@@ -409,7 +434,8 @@ export default function ExpensesPage() {
             </Table>
           </CardContent>
         </Card>
-      )}
+        );
+      })()}
 
       {/* Expense Dialog */}
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
