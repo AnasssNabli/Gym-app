@@ -49,6 +49,8 @@ interface DashboardStats {
   activeMembers: number;
   renewalPercent: number;
   netProfit: number;
+  todayBreakdown: { newSubscriptions: number; renewals: number; trialSessions: number; netAmount: number };
+  closureStatus: string | null;
 }
 
 const CHART_COLORS = [
@@ -141,10 +143,11 @@ export default function DashboardPage() {
     );
   }
 
-  const s = stats || {
-    revenue: { today: 0, month: 0, year: 0 },
+  const defaults: DashboardStats = {
+    revenue: { today: 0, week: 0, month: 0, year: 0 },
     todayByMethod: { cash: 0, card: 0, transfer: 0, check: 0 },
-    expenses: { today: 0, month: 0, year: 0 },
+    expenses: { today: 0, week: 0, month: 0, year: 0 },
+    netProfitBreakdown: { week: 0, month: 0, year: 0 },
     credits: { total: 0, membersCount: 0, month: 0 },
     subscriptions: { active: 0, expiringToday: 0, expiringMonth: 0 },
     access: { todayGranted: 0, todayDenied: 0 },
@@ -160,7 +163,10 @@ export default function DashboardPage() {
     activeMembers: 0,
     renewalPercent: 0,
     netProfit: 0,
+    todayBreakdown: { newSubscriptions: 0, renewals: 0, trialSessions: 0, netAmount: 0 },
+    closureStatus: null,
   };
+  const s: DashboardStats = { ...defaults, ...stats };
 
   const fmt = (n: number) => new Intl.NumberFormat("en", { style: "currency", currency: "MAD", minimumFractionDigits: 0 }).format(n);
 
