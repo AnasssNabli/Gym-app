@@ -138,12 +138,24 @@ export class DatabaseStorage implements IStorage {
     const today = new Date().toISOString().split("T")[0];
     const subs = await db.select().from(subscriptions).where(eq(subscriptions.clubId, clubId));
     const expirationMap = new Map<string, string>();
+    const hasActiveSub = new Set<string>();
     for (const s of subs) {
       if (s.status === "active" && s.endDate >= today) {
+        hasActiveSub.add(s.memberId);
         const current = expirationMap.get(s.memberId);
         if (!current || s.endDate > current) {
           expirationMap.set(s.memberId, s.endDate);
         }
+      }
+    }
+    for (const m of membersList) {
+      const shouldBeActive = hasActiveSub.has(m.id);
+      if (m.status === "active" && !shouldBeActive) {
+        await db.update(members).set({ status: "inactive" }).where(eq(members.id, m.id));
+        m.status = "inactive";
+      } else if (m.status === "inactive" && shouldBeActive) {
+        await db.update(members).set({ status: "active" }).where(eq(members.id, m.id));
+        m.status = "active";
       }
     }
     return membersList.map(m => ({
@@ -212,6 +224,10 @@ export class DatabaseStorage implements IStorage {
 
   async createSubscription(sub: InsertSubscription) {
     const [created] = await db.insert(subscriptions).values(sub).returning();
+    const today = new Date().toISOString().split("T")[0];
+    if (created.endDate >= today) {
+      await db.update(members).set({ status: "active" }).where(eq(members.id, created.memberId));
+    }
     return created;
   }
 
@@ -455,6 +471,15 @@ export class DatabaseStorage implements IStorage {
     const activeSubs = memberSubs.filter(s =>
       s.status === "active" && s.startDate <= today && s.endDate >= today
     );
+
+    const shouldBeActive = activeSubs.length > 0;
+    if (member.status === "active" && !shouldBeActive) {
+      await db.update(members).set({ status: "inactive" }).where(eq(members.id, member.id));
+      member.status = "inactive";
+    } else if (member.status === "inactive" && shouldBeActive) {
+      await db.update(members).set({ status: "active" }).where(eq(members.id, member.id));
+      member.status = "active";
+    }
 
     const totalSubscriptions = memberSubs.reduce((sum, s) => sum + parseFloat(s.totalAmount), 0);
     const totalPaid = memberPayments.reduce((sum, p) => sum + parseFloat(p.amount), 0);
