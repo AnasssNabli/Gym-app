@@ -393,7 +393,7 @@ export async function registerRoutes(
       if (memberId) {
         await storage.updateMember(memberId, { status: "active" });
       }
-      if (paidAmount > 0 && sub.id && sub.memberId && sub.clubId) {
+      if (paidAmount >= 0 && sub.id && sub.memberId && sub.clubId) {
         await storage.createPayment({
           clubId: sub.clubId,
           subscriptionId: sub.id,
