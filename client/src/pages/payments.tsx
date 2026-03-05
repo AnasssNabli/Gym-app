@@ -118,6 +118,8 @@ export default function PaymentsPage() {
     return true;
   });
 
+  const filteredTotal = filteredPayments.reduce((sum, p) => sum + parseFloat(p.amount), 0);
+
   const totalPages = Math.ceil(filteredPayments.length / ITEMS_PER_PAGE);
   const startIdx = (currentPage - 1) * ITEMS_PER_PAGE;
   const displayedPayments = showAll ? filteredPayments : filteredPayments.slice(startIdx, startIdx + ITEMS_PER_PAGE);
@@ -187,6 +189,11 @@ export default function PaymentsPage() {
             <X className="w-4 h-4" />
           </Button>
         )}
+        <div className="ml-auto">
+          <Badge variant="default" className="no-default-active-elevate gap-1.5 text-sm py-1.5 px-4 font-bold" data-testid="badge-filtered-total">
+            {t("common.total")}: {filteredTotal.toFixed(2)} MAD
+          </Badge>
+        </div>
       </div>
 
       <Card className="glass-card border-0">
