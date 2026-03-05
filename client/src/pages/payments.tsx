@@ -21,7 +21,7 @@ import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from "@/components/ui/table";
 import { useToast } from "@/hooks/use-toast";
-import { Plus, Wallet, AlertCircle, ChevronLeft, ChevronRight, ArrowLeft, Clock, CalendarDays, X } from "lucide-react";
+import { Plus, Wallet, AlertCircle, ArrowLeft, Clock, CalendarDays, X } from "lucide-react";
 import { format } from "date-fns";
 import { useLocation, Link } from "wouter";
 
@@ -31,11 +31,9 @@ export default function PaymentsPage() {
   const { activeClubId } = useAuth();
   const [, navigate] = useLocation();
   const [dialogOpen, setDialogOpen] = useState(false);
-  const [currentPage, setCurrentPage] = useState(1);
-  const [showAll, setShowAll] = useState(false);
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo, setDateTo] = useState("");
-  const ITEMS_PER_PAGE = 5;
+  const DEFAULT_DISPLAY_COUNT = 20;
   const [form, setForm] = useState({
     memberId: "", subscriptionId: "", amount: "",
     method: "cash" as "cash" | "card" | "transfer" | "check",
@@ -112,17 +110,16 @@ export default function PaymentsPage() {
     );
   }
 
+  const hasDateFilter = dateFrom || dateTo;
   const filteredPayments = payments.filter(p => {
     if (dateFrom && p.date < dateFrom) return false;
     if (dateTo && p.date > dateTo) return false;
     return true;
   });
 
-  const filteredTotal = filteredPayments.reduce((sum, p) => sum + parseFloat(p.amount), 0);
+  const filteredTotal = hasDateFilter ? filteredPayments.reduce((sum, p) => sum + parseFloat(p.amount), 0) : 0;
 
-  const totalPages = Math.ceil(filteredPayments.length / ITEMS_PER_PAGE);
-  const startIdx = (currentPage - 1) * ITEMS_PER_PAGE;
-  const displayedPayments = showAll ? filteredPayments : filteredPayments.slice(startIdx, startIdx + ITEMS_PER_PAGE);
+  const displayedPayments = hasDateFilter ? filteredPayments : payments.slice(0, DEFAULT_DISPLAY_COUNT);
 
   return (
     <div className="flex-1 p-6 space-y-6 overflow-auto">
@@ -137,18 +134,9 @@ export default function PaymentsPage() {
           </div>
         </div>
         <div className="flex items-center gap-2 flex-wrap">
-          {payments.length > 0 && (
-            <Button
-              variant="outline"
-              onClick={() => { setShowAll(!showAll); setCurrentPage(1); }}
-              data-testid="button-show-all-payments"
-            >
-              {showAll ? t("common.showLess") : t("common.showAll")}
-            </Button>
-          )}
           <Badge variant="secondary" className="no-default-active-elevate gap-1 text-sm py-1.5 px-3" data-testid="badge-payment-count">
             <Wallet className="w-3 h-3" />
-            {filteredPayments.length} {t("payments.totalPayments")}
+            {displayedPayments.length} {t("payments.totalPayments")}
           </Badge>
           <Button onClick={() => { setForm({ memberId: "", subscriptionId: "", amount: "", method: "cash", reference: "", comment: "", date: format(new Date(), "yyyy-MM-dd") }); setDialogOpen(true); }} data-testid="button-add-payment">
             <Plus className="w-4 h-4 mr-2" />
@@ -164,7 +152,7 @@ export default function PaymentsPage() {
           <Input
             type="date"
             value={dateFrom}
-            onChange={(e) => { setDateFrom(e.target.value); setCurrentPage(1); }}
+            onChange={(e) => { setDateFrom(e.target.value); }}
             className="w-auto glass-input"
             data-testid="input-date-from"
           />
@@ -174,7 +162,7 @@ export default function PaymentsPage() {
           <Input
             type="date"
             value={dateTo}
-            onChange={(e) => { setDateTo(e.target.value); setCurrentPage(1); }}
+            onChange={(e) => { setDateTo(e.target.value); }}
             className="w-auto glass-input"
             data-testid="input-date-to"
           />
@@ -183,7 +171,7 @@ export default function PaymentsPage() {
           <Button
             variant="ghost"
             size="icon"
-            onClick={() => { setDateFrom(""); setDateTo(""); setCurrentPage(1); }}
+            onClick={() => { setDateFrom(""); setDateTo(""); }}
             data-testid="button-clear-date-filter"
           >
             <X className="w-4 h-4" />
@@ -209,7 +197,7 @@ export default function PaymentsPage() {
               <p className="text-sm text-muted-foreground">{t("payments.recordFirst")}</p>
             </div>
           ) : (
-            <div className="overflow-auto" data-testid="table-payments">
+            <div className="overflow-auto max-h-[70vh]" data-testid="table-payments">
               <Table>
                 <TableHeader>
                   <TableRow>
@@ -251,42 +239,11 @@ export default function PaymentsPage() {
                   })}
                 </TableBody>
               </Table>
-              {!showAll && totalPages > 1 && (
-                <div className="flex items-center justify-between gap-4 pt-4 mt-4 border-t border-border/50">
+              {!hasDateFilter && payments.length > DEFAULT_DISPLAY_COUNT && (
+                <div className="pt-4 mt-4 border-t border-border/50 text-center">
                   <p className="text-sm text-muted-foreground">
-                    {startIdx + 1}–{Math.min(startIdx + ITEMS_PER_PAGE, payments.length)} / {payments.length}
+                    {t("payments.showingRecent", { count: DEFAULT_DISPLAY_COUNT, total: payments.length })}
                   </p>
-                  <div className="flex items-center gap-1">
-                    <Button
-                      size="icon"
-                      variant="ghost"
-                      disabled={currentPage === 1}
-                      onClick={() => setCurrentPage((p) => p - 1)}
-                      data-testid="button-payment-prev-page"
-                    >
-                      <ChevronLeft className="w-4 h-4" />
-                    </Button>
-                    {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
-                      <Button
-                        key={page}
-                        size="icon"
-                        variant={page === currentPage ? "default" : "ghost"}
-                        onClick={() => setCurrentPage(page)}
-                        data-testid={`button-payment-page-${page}`}
-                      >
-                        {page}
-                      </Button>
-                    ))}
-                    <Button
-                      size="icon"
-                      variant="ghost"
-                      disabled={currentPage === totalPages}
-                      onClick={() => setCurrentPage((p) => p + 1)}
-                      data-testid="button-payment-next-page"
-                    >
-                      <ChevronRight className="w-4 h-4" />
-                    </Button>
-                  </div>
                 </div>
               )}
             </div>
