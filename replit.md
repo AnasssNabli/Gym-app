@@ -61,7 +61,8 @@ A modern multi-club gym management web application with glassmorphism UI. Built 
 - Member Profile (/members/:id) - Detailed card with personal/club info, notes, active subscriptions, tabs for history
 - Packs - CRUD management of subscription packages (name, duration, price per club)
 - Subscriptions - Management with member linking, pack-driven auto-fill, renewal toggle, trial session quick action (30 MAD)
-- Payments - Record payments against subscriptions
+- Payments - Record payments against subscriptions (scrollable, 20 recent by default, date-filtered total)
+- Credits - Members with outstanding balances, WhatsApp messaging, total credit amount
 - Expenses - Track operational costs by category (rent, salary, electricity, equipment, maintenance, cleaning, transport, plumbing, technician, supplies, other)
 - Closures (Cloturé) - Daily end-of-day accounting: auto-calculates income, expenses, net amount for bank transfer, payment method breakdown, closure history
 - Agents - Staff user management with dynamic permission checkboxes

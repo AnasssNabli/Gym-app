@@ -176,7 +176,11 @@ export default function DashboardPage() {
   const dateLabel = dateFrom === dateTo ? dateFrom : `${dateFrom} to ${dateTo}`;
 
   const formatPhone = (phone: string) => {
-    return phone.replace(/[\s\-\(\)]/g, "").replace(/^\+/, "");
+    let clean = phone.replace(/[\s\-\(\)]/g, "").replace(/^\+/, "");
+    if (clean.startsWith("0")) {
+      clean = "212" + clean.substring(1);
+    }
+    return clean;
   };
 
   const buildWhatsAppUrl = (phone: string, message: string) => {

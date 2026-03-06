@@ -33,6 +33,7 @@ import MemberProfilePage from "@/pages/member-profile";
 import ClosuresPage from "@/pages/closures";
 import ClosureHistoryPage from "@/pages/closure-history";
 import ExpiredMembersPage from "@/pages/expired-members";
+import CreditsPage from "@/pages/credits";
 
 function ThemeToggle() {
   const { theme, toggleTheme } = useTheme();
@@ -82,6 +83,7 @@ function Router() {
       <Route path="/payments" component={PaymentsPage} />
       <Route path="/expenses" component={ExpensesPage} />
       <Route path="/packs" component={PacksPage} />
+      <Route path="/credits" component={CreditsPage} />
       <Route path="/closures" component={ClosuresPage} />
       <Route path="/closures/history" component={ClosureHistoryPage} />
       <Route path="/agents" component={AgentsPage} />

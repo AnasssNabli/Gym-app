@@ -29,6 +29,7 @@ const translations: Record<Language, Record<string, string>> = {
     "nav.subscriptions": "Subscriptions",
     "nav.payments": "Payments",
     "nav.expenses": "Expenses",
+    "nav.credits": "Credits",
     "nav.closures": "Closures",
     "nav.agents": "Agents",
     "nav.expiredMembers": "Expired Members",
@@ -359,6 +360,15 @@ const translations: Record<Language, Record<string, string>> = {
     "closureHistory.transferMethod": "Transfer Method",
     "closureHistory.selectClub": "Select a club to view closure history.",
 
+    // Credits
+    "credits.title": "Credits",
+    "credits.subtitle": "Members with outstanding balances",
+    "credits.members": "members",
+    "credits.noCredits": "No outstanding credits",
+    "credits.allPaid": "All members have paid their balances",
+    "credits.type": "Type",
+    "credits.endDate": "End Date",
+
     // Agents
     "agents.title": "Agents",
     "agents.subtitle": "Manage staff users and permissions",
@@ -434,6 +444,7 @@ const translations: Record<Language, Record<string, string>> = {
     "nav.subscriptions": "Abonnements",
     "nav.payments": "Paiements",
     "nav.expenses": "Dépenses",
+    "nav.credits": "Crédits",
     "nav.closures": "Clôtures",
     "nav.agents": "Agents",
     "nav.expiredMembers": "Abonnements expirés",
@@ -753,6 +764,14 @@ const translations: Record<Language, Record<string, string>> = {
     "closureHistory.transferMethod": "Méthode de transfert",
     "closureHistory.selectClub": "Sélectionnez un club pour voir l'historique.",
 
+    "credits.title": "Crédits",
+    "credits.subtitle": "Membres avec soldes en cours",
+    "credits.members": "membres",
+    "credits.noCredits": "Aucun crédit en cours",
+    "credits.allPaid": "Tous les membres ont réglé leurs soldes",
+    "credits.type": "Type",
+    "credits.endDate": "Date de fin",
+
     "agents.title": "Agents",
     "agents.subtitle": "Gérer les utilisateurs et les permissions",
     "agents.addAgent": "Ajouter un agent",
@@ -825,6 +844,7 @@ const translations: Record<Language, Record<string, string>> = {
     "nav.subscriptions": "الاشتراكات",
     "nav.payments": "المدفوعات",
     "nav.expenses": "المصاريف",
+    "nav.credits": "الديون",
     "nav.closures": "الإقفال",
     "nav.agents": "الوكلاء",
     "nav.expiredMembers": "الاشتراكات المنتهية",
@@ -1143,6 +1163,14 @@ const translations: Record<Language, Record<string, string>> = {
     "closureHistory.datePeriod": "التاريخ / الفترة",
     "closureHistory.transferMethod": "طريقة التحويل",
     "closureHistory.selectClub": "اختر ناديًا لعرض سجل الإقفالات.",
+
+    "credits.title": "الديون",
+    "credits.subtitle": "الأعضاء الذين لديهم أرصدة مستحقة",
+    "credits.members": "أعضاء",
+    "credits.noCredits": "لا توجد ديون مستحقة",
+    "credits.allPaid": "جميع الأعضاء دفعوا أرصدتهم",
+    "credits.type": "النوع",
+    "credits.endDate": "تاريخ الانتهاء",
 
     "agents.title": "الوكلاء",
     "agents.subtitle": "إدارة المستخدمين والصلاحيات",
