@@ -47,7 +47,7 @@ const navItems = [
   { titleKey: "nav.expiredMembers", url: "/members/expired", icon: UserX, permission: "members", needsClub: true },
   { titleKey: "nav.packs", url: "/packs", icon: Package, permission: "subscriptions", needsClub: true },
   { titleKey: "nav.payments", url: "/payments", icon: Wallet, permission: "payments", needsClub: true },
-  { titleKey: "nav.credits", url: "/credits", icon: CreditCard, permission: "payments", needsClub: true },
+  { titleKey: "nav.credits", url: "/credits", icon: CreditCard, permission: "credits", needsClub: true },
   { titleKey: "nav.expenses", url: "/expenses", icon: Receipt, permission: "expenses", needsClub: true },
   { titleKey: "nav.closures", url: "/closures", icon: FileCheck, permission: "closures", needsClub: true },
   { titleKey: "nav.agents", url: "/agents", icon: Shield, permission: "agents", needsClub: false },

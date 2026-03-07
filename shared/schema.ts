@@ -138,6 +138,7 @@ export const AVAILABLE_PERMISSIONS = [
   "members",
   "subscriptions",
   "payments",
+  "credits",
   "expenses",
   "agents",
   "closures",
