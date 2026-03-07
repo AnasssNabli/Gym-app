@@ -663,9 +663,9 @@ export class DatabaseStorage implements IStorage {
     });
     const membersWithCredit = Array.from(creditByMember.entries()).map(([memberId, data]) => {
       const member = allMembers.find(m => m.id === memberId);
-      const endMs = new Date(data.endDate).getTime();
+      const startMs = new Date(data.startDate).getTime();
       const todayMs = new Date(today).getTime();
-      const lateDays = Math.max(0, Math.floor((todayMs - endMs) / (1000 * 60 * 60 * 24)));
+      const lateDays = Math.max(0, Math.floor((todayMs - startMs) / (1000 * 60 * 60 * 24)));
       return {
         id: memberId,
         memberName: member ? `${member.firstName} ${member.lastName}` : "Unknown",
