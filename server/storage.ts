@@ -649,7 +649,7 @@ export class DatabaseStorage implements IStorage {
       };
     });
 
-    const creditByMember = new Map<string, { credit: number; type: string; endDate: string }>();
+    const creditByMember = new Map<string, { credit: number; type: string; startDate: string; endDate: string }>();
     allSubs.forEach(s => {
       const credit = parseFloat(s.totalAmount) - parseFloat(s.paidAmount);
       if (credit > 0) {
@@ -657,19 +657,24 @@ export class DatabaseStorage implements IStorage {
         if (existing) {
           existing.credit += credit;
         } else {
-          creditByMember.set(s.memberId, { credit, type: s.type, endDate: s.endDate });
+          creditByMember.set(s.memberId, { credit, type: s.type, startDate: s.startDate, endDate: s.endDate });
         }
       }
     });
     const membersWithCredit = Array.from(creditByMember.entries()).map(([memberId, data]) => {
       const member = allMembers.find(m => m.id === memberId);
+      const endMs = new Date(data.endDate).getTime();
+      const todayMs = new Date(today).getTime();
+      const lateDays = Math.max(0, Math.floor((todayMs - endMs) / (1000 * 60 * 60 * 24)));
       return {
         id: memberId,
         memberName: member ? `${member.firstName} ${member.lastName}` : "Unknown",
         memberId,
         credit: data.credit,
         type: data.type,
+        startDate: data.startDate,
         endDate: data.endDate,
+        lateDays,
         phone: member?.phone || "",
       };
     });

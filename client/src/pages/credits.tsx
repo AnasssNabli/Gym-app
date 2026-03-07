@@ -27,7 +27,7 @@ export default function CreditsPage() {
     enabled: !!activeClubId,
   });
 
-  const membersWithCredit: { id: string; memberName: string; memberId: string; credit: number; type: string; endDate: string; phone: string }[] = dashData?.membersWithCredit || [];
+  const membersWithCredit: { id: string; memberName: string; memberId: string; credit: number; type: string; startDate: string; endDate: string; lateDays: number; phone: string }[] = dashData?.membersWithCredit || [];
 
   const totalCredit = membersWithCredit.reduce((sum, m) => sum + m.credit, 0);
 
@@ -120,6 +120,7 @@ export default function CreditsPage() {
                   <TableRow>
                     <TableHead>{t("subscriptions.member")}</TableHead>
                     <TableHead>{t("common.amount")}</TableHead>
+                    <TableHead>{t("credits.lateDays")}</TableHead>
                     <TableHead>{t("credits.type")}</TableHead>
                     <TableHead>{t("credits.endDate")}</TableHead>
                     <TableHead>WhatsApp</TableHead>
@@ -138,6 +139,15 @@ export default function CreditsPage() {
                         </Link>
                       </TableCell>
                       <TableCell className="font-semibold text-red-500">{m.credit.toFixed(2)} MAD</TableCell>
+                      <TableCell>
+                        <Badge
+                          variant={m.lateDays > 30 ? "destructive" : m.lateDays > 7 ? "default" : "secondary"}
+                          className="no-default-active-elevate text-xs font-bold"
+                          data-testid={`badge-late-days-${m.id}`}
+                        >
+                          {m.lateDays} {t("credits.days")}
+                        </Badge>
+                      </TableCell>
                       <TableCell>
                         <Badge variant="outline" className="capitalize text-xs">{m.type}</Badge>
                       </TableCell>

@@ -368,6 +368,8 @@ const translations: Record<Language, Record<string, string>> = {
     "credits.allPaid": "All members have paid their balances",
     "credits.type": "Type",
     "credits.endDate": "End Date",
+    "credits.lateDays": "Late",
+    "credits.days": "days",
 
     // Agents
     "agents.title": "Agents",
@@ -771,6 +773,8 @@ const translations: Record<Language, Record<string, string>> = {
     "credits.allPaid": "Tous les membres ont réglé leurs soldes",
     "credits.type": "Type",
     "credits.endDate": "Date de fin",
+    "credits.lateDays": "Retard",
+    "credits.days": "jours",
 
     "agents.title": "Agents",
     "agents.subtitle": "Gérer les utilisateurs et les permissions",
@@ -1171,6 +1175,8 @@ const translations: Record<Language, Record<string, string>> = {
     "credits.allPaid": "جميع الأعضاء دفعوا أرصدتهم",
     "credits.type": "النوع",
     "credits.endDate": "تاريخ الانتهاء",
+    "credits.lateDays": "التأخير",
+    "credits.days": "يوم",
 
     "agents.title": "الوكلاء",
     "agents.subtitle": "إدارة المستخدمين والصلاحيات",
