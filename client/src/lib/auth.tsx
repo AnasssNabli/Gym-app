@@ -113,6 +113,13 @@ export async function authFetch(url: string, options: RequestInit = {}) {
     headers["Content-Type"] = "application/json";
   }
   const res = await fetch(url, { ...options, headers, credentials: "include" });
+  if (res.status === 401) {
+    localStorage.removeItem("gym_token");
+    localStorage.removeItem("gym_user");
+    localStorage.removeItem("gym_active_club");
+    window.location.href = "/";
+    throw new Error("Session expired");
+  }
   if (!res.ok) {
     const text = (await res.text()) || res.statusText;
     throw new Error(`${res.status}: ${text}`);
