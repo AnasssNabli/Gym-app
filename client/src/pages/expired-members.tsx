@@ -4,9 +4,11 @@ import { useI18n } from "@/lib/i18n";
 import { useLocation } from "wouter";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { AlertCircle, Clock, UserX, Phone } from "lucide-react";
+import { SiWhatsapp } from "react-icons/si";
 
 interface ExpiredMember {
   id: string;
@@ -19,9 +21,35 @@ interface ExpiredMember {
 }
 
 export default function ExpiredMembersPage() {
-  const { t } = useI18n();
+  const { t, language } = useI18n();
   const { activeClubId } = useAuth();
   const [, navigate] = useLocation();
+
+  const formatPhone = (phone: string) => {
+    let clean = phone.replace(/[\s\-\(\)]/g, "").replace(/^\+/, "");
+    if (clean.startsWith("0")) {
+      clean = "212" + clean.substring(1);
+    }
+    return clean;
+  };
+
+  const buildWhatsAppUrl = (phone: string, message: string) => {
+    return `https://wa.me/${formatPhone(phone)}?text=${encodeURIComponent(message)}`;
+  };
+
+  const getExpiredMessage = (name: string, date: string) => {
+    if (language === "ar") {
+      return `مرحبا ${name}، اشتراكك في نادي اللياقة انتهى بتاريخ ${date}. يرجى تجديد اشتراكك. شكراً.`;
+    }
+    return `Bonjour ${name}, votre abonnement au Fitness Center a expiré le ${date}. Merci de renouveler votre abonnement. Cordialement.`;
+  };
+
+  const getSoonExpiringMessage = (name: string, date: string) => {
+    if (language === "ar") {
+      return `مرحبا ${name}، اشتراكك في نادي اللياقة سينتهي بتاريخ ${date}. يرجى تجديد اشتراكك قبل انتهاء المدة. شكراً.`;
+    }
+    return `Bonjour ${name}, votre abonnement au Fitness Center expire le ${date}. Merci de renouveler votre abonnement avant l'expiration. Cordialement.`;
+  };
 
   const { data, isLoading } = useQuery<{ expired: ExpiredMember[]; soonExpiring: ExpiredMember[] }>({
     queryKey: ["/api/members/expired", activeClubId],
@@ -112,12 +140,31 @@ export default function ExpiredMembersPage() {
                     : `${daysLeft} ${t("expired.daysLeft")}`
                   }
                 </span>
-                {m.phone && (
-                  <span className="text-xs text-muted-foreground flex items-center gap-1">
-                    <Phone className="w-3 h-3" />
-                    {m.phone}
-                  </span>
-                )}
+                <div className="flex items-center gap-2">
+                  {m.phone && (
+                    <span className="text-xs text-muted-foreground flex items-center gap-1">
+                      <Phone className="w-3 h-3" />
+                      {m.phone}
+                    </span>
+                  )}
+                  {m.phone && (
+                    <a
+                      href={buildWhatsAppUrl(
+                        m.phone,
+                        type === "expired"
+                          ? getExpiredMessage(`${m.firstName} ${m.lastName}`, formatDate(m.endDate))
+                          : getSoonExpiringMessage(`${m.firstName} ${m.lastName}`, formatDate(m.endDate))
+                      )}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={(e) => e.stopPropagation()}
+                      className="inline-flex items-center gap-1 text-green-500 hover:text-green-400 text-xs font-medium bg-green-500/10 rounded-full px-2 py-0.5"
+                      data-testid={`btn-wa-${m.id}`}
+                    >
+                      <SiWhatsapp className="w-3.5 h-3.5" />
+                    </a>
+                  )}
+                </div>
               </div>
             </div>
           </div>
@@ -139,6 +186,24 @@ export default function ExpiredMembersPage() {
             <Clock className="w-5 h-5 text-yellow-500" />
             {t("expired.soonExpiring")}
             <Badge variant="secondary" className="no-default-active-elevate" data-testid="badge-soon-count">{soonExpiring.length}</Badge>
+            {soonExpiring.filter(m => m.phone).length > 0 && (
+              <Button
+                size="sm"
+                variant="outline"
+                className="text-green-500 gap-1 ml-auto"
+                data-testid="btn-send-all-soon"
+                onClick={() => {
+                  soonExpiring.filter(m => m.phone).forEach((m, i) => {
+                    setTimeout(() => {
+                      window.open(buildWhatsAppUrl(m.phone!, getSoonExpiringMessage(`${m.firstName} ${m.lastName}`, formatDate(m.endDate))), "_blank");
+                    }, i * 800);
+                  });
+                }}
+              >
+                <SiWhatsapp className="w-3.5 h-3.5" />
+                {t("common.sendAll")}
+              </Button>
+            )}
           </CardTitle>
         </CardHeader>
         <CardContent>
@@ -161,6 +226,24 @@ export default function ExpiredMembersPage() {
             <UserX className="w-5 h-5 text-destructive" />
             {t("expired.expiredMembers")}
             <Badge variant="destructive" className="no-default-active-elevate" data-testid="badge-expired-count">{expired.length}</Badge>
+            {expired.filter(m => m.phone).length > 0 && (
+              <Button
+                size="sm"
+                variant="outline"
+                className="text-green-500 gap-1 ml-auto"
+                data-testid="btn-send-all-expired"
+                onClick={() => {
+                  expired.filter(m => m.phone).forEach((m, i) => {
+                    setTimeout(() => {
+                      window.open(buildWhatsAppUrl(m.phone!, getExpiredMessage(`${m.firstName} ${m.lastName}`, formatDate(m.endDate))), "_blank");
+                    }, i * 800);
+                  });
+                }}
+              >
+                <SiWhatsapp className="w-3.5 h-3.5" />
+                {t("common.sendAll")}
+              </Button>
+            )}
           </CardTitle>
         </CardHeader>
         <CardContent>
