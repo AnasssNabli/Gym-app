@@ -3,7 +3,7 @@ import { useQuery, useMutation } from "@tanstack/react-query";
 import { authFetch, useAuth } from "@/lib/auth";
 import { queryClient } from "@/lib/queryClient";
 import { useI18n } from "@/lib/i18n";
-import type { Payment, Subscription, Member } from "@shared/schema";
+import type { Payment, Subscription, Member, Club } from "@shared/schema";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -21,7 +21,7 @@ import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from "@/components/ui/table";
 import { useToast } from "@/hooks/use-toast";
-import { Plus, Wallet, AlertCircle, ArrowLeft, Clock, CalendarDays, X } from "lucide-react";
+import { Plus, Wallet, AlertCircle, ArrowLeft, Clock, CalendarDays, X, Download } from "lucide-react";
 import { format } from "date-fns";
 import { useLocation, Link } from "wouter";
 
@@ -70,6 +70,16 @@ export default function PaymentsPage() {
     enabled: !!activeClubId,
   });
 
+  const { data: clubs = [] } = useQuery<Club[]>({
+    queryKey: ["/api/clubs"],
+    queryFn: async () => {
+      const res = await authFetch("/api/clubs");
+      return res.json();
+    },
+  });
+
+  const activeClub = clubs.find(c => c.id === activeClubId);
+
   const memberSubs = subscriptions.filter((s) => s.memberId === form.memberId && s.status === "active");
 
   const createMutation = useMutation({
@@ -96,6 +106,59 @@ export default function PaymentsPage() {
     card: "secondary",
     transfer: "secondary",
     check: "secondary",
+  };
+
+  const downloadReceipt = (p: Payment & { memberName?: string; packName?: string; createdAt?: string }) => {
+    const clubName = activeClub?.name || "Fitness Center";
+    const clubAddress = activeClub?.address || "";
+    const clubPhone = activeClub?.phone || "";
+    const timeStr = p.createdAt ? format(new Date(p.createdAt), "HH:mm") : "";
+    const methodLabel: Record<string, string> = { cash: "Espèces", card: "Carte", transfer: "Virement", check: "Chèque" };
+
+    const html = `<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Reçu #${p.id.slice(0,8)}</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Segoe UI',Arial,sans-serif;padding:20px;max-width:400px;margin:0 auto;color:#1a1a1a}
+.header{text-align:center;border-bottom:2px solid #222;padding-bottom:16px;margin-bottom:16px}
+.header h1{font-size:22px;font-weight:700;letter-spacing:1px}
+.header p{font-size:12px;color:#555;margin-top:4px}
+.receipt-no{text-align:center;font-size:13px;color:#666;margin-bottom:16px}
+.row{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px dashed #ddd;font-size:14px}
+.row .label{color:#666;font-weight:500}
+.row .value{font-weight:600;text-align:right}
+.total{display:flex;justify-content:space-between;padding:14px 0;margin-top:8px;border-top:2px solid #222;font-size:18px;font-weight:700}
+.footer{text-align:center;margin-top:24px;padding-top:16px;border-top:1px solid #ddd;font-size:11px;color:#888}
+@media print{body{padding:10px}}
+</style></head><body>
+<div class="header">
+<h1>${clubName}</h1>
+${clubAddress ? `<p>${clubAddress}</p>` : ""}
+${clubPhone ? `<p>Tél: ${clubPhone}</p>` : ""}
+</div>
+<div class="receipt-no">Reçu N° ${p.id.slice(0,8).toUpperCase()}</div>
+<div class="row"><span class="label">Date</span><span class="value">${p.date}${timeStr ? " " + timeStr : ""}</span></div>
+<div class="row"><span class="label">Membre</span><span class="value">${(p as any).memberName || "—"}</span></div>
+<div class="row"><span class="label">Pack</span><span class="value">${(p as any).packName || "—"}</span></div>
+<div class="row"><span class="label">Méthode</span><span class="value">${methodLabel[p.method] || p.method}</span></div>
+${p.reference ? `<div class="row"><span class="label">Référence</span><span class="value">${p.reference}</span></div>` : ""}
+${p.comment ? `<div class="row"><span class="label">Commentaire</span><span class="value">${p.comment}</span></div>` : ""}
+<div class="total"><span>Total</span><span>${p.amount} MAD</span></div>
+<div class="footer">
+<p>Merci pour votre paiement!</p>
+<p style="margin-top:4px">${clubName}</p>
+</div>
+</body></html>`;
+
+    const blob = new Blob([html], { type: "text/html" });
+    const url = URL.createObjectURL(blob);
+    const printWindow = window.open(url, "_blank");
+    if (printWindow) {
+      printWindow.onload = () => {
+        printWindow.print();
+      };
+    }
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
   };
 
   if (!activeClubId) {
@@ -209,6 +272,7 @@ export default function PaymentsPage() {
                     <TableHead>{t("common.method")}</TableHead>
                     <TableHead>{t("common.reference")}</TableHead>
                     <TableHead>{t("common.comment")}</TableHead>
+                    <TableHead>{t("payments.receipt")}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -234,6 +298,17 @@ export default function PaymentsPage() {
                         <TableCell><Badge variant={methodColors[p.method] as any} className="capitalize text-xs">{p.method}</Badge></TableCell>
                         <TableCell className="text-sm text-muted-foreground">{p.reference || "—"}</TableCell>
                         <TableCell className="text-sm text-muted-foreground max-w-[200px] truncate">{p.comment || "—"}</TableCell>
+                        <TableCell>
+                          <Button
+                            size="icon"
+                            variant="ghost"
+                            className="h-8 w-8"
+                            onClick={() => downloadReceipt(p)}
+                            data-testid={`btn-receipt-${p.id}`}
+                          >
+                            <Download className="w-4 h-4" />
+                          </Button>
+                        </TableCell>
                       </TableRow>
                     );
                   })}
