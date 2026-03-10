@@ -264,6 +264,32 @@ export async function registerRoutes(
         const existing = await storage.getMemberByAccessCode(data.clubId, data.accessCode);
         if (existing) return res.status(400).json({ message: "Access code already in use" });
       }
+      const allMembers = await storage.getMembers(data.clubId);
+      const fullName = `${(data.firstName || "").trim().toLowerCase()} ${(data.lastName || "").trim().toLowerCase()}`;
+      const duplicateByName = allMembers.find(m =>
+        `${m.firstName.trim().toLowerCase()} ${m.lastName.trim().toLowerCase()}` === fullName
+      );
+      if (duplicateByName) {
+        return res.status(400).json({ message: `A member with the name "${data.firstName} ${data.lastName}" already exists` });
+      }
+      if (data.phone && data.phone.trim()) {
+        const cleanPhone = data.phone.replace(/[\s\-\(\)]/g, "");
+        const duplicateByPhone = allMembers.find(m => {
+          if (!m.phone) return false;
+          return m.phone.replace(/[\s\-\(\)]/g, "") === cleanPhone;
+        });
+        if (duplicateByPhone) {
+          return res.status(400).json({ message: `A member with the phone number "${data.phone}" already exists (${duplicateByPhone.firstName} ${duplicateByPhone.lastName})` });
+        }
+      }
+      if (data.cin && data.cin.trim()) {
+        const duplicateByCin = allMembers.find(m =>
+          m.cin && m.cin.trim().toLowerCase() === data.cin.trim().toLowerCase()
+        );
+        if (duplicateByCin) {
+          return res.status(400).json({ message: `A member with CIN "${data.cin}" already exists (${duplicateByCin.firstName} ${duplicateByCin.lastName})` });
+        }
+      }
       const member = await storage.createMember(data);
       res.json(member);
     } catch (err: any) {
