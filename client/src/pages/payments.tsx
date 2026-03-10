@@ -21,7 +21,7 @@ import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from "@/components/ui/table";
 import { useToast } from "@/hooks/use-toast";
-import { Plus, Wallet, AlertCircle, ArrowLeft, Clock, CalendarDays, X, Download } from "lucide-react";
+import { Plus, Wallet, AlertCircle, ArrowLeft, Clock, CalendarDays, X, Download, Search } from "lucide-react";
 import { format } from "date-fns";
 import { useLocation, Link } from "wouter";
 
@@ -33,6 +33,7 @@ export default function PaymentsPage() {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo, setDateTo] = useState("");
+  const [searchQuery, setSearchQuery] = useState("");
   const DEFAULT_DISPLAY_COUNT = 20;
   const [form, setForm] = useState({
     memberId: "", subscriptionId: "", amount: "",
@@ -174,15 +175,22 @@ ${p.comment ? `<div class="row"><span class="label">Commentaire</span><span clas
   }
 
   const hasDateFilter = dateFrom || dateTo;
+  const hasSearch = searchQuery.trim().length > 0;
+  const searchLower = searchQuery.trim().toLowerCase();
   const filteredPayments = payments.filter(p => {
     if (dateFrom && p.date < dateFrom) return false;
     if (dateTo && p.date > dateTo) return false;
+    if (hasSearch) {
+      const memberName = ((p as any).memberName || "").toLowerCase();
+      if (!memberName.includes(searchLower)) return false;
+    }
     return true;
   });
 
-  const filteredTotal = hasDateFilter ? filteredPayments.reduce((sum, p) => sum + parseFloat(p.amount), 0) : 0;
+  const hasAnyFilter = hasDateFilter || hasSearch;
+  const filteredTotal = hasAnyFilter ? filteredPayments.reduce((sum, p) => sum + parseFloat(p.amount), 0) : 0;
 
-  const displayedPayments = hasDateFilter ? filteredPayments : payments.slice(0, DEFAULT_DISPLAY_COUNT);
+  const displayedPayments = hasAnyFilter ? filteredPayments : payments.slice(0, DEFAULT_DISPLAY_COUNT);
 
   return (
     <div className="flex-1 p-6 space-y-6 overflow-auto">
@@ -209,6 +217,17 @@ ${p.comment ? `<div class="row"><span class="label">Commentaire</span><span clas
       </div>
 
       <div className="flex items-center gap-3 flex-wrap">
+        <div className="relative">
+          <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+          <Input
+            type="text"
+            placeholder={t("payments.searchMember")}
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="pl-9 w-48 glass-input"
+            data-testid="input-search-member"
+          />
+        </div>
         <CalendarDays className="w-4 h-4 text-muted-foreground" />
         <div className="flex items-center gap-2">
           <Label className="text-sm text-muted-foreground whitespace-nowrap">{t("common.from")}</Label>
@@ -230,11 +249,11 @@ ${p.comment ? `<div class="row"><span class="label">Commentaire</span><span clas
             data-testid="input-date-to"
           />
         </div>
-        {(dateFrom || dateTo) && (
+        {(dateFrom || dateTo || searchQuery) && (
           <Button
             variant="ghost"
             size="icon"
-            onClick={() => { setDateFrom(""); setDateTo(""); }}
+            onClick={() => { setDateFrom(""); setDateTo(""); setSearchQuery(""); }}
             data-testid="button-clear-date-filter"
           >
             <X className="w-4 h-4" />
