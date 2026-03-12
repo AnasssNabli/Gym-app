@@ -877,6 +877,23 @@ export async function registerRoutes(
     }
   });
 
+  app.get("/api/hik/devices/:id/snapshot", authMiddleware, adminMiddleware, async (req, res) => {
+    try {
+      const device = await storage.getHikDevice(req.params.id);
+      if (!device) return res.status(404).json({ message: "Device not found" });
+      const client = createHikClient({ ...device, port: device.port ?? 80 });
+      const snap = await client.getSnapshot();
+      if (!snap.ok || snap.buffer.length === 0) {
+        return res.status(502).json({ message: snap.message || "Snapshot failed" });
+      }
+      res.set("Content-Type", snap.contentType);
+      res.set("Cache-Control", "no-store");
+      res.send(snap.buffer);
+    } catch (err: any) {
+      res.status(500).json({ message: err.message });
+    }
+  });
+
   app.get("/api/hik/devices/:id/events", authMiddleware, adminMiddleware, async (req, res) => {
     try {
       const device = await storage.getHikDevice(req.params.id);

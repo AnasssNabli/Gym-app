@@ -108,12 +108,66 @@ export class HikvisionClient {
     return { ok: res.ok, status: res.status, text };
   }
 
+  private async rawRequestBinary(
+    method: string,
+    path: string,
+  ): Promise<{ ok: boolean; status: number; buffer: Buffer; contentType: string }> {
+    const url = `${this.baseUrl}${path}`;
+
+    const makeHeaders = (auth?: string): Record<string, string> => {
+      const h: Record<string, string> = {};
+      if (auth) h["Authorization"] = auth;
+      return h;
+    };
+
+    let res = await fetch(url, {
+      method,
+      headers: makeHeaders(),
+      signal: AbortSignal.timeout(6000),
+    } as any);
+
+    if (res.status === 401) {
+      const wwwAuth = res.headers.get("WWW-Authenticate") || "";
+      const challenge = this.parseDigestChallenge(wwwAuth);
+      const authHeader = this.buildDigestHeader(method, path, challenge);
+      res = await fetch(url, {
+        method,
+        headers: makeHeaders(authHeader),
+        signal: AbortSignal.timeout(6000),
+      } as any);
+    }
+
+    const arrayBuf = await res.arrayBuffer().catch(() => new ArrayBuffer(0));
+    const buffer = Buffer.from(arrayBuf);
+    const contentType = res.headers.get("Content-Type") || "image/jpeg";
+    return { ok: res.ok, status: res.status, buffer, contentType };
+  }
+
   private xml(str: string): string {
     return str
       .replace(/&/g, "&amp;")
       .replace(/</g, "&lt;")
       .replace(/>/g, "&gt;")
       .replace(/"/g, "&quot;");
+  }
+
+  async getSnapshot(): Promise<{ ok: boolean; buffer: Buffer; contentType: string; message?: string }> {
+    try {
+      // DS-K1T343MFWX: capture JPEG snapshot from built-in camera
+      // Primary endpoint: ISAPI channel picture capture
+      const res = await this.rawRequestBinary("GET", "/ISAPI/Streaming/channels/1/picture");
+      if (res.ok && res.buffer.length > 0) {
+        return { ok: true, buffer: res.buffer, contentType: res.contentType };
+      }
+      // Fallback: some firmware versions use channel 101
+      const res2 = await this.rawRequestBinary("GET", "/ISAPI/Streaming/channels/101/picture");
+      if (res2.ok && res2.buffer.length > 0) {
+        return { ok: true, buffer: res2.buffer, contentType: res2.contentType };
+      }
+      return { ok: false, buffer: Buffer.alloc(0), contentType: "image/jpeg", message: `Camera not available (HTTP ${res.status})` };
+    } catch (e: any) {
+      return { ok: false, buffer: Buffer.alloc(0), contentType: "image/jpeg", message: e.message };
+    }
   }
 
   async testConnection(): Promise<{ ok: boolean; message: string }> {

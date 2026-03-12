@@ -24,7 +24,7 @@ import {
 } from "@/components/ui/table";
 import {
   User, ArrowLeft, Phone, Calendar, CreditCard, Hash,
-  FileText, Clock, Save, Plus, Zap, Pencil, Trash2, Pause, Play, Fingerprint, ScanFace,
+  FileText, Clock, Save, Plus, Zap, Pencil, Trash2, Pause, Play, Fingerprint, ScanFace, AlertCircle,
 } from "lucide-react";
 import { format, addDays, addMonths } from "date-fns";
 
@@ -94,60 +94,99 @@ export default function MemberProfilePage() {
   const [selectedDeviceId, setSelectedDeviceId] = useState("");
   const [enrolling, setEnrolling] = useState(false);
   const [capturedFace, setCapturedFace] = useState<string | null>(null);
-  const [webcamActive, setWebcamActive] = useState(false);
-  const [webcamError, setWebcamError] = useState("");
-  const [enrollStep, setEnrollStep] = useState<"device" | "capture" | "confirm">("device");
-  const videoRef = useRef<HTMLVideoElement>(null);
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-  const streamRef = useRef<MediaStream | null>(null);
+  const [enrollStep, setEnrollStep] = useState<"device" | "live" | "confirm">("device");
+  const [liveError, setLiveError] = useState("");
+  const [liveLoading, setLiveLoading] = useState(false);
+  const [liveFrameSrc, setLiveFrameSrc] = useState<string>("");
+  const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const liveBlobRef = useRef<string>("");
 
-  const stopWebcam = useCallback(() => {
-    if (streamRef.current) {
-      streamRef.current.getTracks().forEach(t => t.stop());
-      streamRef.current = null;
-    }
-    setWebcamActive(false);
-  }, []);
-
-  const startWebcam = useCallback(async () => {
-    setWebcamError("");
+  const fetchFrame = useCallback(async (deviceId: string): Promise<{ src: string; ok: boolean; error?: string }> => {
+    const token = localStorage.getItem("auth_token");
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({
-        video: { width: { ideal: 640 }, height: { ideal: 480 }, facingMode: "user" }
+      const res = await fetch(`/api/hik/devices/${deviceId}/snapshot`, {
+        headers: { Authorization: `Bearer ${token}` },
       });
-      streamRef.current = stream;
-      if (videoRef.current) {
-        videoRef.current.srcObject = stream;
-        videoRef.current.play();
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({ message: "Snapshot failed" }));
+        return { src: "", ok: false, error: err.message || "Caméra non disponible" };
       }
-      setWebcamActive(true);
+      const blob = await res.blob();
+      if (liveBlobRef.current) URL.revokeObjectURL(liveBlobRef.current);
+      const src = URL.createObjectURL(blob);
+      liveBlobRef.current = src;
+      return { src, ok: true };
     } catch (e: any) {
-      setWebcamError(e.name === "NotAllowedError" ? "Accès caméra refusé. Veuillez autoriser la caméra dans votre navigateur." : e.message);
+      return { src: "", ok: false, error: e.message };
     }
   }, []);
 
-  const capturePhoto = useCallback(() => {
-    if (!videoRef.current || !canvasRef.current) return;
-    const video = videoRef.current;
-    const canvas = canvasRef.current;
-    canvas.width = video.videoWidth || 640;
-    canvas.height = video.videoHeight || 480;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
-    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-    const dataUrl = canvas.toDataURL("image/jpeg", 0.9);
-    setCapturedFace(dataUrl);
-    stopWebcam();
-    setEnrollStep("confirm");
-  }, [stopWebcam]);
+  const startLiveFeed = useCallback(async (deviceId: string) => {
+    setLiveError("");
+    setLiveLoading(true);
+    if (pollRef.current) clearInterval(pollRef.current);
+
+    const first = await fetchFrame(deviceId);
+    if (!first.ok) {
+      setLiveError(first.error || "Impossible d'accéder à la caméra du terminal.");
+      setLiveLoading(false);
+      return;
+    }
+    setLiveFrameSrc(first.src);
+    setLiveLoading(false);
+
+    pollRef.current = setInterval(async () => {
+      const frame = await fetchFrame(deviceId);
+      if (frame.ok) setLiveFrameSrc(frame.src);
+    }, 1200);
+  }, [fetchFrame]);
+
+  const stopLiveFeed = useCallback(() => {
+    if (pollRef.current) { clearInterval(pollRef.current); pollRef.current = null; }
+    if (liveBlobRef.current) { URL.revokeObjectURL(liveBlobRef.current); liveBlobRef.current = ""; }
+  }, []);
+
+  const captureDeviceFrame = useCallback(async () => {
+    if (!selectedDeviceId) return;
+    stopLiveFeed();
+    setLiveLoading(true);
+    const frame = await fetchFrame(selectedDeviceId);
+    if (!frame.ok) {
+      setLiveError(frame.error || "Capture échouée");
+      setLiveLoading(false);
+      startLiveFeed(selectedDeviceId);
+      return;
+    }
+    // Convert blob URL to base64 for sending to server
+    const token = localStorage.getItem("auth_token");
+    try {
+      const res = await fetch(`/api/hik/devices/${selectedDeviceId}/snapshot`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const blob = await res.blob();
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setCapturedFace(reader.result as string);
+        setEnrollStep("confirm");
+        setLiveLoading(false);
+      };
+      reader.readAsDataURL(blob);
+    } catch (e: any) {
+      setLiveError(e.message);
+      setLiveLoading(false);
+      startLiveFeed(selectedDeviceId);
+    }
+  }, [selectedDeviceId, fetchFrame, startLiveFeed, stopLiveFeed]);
 
   const resetEnrollDialog = useCallback(() => {
-    stopWebcam();
+    stopLiveFeed();
     setCapturedFace(null);
-    setWebcamError("");
+    setLiveError("");
+    setLiveLoading(false);
+    setLiveFrameSrc("");
     setEnrollStep("device");
     setEnrolling(false);
-  }, [stopWebcam]);
+  }, [stopLiveFeed]);
 
   const closeEnrollDialog = useCallback((open: boolean) => {
     if (!open) resetEnrollDialog();
@@ -1012,11 +1051,11 @@ export default function MemberProfilePage() {
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               {enrollMode === "face" ? <ScanFace className="w-5 h-5 text-primary" /> : <Fingerprint className="w-5 h-5 text-destructive" />}
-              {enrollMode === "face" ? "Enrôlement biométrique — Reconnaissance faciale" : "Révoquer l'accès biométrique"}
+              {enrollMode === "face" ? "Enrôlement facial — Caméra du terminal" : "Révoquer l'accès biométrique"}
             </DialogTitle>
             <DialogDescription>
               {enrollMode === "face"
-                ? "Capturez le visage du membre via la caméra, puis envoyez-le au terminal Hikvision."
+                ? "La caméra intégrée du terminal DS-K1T343MFWX est utilisée — tout se passe depuis GyManager."
                 : "Le membre sera supprimé du terminal et son accès sera immédiatement révoqué."}
             </DialogDescription>
           </DialogHeader>
@@ -1040,19 +1079,15 @@ export default function MemberProfilePage() {
               </div>
               <DialogFooter>
                 <Button variant="outline" onClick={() => closeEnrollDialog(false)}>Annuler</Button>
-                <Button
-                  onClick={handleRevoke}
-                  disabled={enrolling || !selectedDeviceId}
-                  variant="destructive"
-                  data-testid="button-confirm-enroll"
-                >
+                <Button onClick={handleRevoke} disabled={enrolling || !selectedDeviceId} variant="destructive" data-testid="button-confirm-enroll">
                   {enrolling ? "Révocation..." : "Révoquer l'accès"}
                 </Button>
               </DialogFooter>
             </div>
           ) : (
             <div className="space-y-4">
-              {/* Step 1: Select device */}
+
+              {/* Step 1 — Select device */}
               {enrollStep === "device" && (
                 <div className="space-y-4">
                   <div className="space-y-2">
@@ -1070,125 +1105,150 @@ export default function MemberProfilePage() {
                       </SelectContent>
                     </Select>
                   </div>
-                  <div className="bg-muted/30 rounded-lg p-3 text-sm text-muted-foreground space-y-1">
-                    <p className="font-medium text-foreground">Comment ça marche :</p>
-                    <p>1. Sélectionnez le terminal ci-dessus</p>
-                    <p>2. Positionnez le membre devant la caméra de l'ordinateur</p>
-                    <p>3. Capturez son visage directement dans GyManager</p>
-                    <p>4. La photo est envoyée au terminal pour la reconnaissance</p>
+                  <div className="bg-primary/5 border border-primary/20 rounded-lg p-3 text-sm space-y-1.5">
+                    <p className="font-semibold text-foreground flex items-center gap-2">
+                      <ScanFace className="w-4 h-4 text-primary" />
+                      Flux en direct — caméra du terminal
+                    </p>
+                    <p className="text-muted-foreground">1. Sélectionnez le terminal ci-dessus</p>
+                    <p className="text-muted-foreground">2. Cliquez "Ouvrir la caméra du terminal"</p>
+                    <p className="text-muted-foreground">3. Demandez au membre de se placer devant le terminal</p>
+                    <p className="text-muted-foreground">4. Cliquez "Capturer" quand le visage est bien centré</p>
+                    <p className="text-muted-foreground">5. La photo est enrôlée directement sur l'appareil</p>
                   </div>
                   <DialogFooter>
                     <Button variant="outline" onClick={() => closeEnrollDialog(false)}>Annuler</Button>
                     <Button
-                      onClick={() => { setEnrollStep("capture"); startWebcam(); }}
+                      onClick={() => { setEnrollStep("live"); startLiveFeed(selectedDeviceId); }}
                       disabled={!selectedDeviceId}
                       className="gap-2"
-                      data-testid="button-next-capture"
+                      data-testid="button-open-device-camera"
                     >
                       <ScanFace className="w-4 h-4" />
-                      Continuer — Capturer le visage
+                      Ouvrir la caméra du terminal
                     </Button>
                   </DialogFooter>
                 </div>
               )}
 
-              {/* Step 2: Webcam capture */}
-              {enrollStep === "capture" && (
-                <div className="space-y-4">
+              {/* Step 2 — Live feed from device camera */}
+              {enrollStep === "live" && (
+                <div className="space-y-3">
                   <div className="relative bg-black rounded-xl overflow-hidden" style={{ aspectRatio: "4/3" }}>
-                    <video
-                      ref={videoRef}
-                      autoPlay
-                      muted
-                      playsInline
-                      className="w-full h-full object-cover"
-                      data-testid="video-webcam"
-                    />
-                    {/* Oval face guide */}
+                    {/* Live image polled from device camera (blob URL with auth) */}
+                    {liveFrameSrc ? (
+                      <img
+                        src={liveFrameSrc}
+                        alt="Caméra terminal"
+                        className="w-full h-full object-cover"
+                        data-testid="img-device-live"
+                      />
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center bg-black/80">
+                        <div className="text-center text-white/60 space-y-2">
+                          <ScanFace className="w-10 h-10 mx-auto opacity-40" />
+                          <p className="text-sm">Connexion à la caméra...</p>
+                        </div>
+                      </div>
+                    )}
+                    {/* Face oval guide */}
                     <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
                       <div
-                        className="border-4 border-white/70 rounded-[50%] shadow-[0_0_0_9999px_rgba(0,0,0,0.45)]"
-                        style={{ width: "55%", height: "75%" }}
+                        className="border-[3px] border-white/80 rounded-[50%] shadow-[0_0_0_9999px_rgba(0,0,0,0.35)]"
+                        style={{ width: "52%", height: "72%" }}
                       />
                     </div>
-                    {/* Guide text */}
-                    <div className="absolute bottom-3 left-0 right-0 text-center">
-                      <span className="text-white text-sm bg-black/50 px-3 py-1 rounded-full">
-                        {webcamActive ? "Centrez le visage dans l'ovale" : webcamError ? "Erreur caméra" : "Démarrage..."}
+                    {/* Status bar */}
+                    <div className="absolute top-2 left-2 right-2 flex items-center justify-between">
+                      <span className="text-[11px] text-white bg-black/60 px-2 py-0.5 rounded-full flex items-center gap-1">
+                        <span className="w-1.5 h-1.5 rounded-full bg-green-400 animate-pulse inline-block" />
+                        Caméra {hikDevices.find(d => d.id === selectedDeviceId)?.name}
                       </span>
                     </div>
-                    <canvas ref={canvasRef} className="hidden" />
+                    <div className="absolute bottom-3 left-0 right-0 text-center pointer-events-none">
+                      <span className="text-white text-sm bg-black/50 px-3 py-1 rounded-full">
+                        Demandez au membre de se placer devant le terminal
+                      </span>
+                    </div>
+                    {liveLoading && !liveError && (
+                      <div className="absolute inset-0 flex items-center justify-center bg-black/40">
+                        <div className="w-8 h-8 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                      </div>
+                    )}
                   </div>
 
-                  {webcamError && (
-                    <div className="text-sm text-destructive bg-destructive/10 rounded-lg p-3">
-                      {webcamError}
+                  {liveError && (
+                    <div className="text-sm text-destructive bg-destructive/10 rounded-lg p-3 flex items-start gap-2">
+                      <AlertCircle className="w-4 h-4 mt-0.5 flex-shrink-0" />
+                      <span>{liveError}</span>
                     </div>
                   )}
 
                   <DialogFooter className="gap-2">
-                    <Button variant="outline" onClick={() => { stopWebcam(); setEnrollStep("device"); }}>
+                    <Button variant="outline" onClick={() => { stopLiveFeed(); setLiveError(""); setEnrollStep("device"); }}>
                       Retour
                     </Button>
-                    {webcamError ? (
-                      <Button onClick={startWebcam} className="gap-2">
-                        Réessayer la caméra
+                    {liveError ? (
+                      <Button onClick={() => { setLiveError(""); startLiveFeed(selectedDeviceId); }} className="gap-2">
+                        Réessayer
                       </Button>
                     ) : (
                       <Button
-                        onClick={capturePhoto}
-                        disabled={!webcamActive}
+                        onClick={captureDeviceFrame}
+                        disabled={liveLoading}
                         className="gap-2"
-                        data-testid="button-capture-photo"
+                        data-testid="button-capture-device-frame"
                       >
                         <ScanFace className="w-4 h-4" />
-                        Prendre la photo
+                        {liveLoading ? "Capture en cours..." : "Capturer ce visage"}
                       </Button>
                     )}
                   </DialogFooter>
                 </div>
               )}
 
-              {/* Step 3: Confirm & enroll */}
+              {/* Step 3 — Confirm & enroll */}
               {enrollStep === "confirm" && capturedFace && (
                 <div className="space-y-4">
                   <div className="flex flex-col items-center gap-3">
-                    <p className="text-sm text-muted-foreground">Photo capturée — vérifiez que le visage est net et bien centré</p>
+                    <p className="text-sm text-muted-foreground">
+                      Photo capturée depuis la caméra du terminal — vérifiez la qualité avant d'enrôler
+                    </p>
                     <div className="relative">
                       <img
                         src={capturedFace}
-                        alt="Face capturée"
-                        className="w-48 h-48 object-cover rounded-xl border-2 border-primary"
+                        alt="Visage capturé"
+                        className="w-52 h-52 object-cover rounded-xl border-2 border-primary shadow-lg"
                         data-testid="img-captured-face"
                       />
-                      <div className="absolute -top-2 -right-2 w-6 h-6 bg-green-500 rounded-full flex items-center justify-center">
-                        <ScanFace className="w-3.5 h-3.5 text-white" />
+                      <div className="absolute -top-2 -right-2 w-7 h-7 bg-green-500 rounded-full flex items-center justify-center shadow">
+                        <ScanFace className="w-4 h-4 text-white" />
                       </div>
                     </div>
-                    <p className="text-xs text-muted-foreground">
-                      Terminal: <strong>{hikDevices.find(d => d.id === selectedDeviceId)?.name}</strong>
-                    </p>
+                    <div className="text-center space-y-0.5">
+                      <p className="text-xs text-muted-foreground">
+                        Terminal: <strong>{hikDevices.find(d => d.id === selectedDeviceId)?.name}</strong>
+                      </p>
+                      <p className="text-xs text-muted-foreground">
+                        Source: caméra intégrée DS-K1T343MFWX
+                      </p>
+                    </div>
                   </div>
-
                   <DialogFooter className="gap-2">
                     <Button
                       variant="outline"
-                      onClick={() => { setCapturedFace(null); setEnrollStep("capture"); startWebcam(); }}
+                      onClick={() => { setCapturedFace(null); setEnrollStep("live"); startLiveFeed(selectedDeviceId); }}
                     >
                       Reprendre
                     </Button>
-                    <Button
-                      onClick={handleEnroll}
-                      disabled={enrolling}
-                      className="gap-2"
-                      data-testid="button-confirm-enroll"
-                    >
+                    <Button onClick={handleEnroll} disabled={enrolling} className="gap-2" data-testid="button-confirm-enroll">
                       <ScanFace className="w-4 h-4" />
-                      {enrolling ? "Envoi au terminal..." : "Enrôler sur le terminal"}
+                      {enrolling ? "Enrôlement en cours..." : "Enrôler sur le terminal"}
                     </Button>
                   </DialogFooter>
                 </div>
               )}
+
             </div>
           )}
         </DialogContent>
