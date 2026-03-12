@@ -58,6 +58,7 @@ export default function SubscriptionsPage() {
     memberId: "", packId: "", type: "", startDate: format(new Date(), "yyyy-MM-dd"),
     endDate: "", totalAmount: "", paidAmount: "0", isRenewal: false, isTrialSession: false,
   });
+  const [formErrors, setFormErrors] = useState<Record<string, boolean>>({});
 
   const { data: subscriptions = [], isLoading } = useQuery<(Subscription & { memberName?: string })[]>({
     queryKey: ["/api/subscriptions", activeClubId],
@@ -152,6 +153,17 @@ export default function SubscriptionsPage() {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    const errors: Record<string, boolean> = {};
+    if (!form.memberId) errors.memberId = true;
+    if (!isTrialMode && !form.packId) errors.packId = true;
+    if (!form.startDate) errors.startDate = true;
+    if (!form.totalAmount || parseFloat(form.totalAmount) <= 0) errors.totalAmount = true;
+    if (Object.keys(errors).length > 0) {
+      setFormErrors(errors);
+      toast({ title: t("common.error"), description: t("common.requiredFields"), variant: "destructive" });
+      return;
+    }
+    setFormErrors({});
     createMutation.mutate({
       clubId: activeClubId,
       memberId: form.memberId,
@@ -281,7 +293,7 @@ export default function SubscriptionsPage() {
         </Card>
       )}
 
-      <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+      <Dialog open={dialogOpen} onOpenChange={(v) => { setDialogOpen(v); if (!v) setFormErrors({}); }}>
         <DialogContent className="glass-card border-0 max-w-lg">
           <DialogHeader>
             <DialogTitle>{isTrialMode ? t("subscriptions.newTrial") : t("subscriptions.newSubscription")}</DialogTitle>
@@ -298,7 +310,7 @@ export default function SubscriptionsPage() {
                     variant="outline"
                     role="combobox"
                     aria-expanded={memberSearchOpen}
-                    className="w-full justify-between font-normal"
+                    className={cn("w-full justify-between font-normal", formErrors.memberId && "border-destructive ring-1 ring-destructive")}
                     data-testid="select-subscription-member"
                   >
                     {form.memberId
@@ -322,6 +334,7 @@ export default function SubscriptionsPage() {
                             value={`${m.firstName} ${m.lastName}`}
                             onSelect={() => {
                               setForm({ ...form, memberId: m.id });
+                              setFormErrors((p) => ({ ...p, memberId: false }));
                               setMemberSearchOpen(false);
                             }}
                             data-testid={`option-member-${m.id}`}
@@ -344,8 +357,8 @@ export default function SubscriptionsPage() {
                   {packsList.length === 0 ? (
                     <p className="text-sm text-muted-foreground">{t("subscriptions.noPacks")}</p>
                   ) : (
-                    <Select value={form.packId} onValueChange={handlePackChange}>
-                      <SelectTrigger data-testid="select-subscription-pack"><SelectValue placeholder={t("subscriptions.selectPack")} /></SelectTrigger>
+                    <Select value={form.packId} onValueChange={(v) => { handlePackChange(v); setFormErrors((p) => ({ ...p, packId: false })); }}>
+                      <SelectTrigger data-testid="select-subscription-pack" className={formErrors.packId ? "border-destructive ring-1 ring-destructive" : ""}><SelectValue placeholder={t("subscriptions.selectPack")} /></SelectTrigger>
                       <SelectContent>
                         {[...packsList].sort((a, b) => a.durationDays - b.durationDays).map((p) => (
                           <SelectItem key={p.id} value={p.id}>{p.name} - {p.price} MAD</SelectItem>
@@ -375,7 +388,7 @@ export default function SubscriptionsPage() {
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label>{t("subscriptions.startDate")} *</Label>
-                <Input data-testid="input-subscription-start" type="date" value={form.startDate} onChange={(e) => handleStartDateChange(e.target.value)} required />
+                <Input data-testid="input-subscription-start" type="date" value={form.startDate} onChange={(e) => { handleStartDateChange(e.target.value); setFormErrors((p) => ({ ...p, startDate: false })); }} className={formErrors.startDate ? "border-destructive ring-1 ring-destructive" : ""} required />
               </div>
               <div className="space-y-2">
                 <Label>{t("subscriptions.endDate")} *</Label>
@@ -385,7 +398,7 @@ export default function SubscriptionsPage() {
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label>{t("subscriptions.totalAmount")} *</Label>
-                <Input data-testid="input-subscription-total" type="number" step="0.01" value={form.totalAmount} onChange={(e) => setForm({ ...form, totalAmount: e.target.value })} required readOnly={isTrialMode} />
+                <Input data-testid="input-subscription-total" type="number" step="0.01" value={form.totalAmount} onChange={(e) => { setForm({ ...form, totalAmount: e.target.value }); setFormErrors((p) => ({ ...p, totalAmount: false })); }} className={formErrors.totalAmount ? "border-destructive ring-1 ring-destructive" : ""} required readOnly={isTrialMode} />
               </div>
               <div className="space-y-2">
                 <Label>{t("subscriptions.paidAmount")}</Label>
