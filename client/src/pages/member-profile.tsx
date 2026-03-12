@@ -91,8 +91,10 @@ export default function MemberProfilePage() {
   const [notesLoaded, setNotesLoaded] = useState(false);
   const [enrollDialogOpen, setEnrollDialogOpen] = useState(false);
   const [enrollMode, setEnrollMode] = useState<"face" | "revoke">("face");
-  const [selectedDeviceId, setSelectedDeviceId] = useState("");
+  const [selectedDeviceId, setSelectedDeviceId] = useState(""); // camera source for live feed
+  const [selectedDeviceIds, setSelectedDeviceIds] = useState<string[]>([]); // all devices to enroll on
   const [enrolling, setEnrolling] = useState(false);
+  const [enrollResults, setEnrollResults] = useState<{ deviceName: string; ok: boolean; message: string }[]>([]);
   const [capturedFace, setCapturedFace] = useState<string | null>(null);
   const [enrollStep, setEnrollStep] = useState<"device" | "live" | "confirm">("device");
   const [liveError, setLiveError] = useState("");
@@ -186,6 +188,7 @@ export default function MemberProfilePage() {
     setLiveFrameSrc("");
     setEnrollStep("device");
     setEnrolling(false);
+    setEnrollResults([]);
   }, [stopLiveFeed]);
 
   const closeEnrollDialog = useCallback((open: boolean) => {
@@ -204,46 +207,66 @@ export default function MemberProfilePage() {
   });
 
   const handleEnroll = async () => {
-    if (!selectedDeviceId || !memberId) return;
+    if (selectedDeviceIds.length === 0 || !memberId) return;
     setEnrolling(true);
-    try {
-      const res = await authFetch(`/api/hik/members/${memberId}/enroll`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ deviceId: selectedDeviceId, facePhoto: capturedFace }),
-      });
-      const result = await res.json();
-      if (res.ok) {
-        const faceMsg = result.faceOk ? "Visage enrôlé avec succès" : `Utilisateur créé — ${result.face}`;
-        toast({ title: "Enrôlement réussi", description: faceMsg });
-        closeEnrollDialog(false);
-      } else {
-        toast({ title: "Erreur d'enrôlement", description: result.message, variant: "destructive" });
+    setEnrollResults([]);
+    const results: { deviceName: string; ok: boolean; message: string }[] = [];
+    for (const deviceId of selectedDeviceIds) {
+      const device = hikDevices.find(d => d.id === deviceId);
+      try {
+        const res = await authFetch(`/api/hik/members/${memberId}/enroll`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ deviceId, facePhoto: capturedFace }),
+        });
+        const result = await res.json();
+        results.push({
+          deviceName: device?.name || deviceId,
+          ok: res.ok,
+          message: res.ok ? (result.faceOk ? "Visage enrôlé" : `Créé — ${result.face}`) : result.message,
+        });
+      } catch (e: any) {
+        results.push({ deviceName: device?.name || deviceId, ok: false, message: e.message });
       }
-    } catch (e: any) {
-      toast({ title: "Erreur", description: e.message, variant: "destructive" });
+    }
+    setEnrollResults(results);
+    const allOk = results.every(r => r.ok);
+    const anyOk = results.some(r => r.ok);
+    if (allOk) {
+      toast({ title: `Enrôlé sur ${results.length} terminal(s)`, description: results.map(r => `✓ ${r.deviceName}`).join(" · ") });
+      closeEnrollDialog(false);
+    } else if (anyOk) {
+      toast({ title: "Enrôlement partiel", description: results.map(r => `${r.ok ? "✓" : "✗"} ${r.deviceName}`).join(" · "), variant: "default" });
+    } else {
+      toast({ title: "Enrôlement échoué", description: results[0]?.message, variant: "destructive" });
     }
     setEnrolling(false);
   };
 
   const handleRevoke = async () => {
-    if (!selectedDeviceId || !memberId) return;
+    if (selectedDeviceIds.length === 0 || !memberId) return;
     setEnrolling(true);
-    try {
-      const res = await authFetch(`/api/hik/members/${memberId}/revoke`, {
-        method: "DELETE",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ deviceId: selectedDeviceId }),
-      });
-      const result = await res.json();
-      if (result.ok) {
-        toast({ title: "Accès révoqué", description: "Membre supprimé du terminal" });
-        closeEnrollDialog(false);
-      } else {
-        toast({ title: "Erreur", description: result.message, variant: "destructive" });
+    const results: { deviceName: string; ok: boolean; message: string }[] = [];
+    for (const deviceId of selectedDeviceIds) {
+      const device = hikDevices.find(d => d.id === deviceId);
+      try {
+        const res = await authFetch(`/api/hik/members/${memberId}/revoke`, {
+          method: "DELETE",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ deviceId }),
+        });
+        const result = await res.json();
+        results.push({ deviceName: device?.name || deviceId, ok: result.ok, message: result.message });
+      } catch (e: any) {
+        results.push({ deviceName: device?.name || deviceId, ok: false, message: e.message });
       }
-    } catch (e: any) {
-      toast({ title: "Erreur", description: e.message, variant: "destructive" });
+    }
+    const allOk = results.every(r => r.ok);
+    if (allOk) {
+      toast({ title: `Accès révoqué sur ${results.length} terminal(s)`, description: results.map(r => `✓ ${r.deviceName}`).join(" · ") });
+      closeEnrollDialog(false);
+    } else {
+      toast({ title: "Révocation partielle", description: results.map(r => `${r.ok ? "✓" : "✗"} ${r.deviceName}`).join(" · "), variant: "default" });
     }
     setEnrolling(false);
   };
@@ -561,7 +584,13 @@ export default function MemberProfilePage() {
                     <Button
                       variant="outline"
                       size="sm"
-                      onClick={() => { setEnrollMode("face"); setSelectedDeviceId(hikDevices[0]?.id || ""); setEnrollDialogOpen(true); }}
+                      onClick={() => {
+                        setEnrollMode("face");
+                        const allIds = hikDevices.map(d => d.id);
+                        setSelectedDeviceIds(allIds);
+                        setSelectedDeviceId(hikDevices[0]?.id || "");
+                        setEnrollDialogOpen(true);
+                      }}
                       data-testid="button-profile-enroll-face"
                     >
                       <ScanFace className="w-4 h-4 mr-1.5" />
@@ -571,7 +600,12 @@ export default function MemberProfilePage() {
                       variant="outline"
                       size="sm"
                       className="text-destructive hover:text-destructive"
-                      onClick={() => { setEnrollMode("revoke"); setSelectedDeviceId(hikDevices[0]?.id || ""); setEnrollDialogOpen(true); }}
+                      onClick={() => {
+                        setEnrollMode("revoke");
+                        setSelectedDeviceIds(hikDevices.map(d => d.id));
+                        setSelectedDeviceId(hikDevices[0]?.id || "");
+                        setEnrollDialogOpen(true);
+                      }}
                       data-testid="button-profile-revoke-access"
                     >
                       <Fingerprint className="w-4 h-4 mr-1.5" />
@@ -1062,70 +1096,103 @@ export default function MemberProfilePage() {
 
           {enrollMode === "revoke" ? (
             <div className="space-y-4">
+              <Label className="text-sm font-medium">Terminaux à révoquer</Label>
               <div className="space-y-2">
-                <Label>Terminal Hikvision</Label>
-                <Select value={selectedDeviceId} onValueChange={setSelectedDeviceId}>
-                  <SelectTrigger data-testid="select-enroll-device">
-                    <SelectValue placeholder="Sélectionner un terminal" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {hikDevices.map((d) => (
-                      <SelectItem key={d.id} value={d.id} data-testid={`option-device-${d.id}`}>
-                        {d.name} ({d.ip})
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                {hikDevices.map((d) => (
+                  <label key={d.id} className="flex items-center gap-3 p-3 rounded-lg border border-border/50 cursor-pointer hover:bg-muted/30">
+                    <input
+                      type="checkbox"
+                      className="w-4 h-4 accent-primary"
+                      checked={selectedDeviceIds.includes(d.id)}
+                      onChange={(e) => {
+                        setSelectedDeviceIds(prev =>
+                          e.target.checked ? [...prev, d.id] : prev.filter(id => id !== d.id)
+                        );
+                      }}
+                      data-testid={`check-device-${d.id}`}
+                    />
+                    <div className="flex-1">
+                      <p className="text-sm font-medium">{d.name}</p>
+                      <p className="text-xs text-muted-foreground">{d.ip}:{d.port ?? 80}</p>
+                    </div>
+                    <div className={`w-2 h-2 rounded-full ${d.isActive ? "bg-green-500" : "bg-muted-foreground"}`} />
+                  </label>
+                ))}
               </div>
               <DialogFooter>
                 <Button variant="outline" onClick={() => closeEnrollDialog(false)}>Annuler</Button>
-                <Button onClick={handleRevoke} disabled={enrolling || !selectedDeviceId} variant="destructive" data-testid="button-confirm-enroll">
-                  {enrolling ? "Révocation..." : "Révoquer l'accès"}
+                <Button onClick={handleRevoke} disabled={enrolling || selectedDeviceIds.length === 0} variant="destructive" data-testid="button-confirm-enroll">
+                  {enrolling ? "Révocation..." : `Révoquer sur ${selectedDeviceIds.length} terminal(s)`}
                 </Button>
               </DialogFooter>
             </div>
           ) : (
             <div className="space-y-4">
 
-              {/* Step 1 — Select device */}
+              {/* Step 1 — Select devices + camera source */}
               {enrollStep === "device" && (
                 <div className="space-y-4">
                   <div className="space-y-2">
-                    <Label>Terminal Hikvision</Label>
-                    <Select value={selectedDeviceId} onValueChange={setSelectedDeviceId}>
-                      <SelectTrigger data-testid="select-enroll-device">
-                        <SelectValue placeholder="Sélectionner un terminal" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {hikDevices.map((d) => (
-                          <SelectItem key={d.id} value={d.id} data-testid={`option-device-${d.id}`}>
-                            {d.name} ({d.ip})
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                    <Label className="text-sm font-medium">Terminaux cibles — enrôlement simultané</Label>
+                    <p className="text-xs text-muted-foreground">La photo est capturée une fois et envoyée à tous les terminaux cochés.</p>
+                    <div className="space-y-2 mt-2">
+                      {hikDevices.map((d) => (
+                        <label key={d.id} className="flex items-center gap-3 p-3 rounded-lg border border-border/50 cursor-pointer hover:bg-muted/30">
+                          <input
+                            type="checkbox"
+                            className="w-4 h-4 accent-primary"
+                            checked={selectedDeviceIds.includes(d.id)}
+                            onChange={(e) => {
+                              const newIds = e.target.checked
+                                ? [...selectedDeviceIds, d.id]
+                                : selectedDeviceIds.filter(id => id !== d.id);
+                              setSelectedDeviceIds(newIds);
+                              // Auto-pick camera source = first checked device
+                              if (newIds.length > 0 && (!selectedDeviceId || !newIds.includes(selectedDeviceId))) {
+                                setSelectedDeviceId(newIds[0]);
+                              }
+                            }}
+                            data-testid={`check-device-${d.id}`}
+                          />
+                          <div className="flex-1">
+                            <p className="text-sm font-medium">{d.name}</p>
+                            <p className="text-xs text-muted-foreground">{d.ip}:{d.port ?? 80}</p>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            {selectedDeviceIds.includes(d.id) && selectedDeviceId === d.id && (
+                              <span className="text-[10px] bg-primary/10 text-primary px-1.5 py-0.5 rounded font-medium">Caméra</span>
+                            )}
+                            {selectedDeviceIds.includes(d.id) && selectedDeviceId !== d.id && (
+                              <button
+                                className="text-[10px] text-muted-foreground hover:text-primary px-1.5 py-0.5 rounded border border-border/50 hover:border-primary/50"
+                                onClick={(e) => { e.preventDefault(); setSelectedDeviceId(d.id); }}
+                              >
+                                Utiliser caméra
+                              </button>
+                            )}
+                            <div className={`w-2 h-2 rounded-full ${d.isActive ? "bg-green-500" : "bg-muted-foreground"}`} />
+                          </div>
+                        </label>
+                      ))}
+                    </div>
                   </div>
-                  <div className="bg-primary/5 border border-primary/20 rounded-lg p-3 text-sm space-y-1.5">
+                  <div className="bg-primary/5 border border-primary/20 rounded-lg p-3 text-sm space-y-1">
                     <p className="font-semibold text-foreground flex items-center gap-2">
                       <ScanFace className="w-4 h-4 text-primary" />
-                      Flux en direct — caméra du terminal
+                      Flux en direct depuis la caméra du terminal
                     </p>
-                    <p className="text-muted-foreground">1. Sélectionnez le terminal ci-dessus</p>
-                    <p className="text-muted-foreground">2. Cliquez "Ouvrir la caméra du terminal"</p>
-                    <p className="text-muted-foreground">3. Demandez au membre de se placer devant le terminal</p>
-                    <p className="text-muted-foreground">4. Cliquez "Capturer" quand le visage est bien centré</p>
-                    <p className="text-muted-foreground">5. La photo est enrôlée directement sur l'appareil</p>
+                    <p className="text-muted-foreground">Le membre se place devant le terminal marqué "Caméra" — vous capturez depuis GyManager, et la photo est envoyée sur tous les terminaux sélectionnés.</p>
                   </div>
                   <DialogFooter>
                     <Button variant="outline" onClick={() => closeEnrollDialog(false)}>Annuler</Button>
                     <Button
                       onClick={() => { setEnrollStep("live"); startLiveFeed(selectedDeviceId); }}
-                      disabled={!selectedDeviceId}
+                      disabled={selectedDeviceIds.length === 0 || !selectedDeviceId}
                       className="gap-2"
                       data-testid="button-open-device-camera"
                     >
                       <ScanFace className="w-4 h-4" />
-                      Ouvrir la caméra du terminal
+                      Ouvrir la caméra
                     </Button>
                   </DialogFooter>
                 </div>
@@ -1207,43 +1274,51 @@ export default function MemberProfilePage() {
                 </div>
               )}
 
-              {/* Step 3 — Confirm & enroll */}
+              {/* Step 3 — Confirm & enroll on all selected devices */}
               {enrollStep === "confirm" && capturedFace && (
                 <div className="space-y-4">
-                  <div className="flex flex-col items-center gap-3">
-                    <p className="text-sm text-muted-foreground">
-                      Photo capturée depuis la caméra du terminal — vérifiez la qualité avant d'enrôler
-                    </p>
-                    <div className="relative">
+                  <div className="flex gap-4 items-start">
+                    <div className="relative flex-shrink-0">
                       <img
                         src={capturedFace}
                         alt="Visage capturé"
-                        className="w-52 h-52 object-cover rounded-xl border-2 border-primary shadow-lg"
+                        className="w-40 h-40 object-cover rounded-xl border-2 border-primary shadow-lg"
                         data-testid="img-captured-face"
                       />
                       <div className="absolute -top-2 -right-2 w-7 h-7 bg-green-500 rounded-full flex items-center justify-center shadow">
                         <ScanFace className="w-4 h-4 text-white" />
                       </div>
                     </div>
-                    <div className="text-center space-y-0.5">
-                      <p className="text-xs text-muted-foreground">
-                        Terminal: <strong>{hikDevices.find(d => d.id === selectedDeviceId)?.name}</strong>
-                      </p>
-                      <p className="text-xs text-muted-foreground">
-                        Source: caméra intégrée DS-K1T343MFWX
+                    <div className="flex-1 space-y-2">
+                      <p className="text-sm font-medium">Enrôlement sur {selectedDeviceIds.length} terminal(s)</p>
+                      <div className="space-y-1.5">
+                        {selectedDeviceIds.map(id => {
+                          const d = hikDevices.find(x => x.id === id);
+                          const isCameraSource = id === selectedDeviceId;
+                          return (
+                            <div key={id} className="flex items-center gap-2 text-sm">
+                              <div className="w-2 h-2 rounded-full bg-primary flex-shrink-0" />
+                              <span className="font-medium">{d?.name}</span>
+                              {isCameraSource && <span className="text-[10px] text-muted-foreground">(source caméra)</span>}
+                            </div>
+                          );
+                        })}
+                      </div>
+                      <p className="text-xs text-muted-foreground mt-2">
+                        Capturé via caméra DS-K1T343MFWX
                       </p>
                     </div>
                   </div>
                   <DialogFooter className="gap-2">
                     <Button
                       variant="outline"
-                      onClick={() => { setCapturedFace(null); setEnrollStep("live"); startLiveFeed(selectedDeviceId); }}
+                      onClick={() => { setCapturedFace(null); setEnrollResults([]); setEnrollStep("live"); startLiveFeed(selectedDeviceId); }}
                     >
                       Reprendre
                     </Button>
                     <Button onClick={handleEnroll} disabled={enrolling} className="gap-2" data-testid="button-confirm-enroll">
                       <ScanFace className="w-4 h-4" />
-                      {enrolling ? "Enrôlement en cours..." : "Enrôler sur le terminal"}
+                      {enrolling ? `Enrôlement en cours...` : `Enrôler sur ${selectedDeviceIds.length} terminal(s)`}
                     </Button>
                   </DialogFooter>
                 </div>

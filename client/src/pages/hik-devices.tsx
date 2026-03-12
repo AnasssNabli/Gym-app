@@ -174,6 +174,34 @@ export default function HikDevicesPage() {
     setSyncing((p) => ({ ...p, [id]: false }));
   };
 
+  const [syncingAll, setSyncingAll] = useState(false);
+
+  const handleSyncAll = async () => {
+    if (!devices.length) return;
+    setSyncingAll(true);
+    const summary: string[] = [];
+    for (const d of devices) {
+      setSyncing((p) => ({ ...p, [d.id]: true }));
+      try {
+        const res = await authFetch(`/api/hik/devices/${d.id}/sync`, { method: "POST" });
+        const result = await res.json();
+        if (result.ok) {
+          summary.push(`${d.name}: +${result.added} -${result.removed} (${result.faceUploaded} visages)`);
+        } else {
+          summary.push(`${d.name}: erreur — ${result.message}`);
+        }
+      } catch (e: any) {
+        summary.push(`${d.name}: ${e.message}`);
+      }
+      setSyncing((p) => ({ ...p, [d.id]: false }));
+    }
+    toast({
+      title: `Sync complète — ${devices.length} terminal(s)`,
+      description: summary.join(" · "),
+    });
+    setSyncingAll(false);
+  };
+
   const handleLoadEvents = async (id: string) => {
     if (expandedEvents === id) {
       setExpandedEvents(null);
@@ -226,10 +254,24 @@ export default function HikDevicesPage() {
             Gestion des terminaux Hikvision DS-K1T343MFWX — Face + Empreinte
           </p>
         </div>
-        <Button onClick={handleOpenAdd} data-testid="button-add-device" className="gap-2">
-          <Plus className="w-4 h-4" />
-          Ajouter un appareil
-        </Button>
+        <div className="flex items-center gap-2">
+          {devices.length > 0 && (
+            <Button
+              variant="outline"
+              onClick={handleSyncAll}
+              disabled={syncingAll}
+              data-testid="button-sync-all-devices"
+              className="gap-2"
+            >
+              <RefreshCw className={`w-4 h-4 ${syncingAll ? "animate-spin" : ""}`} />
+              {syncingAll ? "Sync en cours..." : `Sync tous (${devices.length})`}
+            </Button>
+          )}
+          <Button onClick={handleOpenAdd} data-testid="button-add-device" className="gap-2">
+            <Plus className="w-4 h-4" />
+            Ajouter un appareil
+          </Button>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
