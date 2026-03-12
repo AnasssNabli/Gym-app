@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useRef, useEffect, useCallback } from "react";
 import { useAuth, authFetch } from "@/lib/auth";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { queryClient } from "@/lib/queryClient";
@@ -93,6 +93,66 @@ export default function MemberProfilePage() {
   const [enrollMode, setEnrollMode] = useState<"face" | "revoke">("face");
   const [selectedDeviceId, setSelectedDeviceId] = useState("");
   const [enrolling, setEnrolling] = useState(false);
+  const [capturedFace, setCapturedFace] = useState<string | null>(null);
+  const [webcamActive, setWebcamActive] = useState(false);
+  const [webcamError, setWebcamError] = useState("");
+  const [enrollStep, setEnrollStep] = useState<"device" | "capture" | "confirm">("device");
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+
+  const stopWebcam = useCallback(() => {
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach(t => t.stop());
+      streamRef.current = null;
+    }
+    setWebcamActive(false);
+  }, []);
+
+  const startWebcam = useCallback(async () => {
+    setWebcamError("");
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { width: { ideal: 640 }, height: { ideal: 480 }, facingMode: "user" }
+      });
+      streamRef.current = stream;
+      if (videoRef.current) {
+        videoRef.current.srcObject = stream;
+        videoRef.current.play();
+      }
+      setWebcamActive(true);
+    } catch (e: any) {
+      setWebcamError(e.name === "NotAllowedError" ? "Accès caméra refusé. Veuillez autoriser la caméra dans votre navigateur." : e.message);
+    }
+  }, []);
+
+  const capturePhoto = useCallback(() => {
+    if (!videoRef.current || !canvasRef.current) return;
+    const video = videoRef.current;
+    const canvas = canvasRef.current;
+    canvas.width = video.videoWidth || 640;
+    canvas.height = video.videoHeight || 480;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+    const dataUrl = canvas.toDataURL("image/jpeg", 0.9);
+    setCapturedFace(dataUrl);
+    stopWebcam();
+    setEnrollStep("confirm");
+  }, [stopWebcam]);
+
+  const resetEnrollDialog = useCallback(() => {
+    stopWebcam();
+    setCapturedFace(null);
+    setWebcamError("");
+    setEnrollStep("device");
+    setEnrolling(false);
+  }, [stopWebcam]);
+
+  const closeEnrollDialog = useCallback((open: boolean) => {
+    if (!open) resetEnrollDialog();
+    setEnrollDialogOpen(open);
+  }, [resetEnrollDialog]);
 
   const { data: hikDevices = [] } = useQuery<HikDevice[]>({
     queryKey: ["/api/hik/devices", activeClubId],
@@ -111,12 +171,13 @@ export default function MemberProfilePage() {
       const res = await authFetch(`/api/hik/members/${memberId}/enroll`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ deviceId: selectedDeviceId }),
+        body: JSON.stringify({ deviceId: selectedDeviceId, facePhoto: capturedFace }),
       });
       const result = await res.json();
       if (res.ok) {
-        toast({ title: "Enrôlement réussi", description: result.face || "Membre ajouté au terminal" });
-        setEnrollDialogOpen(false);
+        const faceMsg = result.faceOk ? "Visage enrôlé avec succès" : `Utilisateur créé — ${result.face}`;
+        toast({ title: "Enrôlement réussi", description: faceMsg });
+        closeEnrollDialog(false);
       } else {
         toast({ title: "Erreur d'enrôlement", description: result.message, variant: "destructive" });
       }
@@ -138,7 +199,7 @@ export default function MemberProfilePage() {
       const result = await res.json();
       if (result.ok) {
         toast({ title: "Accès révoqué", description: "Membre supprimé du terminal" });
-        setEnrollDialogOpen(false);
+        closeEnrollDialog(false);
       } else {
         toast({ title: "Erreur", description: result.message, variant: "destructive" });
       }
@@ -946,47 +1007,190 @@ export default function MemberProfilePage() {
         </DialogContent>
       </Dialog>
 
-      <Dialog open={enrollDialogOpen} onOpenChange={(v) => { setEnrollDialogOpen(v); }}>
-        <DialogContent className="glass-card border-0 max-w-sm">
+      <Dialog open={enrollDialogOpen} onOpenChange={closeEnrollDialog}>
+        <DialogContent className="glass-card border-0 max-w-lg">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               {enrollMode === "face" ? <ScanFace className="w-5 h-5 text-primary" /> : <Fingerprint className="w-5 h-5 text-destructive" />}
-              {enrollMode === "face" ? "Enrôler sur terminal biométrique" : "Révoquer l'accès biométrique"}
+              {enrollMode === "face" ? "Enrôlement biométrique — Reconnaissance faciale" : "Révoquer l'accès biométrique"}
             </DialogTitle>
             <DialogDescription>
               {enrollMode === "face"
-                ? "La photo du membre sera uploadée sur le terminal pour la reconnaissance faciale."
-                : "Le membre sera supprimé du terminal et son accès révoqué."}
+                ? "Capturez le visage du membre via la caméra, puis envoyez-le au terminal Hikvision."
+                : "Le membre sera supprimé du terminal et son accès sera immédiatement révoqué."}
             </DialogDescription>
           </DialogHeader>
-          <div className="space-y-3">
-            <div className="space-y-2">
-              <Label>Terminal Hikvision</Label>
-              <Select value={selectedDeviceId} onValueChange={setSelectedDeviceId}>
-                <SelectTrigger data-testid="select-enroll-device">
-                  <SelectValue placeholder="Sélectionner un terminal" />
-                </SelectTrigger>
-                <SelectContent>
-                  {hikDevices.map((d) => (
-                    <SelectItem key={d.id} value={d.id} data-testid={`option-device-${d.id}`}>
-                      {d.name} ({d.ip})
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+
+          {enrollMode === "revoke" ? (
+            <div className="space-y-4">
+              <div className="space-y-2">
+                <Label>Terminal Hikvision</Label>
+                <Select value={selectedDeviceId} onValueChange={setSelectedDeviceId}>
+                  <SelectTrigger data-testid="select-enroll-device">
+                    <SelectValue placeholder="Sélectionner un terminal" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {hikDevices.map((d) => (
+                      <SelectItem key={d.id} value={d.id} data-testid={`option-device-${d.id}`}>
+                        {d.name} ({d.ip})
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <DialogFooter>
+                <Button variant="outline" onClick={() => closeEnrollDialog(false)}>Annuler</Button>
+                <Button
+                  onClick={handleRevoke}
+                  disabled={enrolling || !selectedDeviceId}
+                  variant="destructive"
+                  data-testid="button-confirm-enroll"
+                >
+                  {enrolling ? "Révocation..." : "Révoquer l'accès"}
+                </Button>
+              </DialogFooter>
             </div>
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setEnrollDialogOpen(false)}>Annuler</Button>
-            <Button
-              onClick={enrollMode === "face" ? handleEnroll : handleRevoke}
-              disabled={enrolling || !selectedDeviceId}
-              variant={enrollMode === "revoke" ? "destructive" : "default"}
-              data-testid="button-confirm-enroll"
-            >
-              {enrolling ? "En cours..." : enrollMode === "face" ? "Enrôler" : "Révoquer"}
-            </Button>
-          </DialogFooter>
+          ) : (
+            <div className="space-y-4">
+              {/* Step 1: Select device */}
+              {enrollStep === "device" && (
+                <div className="space-y-4">
+                  <div className="space-y-2">
+                    <Label>Terminal Hikvision</Label>
+                    <Select value={selectedDeviceId} onValueChange={setSelectedDeviceId}>
+                      <SelectTrigger data-testid="select-enroll-device">
+                        <SelectValue placeholder="Sélectionner un terminal" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {hikDevices.map((d) => (
+                          <SelectItem key={d.id} value={d.id} data-testid={`option-device-${d.id}`}>
+                            {d.name} ({d.ip})
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="bg-muted/30 rounded-lg p-3 text-sm text-muted-foreground space-y-1">
+                    <p className="font-medium text-foreground">Comment ça marche :</p>
+                    <p>1. Sélectionnez le terminal ci-dessus</p>
+                    <p>2. Positionnez le membre devant la caméra de l'ordinateur</p>
+                    <p>3. Capturez son visage directement dans GyManager</p>
+                    <p>4. La photo est envoyée au terminal pour la reconnaissance</p>
+                  </div>
+                  <DialogFooter>
+                    <Button variant="outline" onClick={() => closeEnrollDialog(false)}>Annuler</Button>
+                    <Button
+                      onClick={() => { setEnrollStep("capture"); startWebcam(); }}
+                      disabled={!selectedDeviceId}
+                      className="gap-2"
+                      data-testid="button-next-capture"
+                    >
+                      <ScanFace className="w-4 h-4" />
+                      Continuer — Capturer le visage
+                    </Button>
+                  </DialogFooter>
+                </div>
+              )}
+
+              {/* Step 2: Webcam capture */}
+              {enrollStep === "capture" && (
+                <div className="space-y-4">
+                  <div className="relative bg-black rounded-xl overflow-hidden" style={{ aspectRatio: "4/3" }}>
+                    <video
+                      ref={videoRef}
+                      autoPlay
+                      muted
+                      playsInline
+                      className="w-full h-full object-cover"
+                      data-testid="video-webcam"
+                    />
+                    {/* Oval face guide */}
+                    <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+                      <div
+                        className="border-4 border-white/70 rounded-[50%] shadow-[0_0_0_9999px_rgba(0,0,0,0.45)]"
+                        style={{ width: "55%", height: "75%" }}
+                      />
+                    </div>
+                    {/* Guide text */}
+                    <div className="absolute bottom-3 left-0 right-0 text-center">
+                      <span className="text-white text-sm bg-black/50 px-3 py-1 rounded-full">
+                        {webcamActive ? "Centrez le visage dans l'ovale" : webcamError ? "Erreur caméra" : "Démarrage..."}
+                      </span>
+                    </div>
+                    <canvas ref={canvasRef} className="hidden" />
+                  </div>
+
+                  {webcamError && (
+                    <div className="text-sm text-destructive bg-destructive/10 rounded-lg p-3">
+                      {webcamError}
+                    </div>
+                  )}
+
+                  <DialogFooter className="gap-2">
+                    <Button variant="outline" onClick={() => { stopWebcam(); setEnrollStep("device"); }}>
+                      Retour
+                    </Button>
+                    {webcamError ? (
+                      <Button onClick={startWebcam} className="gap-2">
+                        Réessayer la caméra
+                      </Button>
+                    ) : (
+                      <Button
+                        onClick={capturePhoto}
+                        disabled={!webcamActive}
+                        className="gap-2"
+                        data-testid="button-capture-photo"
+                      >
+                        <ScanFace className="w-4 h-4" />
+                        Prendre la photo
+                      </Button>
+                    )}
+                  </DialogFooter>
+                </div>
+              )}
+
+              {/* Step 3: Confirm & enroll */}
+              {enrollStep === "confirm" && capturedFace && (
+                <div className="space-y-4">
+                  <div className="flex flex-col items-center gap-3">
+                    <p className="text-sm text-muted-foreground">Photo capturée — vérifiez que le visage est net et bien centré</p>
+                    <div className="relative">
+                      <img
+                        src={capturedFace}
+                        alt="Face capturée"
+                        className="w-48 h-48 object-cover rounded-xl border-2 border-primary"
+                        data-testid="img-captured-face"
+                      />
+                      <div className="absolute -top-2 -right-2 w-6 h-6 bg-green-500 rounded-full flex items-center justify-center">
+                        <ScanFace className="w-3.5 h-3.5 text-white" />
+                      </div>
+                    </div>
+                    <p className="text-xs text-muted-foreground">
+                      Terminal: <strong>{hikDevices.find(d => d.id === selectedDeviceId)?.name}</strong>
+                    </p>
+                  </div>
+
+                  <DialogFooter className="gap-2">
+                    <Button
+                      variant="outline"
+                      onClick={() => { setCapturedFace(null); setEnrollStep("capture"); startWebcam(); }}
+                    >
+                      Reprendre
+                    </Button>
+                    <Button
+                      onClick={handleEnroll}
+                      disabled={enrolling}
+                      className="gap-2"
+                      data-testid="button-confirm-enroll"
+                    >
+                      <ScanFace className="w-4 h-4" />
+                      {enrolling ? "Envoi au terminal..." : "Enrôler sur le terminal"}
+                    </Button>
+                  </DialogFooter>
+                </div>
+              )}
+            </div>
+          )}
         </DialogContent>
       </Dialog>
     </div>

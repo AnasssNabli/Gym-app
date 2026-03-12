@@ -827,7 +827,7 @@ export async function registerRoutes(
 
   app.post("/api/hik/members/:memberId/enroll", authMiddleware, adminMiddleware, async (req, res) => {
     try {
-      const { deviceId } = req.body;
+      const { deviceId, facePhoto } = req.body;
       const device = await storage.getHikDevice(deviceId);
       if (!device) return res.status(404).json({ message: "Device not found" });
 
@@ -847,12 +847,14 @@ export async function registerRoutes(
       const addRes = await client.addUser(employeeNo, `${member.firstName} ${member.lastName}`, beginTime, endTime);
       if (!addRes.ok) return res.status(400).json({ message: addRes.message });
 
-      let faceResult = { ok: false, message: "No photo" };
-      if (member.photo) {
-        faceResult = await client.uploadFace(employeeNo, member.photo);
+      // Use provided facePhoto (captured via webcam), then fall back to profile photo
+      const photoToUpload = facePhoto || member.photo;
+      let faceResult = { ok: false, message: "No photo provided" };
+      if (photoToUpload) {
+        faceResult = await client.uploadFace(employeeNo, photoToUpload);
       }
 
-      res.json({ ok: true, user: addRes.message, face: faceResult.message });
+      res.json({ ok: true, user: addRes.message, face: faceResult.message, faceOk: faceResult.ok });
     } catch (err: any) {
       res.status(500).json({ message: err.message });
     }
