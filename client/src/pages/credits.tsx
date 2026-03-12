@@ -1,19 +1,15 @@
 import { useState } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { authFetch, useAuth } from "@/lib/auth";
 import { useI18n } from "@/lib/i18n";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Input } from "@/components/ui/input";
-import {
-  Popover, PopoverContent, PopoverTrigger,
-} from "@/components/ui/popover";
 import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from "@/components/ui/table";
-import { ArrowLeft, CreditCard, AlertCircle, Send } from "lucide-react";
+import { ArrowLeft, CreditCard, AlertCircle } from "lucide-react";
 import { SiWhatsapp } from "react-icons/si";
 import { useLocation, Link } from "wouter";
 
@@ -30,102 +26,10 @@ type CreditMember = {
   waSentCount: number;
 };
 
-function WaCounterPopover({
-  memberId,
-  phone,
-  waUrl,
-  waSentCount,
-  onSent,
-}: {
-  memberId: string;
-  phone: string;
-  waUrl: string;
-  waSentCount: number;
-  onSent: (newCount: number) => void;
-}) {
-  const [open, setOpen] = useState(false);
-  const [chosen, setChosen] = useState(1);
-  const [custom, setCustom] = useState("");
-
-  const effectiveCount = custom !== "" ? Math.max(1, parseInt(custom) || 1) : chosen;
-
-  const handleSend = async () => {
-    const newTotal = waSentCount + effectiveCount;
-    window.open(waUrl, "_blank");
-    try {
-      await authFetch(`/api/members/${memberId}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ waSentCount: newTotal }),
-      });
-      onSent(newTotal);
-    } catch (_) {}
-    setOpen(false);
-    setCustom("");
-    setChosen(1);
-  };
-
-  return (
-    <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
-        <button
-          className="inline-flex items-center gap-1.5 text-green-500 hover:text-green-400 text-sm font-medium"
-          data-testid={`btn-wa-trigger-${memberId}`}
-        >
-          <SiWhatsapp className="w-4 h-4" />
-          {waSentCount > 0 && (
-            <span className="bg-green-500/20 text-green-400 text-[10px] font-bold rounded-full px-1.5 py-0.5 leading-none">
-              {waSentCount}
-            </span>
-          )}
-        </button>
-      </PopoverTrigger>
-      <PopoverContent className="w-56 p-3 space-y-2" side="left" data-testid={`popover-wa-${memberId}`}>
-        <p className="text-xs font-semibold text-muted-foreground">Notifications envoyées</p>
-        <div className="flex gap-1">
-          {[1, 3, 6].map((n) => (
-            <button
-              key={n}
-              onClick={() => { setChosen(n); setCustom(""); }}
-              className={`flex-1 rounded-md border text-xs py-1 font-medium transition-colors ${
-                custom === "" && chosen === n
-                  ? "bg-primary text-primary-foreground border-primary"
-                  : "border-border hover:bg-accent"
-              }`}
-              data-testid={`btn-wa-quick-${n}-${memberId}`}
-            >
-              +{n}
-            </button>
-          ))}
-        </div>
-        <Input
-          type="number"
-          min={1}
-          placeholder="Autre..."
-          value={custom}
-          onChange={(e) => setCustom(e.target.value)}
-          className="h-7 text-xs"
-          data-testid={`input-wa-custom-${memberId}`}
-        />
-        <div className="flex items-center justify-between gap-2">
-          <span className="text-xs text-muted-foreground">
-            Total: <strong className="text-foreground">{waSentCount + effectiveCount}</strong>
-          </span>
-          <Button size="sm" className="h-7 text-xs gap-1" onClick={handleSend} data-testid={`btn-wa-send-${memberId}`}>
-            <Send className="w-3 h-3" />
-            Envoyer
-          </Button>
-        </div>
-      </PopoverContent>
-    </Popover>
-  );
-}
-
 export default function CreditsPage() {
   const { t } = useI18n();
   const { activeClubId } = useAuth();
   const [, navigate] = useLocation();
-  const queryClient = useQueryClient();
 
   const [localCounts, setLocalCounts] = useState<Record<string, number>>({});
 
@@ -142,11 +46,20 @@ export default function CreditsPage() {
   const membersWithCredit: CreditMember[] = dashData?.membersWithCredit || [];
   const totalCredit = membersWithCredit.reduce((sum, m) => sum + m.credit, 0);
 
-  const getWaCount = (m: CreditMember) =>
-    localCounts[m.memberId] !== undefined ? localCounts[m.memberId] : m.waSentCount;
+  const getWaCount = (memberId: string, base: number) =>
+    localCounts[memberId] !== undefined ? localCounts[memberId] : base;
 
-  const handleSent = (memberId: string, newCount: number) => {
+  const handleWaClick = async (memberId: string, currentCount: number, waUrl: string) => {
+    const newCount = currentCount + 1;
     setLocalCounts((prev) => ({ ...prev, [memberId]: newCount }));
+    window.open(waUrl, "_blank");
+    try {
+      await authFetch(`/api/members/${memberId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ waSentCount: newCount }),
+      });
+    } catch (_) {}
   };
 
   const formatPhone = (phone: string) => {
@@ -244,46 +157,58 @@ export default function CreditsPage() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {membersWithCredit.map((m) => (
-                    <TableRow key={m.id} data-testid={`row-credit-${m.id}`}>
-                      <TableCell>
-                        <Link
-                          href={`/members/${m.memberId}`}
-                          className="font-medium text-primary hover:underline cursor-pointer"
-                          data-testid={`link-credit-member-${m.memberId}`}
-                        >
-                          {m.memberName}
-                        </Link>
-                      </TableCell>
-                      <TableCell className="font-semibold text-red-500">{m.credit.toFixed(2)} MAD</TableCell>
-                      <TableCell>
-                        <Badge
-                          variant={m.lateDays > 30 ? "destructive" : m.lateDays > 7 ? "default" : "secondary"}
-                          className="no-default-active-elevate text-xs font-bold"
-                          data-testid={`badge-late-days-${m.id}`}
-                        >
-                          {m.lateDays} {t("credits.days")}
-                        </Badge>
-                      </TableCell>
-                      <TableCell>
-                        <Badge variant="outline" className="capitalize text-xs">{m.type}</Badge>
-                      </TableCell>
-                      <TableCell className="text-sm text-muted-foreground">{m.endDate}</TableCell>
-                      <TableCell>
-                        {m.phone ? (
-                          <WaCounterPopover
-                            memberId={m.memberId}
-                            phone={m.phone}
-                            waUrl={buildWhatsAppUrl(m.phone, getCreditMessage(m.memberName, m.credit))}
-                            waSentCount={getWaCount(m)}
-                            onSent={(count) => handleSent(m.memberId, count)}
-                          />
-                        ) : (
-                          <span className="text-xs text-muted-foreground">—</span>
-                        )}
-                      </TableCell>
-                    </TableRow>
-                  ))}
+                  {membersWithCredit.map((m) => {
+                    const count = getWaCount(m.memberId, m.waSentCount);
+                    const waUrl = buildWhatsAppUrl(m.phone, getCreditMessage(m.memberName, m.credit));
+                    return (
+                      <TableRow key={m.id} data-testid={`row-credit-${m.id}`}>
+                        <TableCell>
+                          <Link
+                            href={`/members/${m.memberId}`}
+                            className="font-medium text-primary hover:underline cursor-pointer"
+                            data-testid={`link-credit-member-${m.memberId}`}
+                          >
+                            {m.memberName}
+                          </Link>
+                        </TableCell>
+                        <TableCell className="font-semibold text-red-500">{m.credit.toFixed(2)} MAD</TableCell>
+                        <TableCell>
+                          <Badge
+                            variant={m.lateDays > 30 ? "destructive" : m.lateDays > 7 ? "default" : "secondary"}
+                            className="no-default-active-elevate text-xs font-bold"
+                            data-testid={`badge-late-days-${m.id}`}
+                          >
+                            {m.lateDays} {t("credits.days")}
+                          </Badge>
+                        </TableCell>
+                        <TableCell>
+                          <Badge variant="outline" className="capitalize text-xs">{m.type}</Badge>
+                        </TableCell>
+                        <TableCell className="text-sm text-muted-foreground">{m.endDate}</TableCell>
+                        <TableCell>
+                          {m.phone ? (
+                            <button
+                              onClick={() => handleWaClick(m.memberId, count, waUrl)}
+                              className="inline-flex items-center gap-1.5 text-green-500 hover:text-green-400 transition-colors"
+                              data-testid={`btn-wa-${m.memberId}`}
+                            >
+                              <SiWhatsapp className="w-4 h-4" />
+                              {count > 0 && (
+                                <span
+                                  className="bg-green-500/20 text-green-400 text-[10px] font-bold rounded-full min-w-[18px] h-[18px] flex items-center justify-center px-1"
+                                  data-testid={`badge-wa-count-${m.memberId}`}
+                                >
+                                  {count}
+                                </span>
+                              )}
+                            </button>
+                          ) : (
+                            <span className="text-xs text-muted-foreground">—</span>
+                          )}
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })}
                 </TableBody>
               </Table>
             </div>

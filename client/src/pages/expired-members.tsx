@@ -7,12 +7,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Input } from "@/components/ui/input";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
-import {
-  Popover, PopoverContent, PopoverTrigger,
-} from "@/components/ui/popover";
-import { AlertCircle, Clock, UserX, Phone, Send } from "lucide-react";
+import { AlertCircle, Clock, UserX, Phone } from "lucide-react";
 import { SiWhatsapp } from "react-icons/si";
 
 interface ExpiredMember {
@@ -24,108 +20,6 @@ interface ExpiredMember {
   endDate: string;
   type: string;
   waSentCount: number;
-}
-
-function WaCounterPopover({
-  memberId,
-  waUrl,
-  waSentCount,
-  onSent,
-}: {
-  memberId: string;
-  waUrl: string;
-  waSentCount: number;
-  onSent: (newCount: number) => void;
-}) {
-  const [open, setOpen] = useState(false);
-  const [chosen, setChosen] = useState(1);
-  const [custom, setCustom] = useState("");
-
-  const effectiveCount = custom !== "" ? Math.max(1, parseInt(custom) || 1) : chosen;
-
-  const handleSend = async (e: React.MouseEvent) => {
-    e.stopPropagation();
-    const newTotal = waSentCount + effectiveCount;
-    window.open(waUrl, "_blank");
-    try {
-      await authFetch(`/api/members/${memberId}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ waSentCount: newTotal }),
-      });
-      onSent(newTotal);
-    } catch (_) {}
-    setOpen(false);
-    setCustom("");
-    setChosen(1);
-  };
-
-  return (
-    <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
-        <button
-          className="inline-flex items-center gap-1 text-green-500 hover:text-green-400 text-xs font-medium bg-green-500/10 rounded-full px-2 py-0.5"
-          onClick={(e) => e.stopPropagation()}
-          data-testid={`btn-wa-trigger-${memberId}`}
-        >
-          <SiWhatsapp className="w-3.5 h-3.5" />
-          {waSentCount > 0 && (
-            <span className="bg-green-500/30 text-green-300 text-[9px] font-bold rounded-full px-1 py-0 leading-tight">
-              {waSentCount}
-            </span>
-          )}
-        </button>
-      </PopoverTrigger>
-      <PopoverContent
-        className="w-52 p-3 space-y-2"
-        side="left"
-        onClick={(e) => e.stopPropagation()}
-        data-testid={`popover-wa-${memberId}`}
-      >
-        <p className="text-xs font-semibold text-muted-foreground">Notifications envoyées</p>
-        <div className="flex gap-1">
-          {[1, 3, 6].map((n) => (
-            <button
-              key={n}
-              onClick={(e) => { e.stopPropagation(); setChosen(n); setCustom(""); }}
-              className={`flex-1 rounded-md border text-xs py-1 font-medium transition-colors ${
-                custom === "" && chosen === n
-                  ? "bg-primary text-primary-foreground border-primary"
-                  : "border-border hover:bg-accent"
-              }`}
-              data-testid={`btn-wa-quick-${n}-${memberId}`}
-            >
-              +{n}
-            </button>
-          ))}
-        </div>
-        <Input
-          type="number"
-          min={1}
-          placeholder="Autre..."
-          value={custom}
-          onChange={(e) => setCustom(e.target.value)}
-          className="h-7 text-xs"
-          onClick={(e) => e.stopPropagation()}
-          data-testid={`input-wa-custom-${memberId}`}
-        />
-        <div className="flex items-center justify-between gap-2">
-          <span className="text-xs text-muted-foreground">
-            Total: <strong className="text-foreground">{waSentCount + effectiveCount}</strong>
-          </span>
-          <Button
-            size="sm"
-            className="h-7 text-xs gap-1"
-            onClick={handleSend}
-            data-testid={`btn-wa-send-${memberId}`}
-          >
-            <Send className="w-3 h-3" />
-            Envoyer
-          </Button>
-        </div>
-      </PopoverContent>
-    </Popover>
-  );
 }
 
 export default function ExpiredMembersPage() {
@@ -171,11 +65,26 @@ export default function ExpiredMembersPage() {
   const expired = data?.expired || [];
   const soonExpiring = data?.soonExpiring || [];
 
-  const getWaCount = (m: ExpiredMember) =>
-    localCounts[m.id] !== undefined ? localCounts[m.id] : m.waSentCount;
+  const getWaCount = (id: string, base: number) =>
+    localCounts[id] !== undefined ? localCounts[id] : base;
 
-  const handleSent = (memberId: string, newCount: number) => {
+  const handleWaClick = async (
+    e: React.MouseEvent,
+    memberId: string,
+    currentCount: number,
+    waUrl: string
+  ) => {
+    e.stopPropagation();
+    const newCount = currentCount + 1;
     setLocalCounts((prev) => ({ ...prev, [memberId]: newCount }));
+    window.open(waUrl, "_blank");
+    try {
+      await authFetch(`/api/members/${memberId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ waSentCount: newCount }),
+      });
+    } catch (_) {}
   };
 
   if (!activeClubId) {
@@ -213,7 +122,7 @@ export default function ExpiredMembersPage() {
     const diffDays = Math.round((endDateMs - todayMs) / (1000 * 60 * 60 * 24));
     const daysAgo = Math.abs(diffDays);
     const daysLeft = diffDays;
-    const waCount = getWaCount(m);
+    const count = getWaCount(m.id, m.waSentCount);
 
     const waUrl = m.phone
       ? buildWhatsAppUrl(
@@ -272,12 +181,21 @@ export default function ExpiredMembersPage() {
                     </span>
                   )}
                   {m.phone && (
-                    <WaCounterPopover
-                      memberId={m.id}
-                      waUrl={waUrl}
-                      waSentCount={waCount}
-                      onSent={(count) => handleSent(m.id, count)}
-                    />
+                    <button
+                      onClick={(e) => handleWaClick(e, m.id, count, waUrl)}
+                      className="inline-flex items-center gap-1 text-green-500 hover:text-green-400 transition-colors bg-green-500/10 rounded-full px-2 py-0.5"
+                      data-testid={`btn-wa-${m.id}`}
+                    >
+                      <SiWhatsapp className="w-3.5 h-3.5" />
+                      {count > 0 && (
+                        <span
+                          className="text-[9px] font-bold leading-none"
+                          data-testid={`badge-wa-count-${m.id}`}
+                        >
+                          {count}
+                        </span>
+                      )}
+                    </button>
                   )}
                 </div>
               </div>
