@@ -270,9 +270,19 @@ export class HikvisionClient {
     return res.ok && res.text.includes(`<employeeNo>${employeeNo}</employeeNo>`);
   }
 
-  async getRecentEvents(maxResults = 100): Promise<HikEvent[]> {
+  async remoteUnlock(doorNo = 1): Promise<{ ok: boolean; message: string }> {
+    try {
+      const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<RemoteControlDoor>\n  <cmd>open</cmd>\n</RemoteControlDoor>`;
+      const res = await this.rawRequest("PUT", `/ISAPI/AccessControl/RemoteControl/door/${doorNo}`, xml, "application/xml");
+      return { ok: res.ok, message: res.ok ? "Door unlocked" : res.text.substring(0, 200) };
+    } catch (e: any) {
+      return { ok: false, message: e.message };
+    }
+  }
+
+  async getRecentEvents(maxResults = 100, hoursBack = 168): Promise<HikEvent[]> {
     const now = new Date();
-    const start = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+    const start = new Date(now.getTime() - hoursBack * 60 * 60 * 1000);
 
     const fmt = (d: Date) => d.toISOString().replace(".", ".000").substring(0, 19) + "Z";
 

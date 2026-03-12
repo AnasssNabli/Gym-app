@@ -35,6 +35,7 @@ import ClosureHistoryPage from "@/pages/closure-history";
 import ExpiredMembersPage from "@/pages/expired-members";
 import CreditsPage from "@/pages/credits";
 import HikDevicesPage from "@/pages/hik-devices";
+import AccessControlPage from "@/pages/access-control";
 
 function ThemeToggle() {
   const { theme, toggleTheme } = useTheme();
@@ -89,6 +90,7 @@ function Router() {
       <Route path="/closures/history" component={ClosureHistoryPage} />
       <Route path="/agents" component={AgentsPage} />
       <Route path="/hik" component={HikDevicesPage} />
+      <Route path="/access" component={AccessControlPage} />
       <Route component={NotFound} />
     </Switch>
   );

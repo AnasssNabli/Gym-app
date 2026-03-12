@@ -76,13 +76,19 @@ A modern multi-club gym management web application with glassmorphism UI. Built 
 
 ## Hikvision Biometric Access Control
 - Full integration with Hikvision DS-K1T343MFWX (face + fingerprint terminal)
-- `server/hikvision.ts` - ISAPI HTTP Digest auth client: addUser, deleteUser, uploadFace, userExists, getRecentEvents
-- `shared/schema.ts` - `hikDevices` table (id, clubId, name, ip, port, username, password, isActive)
-- `client/src/pages/hik-devices.tsx` - Device CRUD, test connection, full sync all members, events viewer
-- API routes under `/api/hik/`: GET/POST/PATCH/DELETE devices, test, sync, enroll member, revoke, events
+- `server/hikvision.ts` - ISAPI HTTP Digest auth client: addUser, deleteUser, uploadFace, userExists, getRecentEvents, remoteUnlock
+- `shared/schema.ts` - `hikDevices` table (id, clubId, name, ip, port, username, password, isActive, role, doorNo)
+- `client/src/pages/hik-devices.tsx` - Device CRUD with role/doorNo, test connection, full sync, "Ouvrir" unlock button, events viewer, Sync All button
+- `client/src/pages/access-control.tsx` - Live access monitoring: door unlock buttons, occupancy widget, real-time event feed (15s auto-refresh), denied access alerts, today's stats
+- API routes under `/api/hik/`: GET/POST/PATCH/DELETE devices, test, sync, enroll member, revoke, events, unlock, attendance
+- Device roles: entrance/exit/both — controls occupancy calculation logic
 - Sync logic: active-subscription members get added with face photo, expired members get revoked
-- Member profile: "Enrôler (Face)" + "Révoquer" buttons appear when admin + devices exist for club
-- Sidebar link "Accès Biométrique" (admin only) at `/hik`
+- Multi-device enrollment: face captured once, enrolled on all selected terminals simultaneously
+- Sync All: one button syncs all club devices at once
+- Remote door unlock: `PUT /ISAPI/AccessControl/RemoteControl/door/:doorNo` via ISAPI
+- Attendance API: `/api/hik/attendance?clubId=` - fetches 24h events from all devices, computes occupancy
+- Member profile: "Enrôler (Face)" + "Révoquer" buttons with multi-device checkbox selection
+- Sidebar links: "Accès Biométrique" at `/hik` + "Accès Live" at `/access` (admin only)
 
 ## Internationalization (i18n)
 - **File**: `client/src/lib/i18n.tsx` - I18nProvider context, useI18n hook, all translations

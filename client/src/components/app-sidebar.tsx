@@ -39,6 +39,7 @@ import {
   Wallet,
   CreditCard,
   Fingerprint,
+  Activity,
 } from "lucide-react";
 
 const navItems = [
@@ -53,6 +54,7 @@ const navItems = [
   { titleKey: "nav.closures", url: "/closures", icon: FileCheck, permission: "closures", needsClub: true },
   { titleKey: "nav.agents", url: "/agents", icon: Shield, permission: "agents", needsClub: false },
   { titleKey: "nav.hikDevices", url: "/hik", icon: Fingerprint, permission: "admin", needsClub: false },
+  { titleKey: "nav.accessControl", url: "/access", icon: Activity, permission: "admin", needsClub: true },
 ];
 
 export function AppSidebar() {

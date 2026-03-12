@@ -132,6 +132,8 @@ export const hikDevices = pgTable("hik_devices", {
   username: text("username").notNull().default("admin"),
   password: text("password").notNull(),
   isActive: boolean("is_active").default(true),
+  role: varchar("role", { length: 20 }).default("entrance"),
+  doorNo: integer("door_no").default(1),
 });
 
 export const fixedExpenses = pgTable("fixed_expenses", {

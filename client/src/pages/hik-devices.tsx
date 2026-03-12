@@ -22,8 +22,11 @@ import {
 } from "@/components/ui/table";
 import {
   Fingerprint, ScanFace, Wifi, WifiOff, Plus, Trash2, RefreshCw,
-  AlertCircle, Activity, Settings, ChevronDown, ChevronUp, User,
+  AlertCircle, Activity, Settings, ChevronDown, ChevronUp, User, Unlock, LogIn, LogOut, Shield,
 } from "lucide-react";
+import {
+  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
+} from "@/components/ui/select";
 import type { HikDevice } from "@shared/schema";
 
 type DeviceForm = {
@@ -33,10 +36,12 @@ type DeviceForm = {
   username: string;
   password: string;
   isActive: boolean;
+  role: string;
+  doorNo: string;
 };
 
 const EMPTY_FORM: DeviceForm = {
-  name: "", ip: "", port: "80", username: "admin", password: "", isActive: true,
+  name: "", ip: "", port: "80", username: "admin", password: "", isActive: true, role: "entrance", doorNo: "1",
 };
 
 export default function HikDevicesPage() {
@@ -127,12 +132,32 @@ export default function HikDevicesPage() {
       username: d.username,
       password: "",
       isActive: d.isActive ?? true,
+      role: (d as any).role || "entrance",
+      doorNo: String((d as any).doorNo ?? 1),
     });
     setDialogOpen(true);
   };
 
+  const [unlocking, setUnlocking] = useState<Record<string, boolean>>({});
+
+  const handleUnlock = async (id: string) => {
+    setUnlocking(p => ({ ...p, [id]: true }));
+    try {
+      const res = await authFetch(`/api/hik/devices/${id}/unlock`, { method: "POST" });
+      const result = await res.json();
+      if (result.ok) {
+        toast({ title: "Porte ouverte", description: "La porte s'est déverrouillée" });
+      } else {
+        toast({ title: "Erreur ouverture", description: result.message, variant: "destructive" });
+      }
+    } catch (e: any) {
+      toast({ title: "Erreur", description: e.message, variant: "destructive" });
+    }
+    setUnlocking(p => ({ ...p, [id]: false }));
+  };
+
   const handleSubmit = () => {
-    const data = { ...form, port: parseInt(form.port) || 80 };
+    const data = { ...form, port: parseInt(form.port) || 80, doorNo: parseInt(form.doorNo) || 1 };
     if (!form.name || !form.ip) return toast({ title: "Nom et IP sont requis", variant: "destructive" });
     if (editDevice) {
       const payload: any = { ...data };
@@ -344,14 +369,20 @@ export default function HikDevicesPage() {
             const deviceEvents = events[d.id] || [];
             const isLoadingEvs = loadingEvents[d.id];
 
+            const deviceRole = (d as any).role || "entrance";
+            const isUnlocking = unlocking[d.id];
+
             return (
               <Card key={d.id} className="glass-card border-0" data-testid={`card-device-${d.id}`}>
                 <CardHeader className="pb-3">
                   <CardTitle className="flex items-center justify-between gap-3 flex-wrap">
                     <div className="flex items-center gap-3">
-                      <div className={`w-3 h-3 rounded-full ${d.isActive ? "bg-green-500" : "bg-muted-foreground"}`} />
+                      <div className={`w-3 h-3 rounded-full ${d.isActive ? "bg-green-500 shadow-[0_0_6px_rgba(34,197,94,0.5)]" : "bg-muted-foreground"}`} />
                       <span className="text-base">{d.name}</span>
                       <Badge variant="outline" className="text-xs font-mono">{d.ip}:{d.port ?? 80}</Badge>
+                      {deviceRole === "entrance" && <Badge className="text-[10px] bg-green-500/10 text-green-600 border-green-300/40 gap-1"><LogIn className="w-3 h-3" />Entrée</Badge>}
+                      {deviceRole === "exit" && <Badge className="text-[10px] bg-blue-500/10 text-blue-600 border-blue-300/40 gap-1"><LogOut className="w-3 h-3" />Sortie</Badge>}
+                      {deviceRole === "both" && <Badge className="text-[10px] bg-purple-500/10 text-purple-600 border-purple-300/40">Entrée+Sortie</Badge>}
                       {testResult && (
                         <Badge variant={testResult.ok ? "default" : "destructive"} className="text-xs">
                           {testResult.ok ? <Wifi className="w-3 h-3 mr-1" /> : <WifiOff className="w-3 h-3 mr-1" />}
@@ -360,6 +391,17 @@ export default function HikDevicesPage() {
                       )}
                     </div>
                     <div className="flex items-center gap-2">
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => handleUnlock(d.id)}
+                        disabled={isUnlocking}
+                        data-testid={`btn-unlock-${d.id}`}
+                        className="gap-1.5 text-primary border-primary/30 hover:bg-primary/10"
+                      >
+                        <Unlock className={`w-3.5 h-3.5 ${isUnlocking ? "animate-pulse" : ""}`} />
+                        {isUnlocking ? "Ouverture..." : "Ouvrir"}
+                      </Button>
                       <Button
                         size="sm"
                         variant="outline"
@@ -532,6 +574,32 @@ export default function HikDevicesPage() {
                   value={form.password}
                   onChange={(e) => setForm((p) => ({ ...p, password: e.target.value }))}
                   data-testid="input-device-password"
+                />
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-2">
+                <Label>Rôle du terminal</Label>
+                <Select value={form.role} onValueChange={(v) => setForm(p => ({ ...p, role: v }))}>
+                  <SelectTrigger data-testid="select-device-role">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="entrance">Entrée</SelectItem>
+                    <SelectItem value="exit">Sortie</SelectItem>
+                    <SelectItem value="both">Entrée + Sortie</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-2">
+                <Label>Numéro de porte</Label>
+                <Input
+                  placeholder="1"
+                  value={form.doorNo}
+                  onChange={(e) => setForm(p => ({ ...p, doorNo: e.target.value }))}
+                  data-testid="input-device-doorno"
+                  type="number"
+                  min="1"
                 />
               </div>
             </div>

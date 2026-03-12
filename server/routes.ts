@@ -899,8 +899,93 @@ export async function registerRoutes(
       const device = await storage.getHikDevice(req.params.id);
       if (!device) return res.status(404).json({ message: "Device not found" });
       const client = createHikClient({ ...device, port: device.port ?? 80 });
-      const events = await client.getRecentEvents(100);
+      const hoursBack = req.query.hoursBack ? parseInt(req.query.hoursBack as string) : 168;
+      const events = await client.getRecentEvents(200, hoursBack);
       res.json(events);
+    } catch (err: any) {
+      res.status(500).json({ message: err.message });
+    }
+  });
+
+  app.post("/api/hik/devices/:id/unlock", authMiddleware, adminMiddleware, async (req, res) => {
+    try {
+      const device = await storage.getHikDevice(req.params.id);
+      if (!device) return res.status(404).json({ message: "Device not found" });
+      const client = createHikClient({ ...device, port: device.port ?? 80 });
+      const doorNo = device.doorNo ?? 1;
+      const result = await client.remoteUnlock(doorNo);
+      res.json(result);
+    } catch (err: any) {
+      res.status(500).json({ message: err.message });
+    }
+  });
+
+  // Get today's attendance across all devices for a club
+  app.get("/api/hik/attendance", authMiddleware, adminMiddleware, async (req, res) => {
+    try {
+      const clubId = req.query.clubId as string;
+      if (!clubId) return res.status(400).json({ message: "clubId required" });
+      const devices = await storage.getHikDevices(clubId);
+      const members = await storage.getMembers(clubId);
+      const memberMap = new Map(members.map(m => [String(m.memberNumber), m]));
+
+      const allEvents: any[] = [];
+      for (const device of devices) {
+        try {
+          const client = createHikClient({ ...device, port: device.port ?? 80 });
+          const events = await client.getRecentEvents(500, 24);
+          for (const evt of events) {
+            allEvents.push({
+              ...evt,
+              deviceId: device.id,
+              deviceName: device.name,
+              deviceRole: device.role || "entrance",
+              member: memberMap.get(evt.employeeNo) || null,
+            });
+          }
+        } catch { /* device unreachable */ }
+      }
+
+      // Sort by time desc
+      allEvents.sort((a, b) => new Date(b.time).getTime() - new Date(a.time).getTime());
+
+      // Compute occupancy: track each member's last event per role
+      const today = new Date().toISOString().split("T")[0];
+      const todayEvents = allEvents.filter(e => e.time.startsWith(today));
+
+      const entryEvents = todayEvents.filter(e => (e.deviceRole === "entrance" || e.deviceRole === "both") && e.status === "granted");
+      const exitEvents = todayEvents.filter(e => (e.deviceRole === "exit" || e.deviceRole === "both") && e.status === "granted");
+      const deniedEvents = todayEvents.filter(e => e.status === "denied");
+
+      // Occupancy: members who entered but haven't exited yet (by employeeNo, last event type)
+      const memberLastEvent = new Map<string, { type: "entry" | "exit"; time: string }>();
+      for (const evt of todayEvents) {
+        if (evt.status !== "granted") continue;
+        const role = evt.deviceRole;
+        const isEntry = role === "entrance" || (role === "both" && (evt.direction === "in" || evt.direction === "entry"));
+        const isExit = role === "exit" || (role === "both" && (evt.direction === "out" || evt.direction === "exit" || evt.direction === "check-out"));
+        const type: "entry" | "exit" = isEntry && !isExit ? "entry" : "exit";
+        const prev = memberLastEvent.get(evt.employeeNo);
+        if (!prev || new Date(evt.time) > new Date(prev.time)) {
+          memberLastEvent.set(evt.employeeNo, { type, time: evt.time });
+        }
+      }
+
+      const insideEmployeeNos = [...memberLastEvent.entries()]
+        .filter(([, v]) => v.type === "entry")
+        .map(([k]) => k);
+
+      const insideMembers = insideEmployeeNos.map(no => memberMap.get(no)).filter(Boolean);
+
+      res.json({
+        allEvents: allEvents.slice(0, 100),
+        todayEntries: entryEvents.length,
+        todayExits: exitEvents.length,
+        todayDenied: deniedEvents.length,
+        insideCount: insideMembers.length,
+        insideMembers,
+        recentDenied: deniedEvents.slice(0, 10),
+      });
     } catch (err: any) {
       res.status(500).json({ message: err.message });
     }
