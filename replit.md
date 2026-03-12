@@ -74,11 +74,15 @@ A modern multi-club gym management web application with glassmorphism UI. Built 
 ## Currency
 - MAD (Moroccan Dirham) used throughout
 
-## Future Integration: Biometric Access Control
-- Fingerprint and face scan buttons added to member creation form and member profile page
-- Buttons currently show "Device not connected" message - awaiting API from hardware vendor
-- Logic: when subscription is expired, turnstile should not open for that member
-- Integration points: POST /api/access/check already validates member status, will be extended for biometric device API
+## Hikvision Biometric Access Control
+- Full integration with Hikvision DS-K1T343MFWX (face + fingerprint terminal)
+- `server/hikvision.ts` - ISAPI HTTP Digest auth client: addUser, deleteUser, uploadFace, userExists, getRecentEvents
+- `shared/schema.ts` - `hikDevices` table (id, clubId, name, ip, port, username, password, isActive)
+- `client/src/pages/hik-devices.tsx` - Device CRUD, test connection, full sync all members, events viewer
+- API routes under `/api/hik/`: GET/POST/PATCH/DELETE devices, test, sync, enroll member, revoke, events
+- Sync logic: active-subscription members get added with face photo, expired members get revoked
+- Member profile: "Enrôler (Face)" + "Révoquer" buttons appear when admin + devices exist for club
+- Sidebar link "Accès Biométrique" (admin only) at `/hik`
 
 ## Internationalization (i18n)
 - **File**: `client/src/lib/i18n.tsx` - I18nProvider context, useI18n hook, all translations

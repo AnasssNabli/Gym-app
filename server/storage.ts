@@ -1,12 +1,12 @@
 import { db } from "./db";
 import { eq, and, sql, gte, lte, desc, ne } from "drizzle-orm";
 import {
-  users, clubs, members, subscriptions, payments, expenses, accessLogs, packs, dailyClosures, fixedExpenses,
+  users, clubs, members, subscriptions, payments, expenses, accessLogs, packs, dailyClosures, fixedExpenses, hikDevices,
   type InsertUser, type User, type InsertClub, type Club,
   type InsertMember, type Member, type InsertSubscription, type Subscription,
   type InsertPayment, type Payment, type InsertExpense, type Expense, type AccessLog,
   type InsertPack, type Pack, type InsertDailyClosure, type DailyClosure,
-  type InsertFixedExpense, type FixedExpense,
+  type InsertFixedExpense, type FixedExpense, type InsertHikDevice, type HikDevice,
 } from "@shared/schema";
 
 export interface IStorage {
@@ -74,6 +74,12 @@ export interface IStorage {
 
   getDashboardStats(clubId: string, date?: string, dateFrom?: string, dateTo?: string): Promise<any>;
   getMemberProfile(memberId: string): Promise<any>;
+
+  getHikDevices(clubId: string): Promise<HikDevice[]>;
+  getHikDevice(id: string): Promise<HikDevice | undefined>;
+  createHikDevice(data: InsertHikDevice): Promise<HikDevice>;
+  updateHikDevice(id: string, data: Partial<InsertHikDevice>): Promise<HikDevice>;
+  deleteHikDevice(id: string): Promise<void>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -718,6 +724,29 @@ export class DatabaseStorage implements IStorage {
       renewalPercent,
       netProfit,
     };
+  }
+
+  async getHikDevices(clubId: string) {
+    return db.select().from(hikDevices).where(eq(hikDevices.clubId, clubId));
+  }
+
+  async getHikDevice(id: string) {
+    const [device] = await db.select().from(hikDevices).where(eq(hikDevices.id, id));
+    return device;
+  }
+
+  async createHikDevice(data: InsertHikDevice) {
+    const [device] = await db.insert(hikDevices).values(data).returning();
+    return device;
+  }
+
+  async updateHikDevice(id: string, data: Partial<InsertHikDevice>) {
+    const [device] = await db.update(hikDevices).set(data).where(eq(hikDevices.id, id)).returning();
+    return device;
+  }
+
+  async deleteHikDevice(id: string) {
+    await db.delete(hikDevices).where(eq(hikDevices.id, id));
   }
 }
 

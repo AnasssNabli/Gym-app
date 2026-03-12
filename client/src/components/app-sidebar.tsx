@@ -38,6 +38,7 @@ import {
   UserX,
   Wallet,
   CreditCard,
+  Fingerprint,
 } from "lucide-react";
 
 const navItems = [
@@ -51,6 +52,7 @@ const navItems = [
   { titleKey: "nav.expenses", url: "/expenses", icon: Receipt, permission: "expenses", needsClub: true },
   { titleKey: "nav.closures", url: "/closures", icon: FileCheck, permission: "closures", needsClub: true },
   { titleKey: "nav.agents", url: "/agents", icon: Shield, permission: "agents", needsClub: false },
+  { titleKey: "nav.hikDevices", url: "/hik", icon: Fingerprint, permission: "admin", needsClub: false },
 ];
 
 export function AppSidebar() {
@@ -67,6 +69,7 @@ export function AppSidebar() {
   });
 
   const visibleItems = navItems.filter(item => {
+    if (item.permission === "admin") return user?.role === "admin";
     if (item.permission === "clubs" && user?.role !== "admin") return false;
     if (item.url === "/packs" && user?.role !== "admin") return false;
     return hasPermission(item.permission);

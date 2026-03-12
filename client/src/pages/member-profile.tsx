@@ -38,7 +38,7 @@ function calcEndDate(start: Date, durationDays: number): Date {
   }
   return addDays(start, durationDays);
 }
-import type { Member, Subscription, Payment, AccessLog, Pack } from "@shared/schema";
+import type { Member, Subscription, Payment, AccessLog, Pack, HikDevice } from "@shared/schema";
 
 interface MemberProfile {
   member: Member;
@@ -89,6 +89,64 @@ export default function MemberProfilePage() {
   const [activeTab, setActiveTab] = useState<"subscriptions" | "payments" | "access">("subscriptions");
   const [notes, setNotes] = useState("");
   const [notesLoaded, setNotesLoaded] = useState(false);
+  const [enrollDialogOpen, setEnrollDialogOpen] = useState(false);
+  const [enrollMode, setEnrollMode] = useState<"face" | "revoke">("face");
+  const [selectedDeviceId, setSelectedDeviceId] = useState("");
+  const [enrolling, setEnrolling] = useState(false);
+
+  const { data: hikDevices = [] } = useQuery<HikDevice[]>({
+    queryKey: ["/api/hik/devices", activeClubId],
+    queryFn: async () => {
+      if (!activeClubId || user?.role !== "admin") return [];
+      const res = await authFetch(`/api/hik/devices?clubId=${activeClubId}`);
+      return res.json();
+    },
+    enabled: !!activeClubId && user?.role === "admin",
+  });
+
+  const handleEnroll = async () => {
+    if (!selectedDeviceId || !memberId) return;
+    setEnrolling(true);
+    try {
+      const res = await authFetch(`/api/hik/members/${memberId}/enroll`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ deviceId: selectedDeviceId }),
+      });
+      const result = await res.json();
+      if (res.ok) {
+        toast({ title: "Enrôlement réussi", description: result.face || "Membre ajouté au terminal" });
+        setEnrollDialogOpen(false);
+      } else {
+        toast({ title: "Erreur d'enrôlement", description: result.message, variant: "destructive" });
+      }
+    } catch (e: any) {
+      toast({ title: "Erreur", description: e.message, variant: "destructive" });
+    }
+    setEnrolling(false);
+  };
+
+  const handleRevoke = async () => {
+    if (!selectedDeviceId || !memberId) return;
+    setEnrolling(true);
+    try {
+      const res = await authFetch(`/api/hik/members/${memberId}/revoke`, {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ deviceId: selectedDeviceId }),
+      });
+      const result = await res.json();
+      if (result.ok) {
+        toast({ title: "Accès révoqué", description: "Membre supprimé du terminal" });
+        setEnrollDialogOpen(false);
+      } else {
+        toast({ title: "Erreur", description: result.message, variant: "destructive" });
+      }
+    } catch (e: any) {
+      toast({ title: "Erreur", description: e.message, variant: "destructive" });
+    }
+    setEnrolling(false);
+  };
   const [subDialogOpen, setSubDialogOpen] = useState(false);
   const [isTrialMode, setIsTrialMode] = useState(false);
   const [subForm, setSubForm] = useState({
@@ -398,26 +456,29 @@ export default function MemberProfilePage() {
                     {t("profile.code")}: {member.accessCode}
                   </p>
                 </div>
-                <div className="flex gap-2 mt-3">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => toast({ title: t("members.deviceNotConnected"), description: t("members.fingerprintPending") })}
-                    data-testid="button-profile-enroll-fingerprint"
-                  >
-                    <Fingerprint className="w-4 h-4 mr-1.5" />
-                    {t("members.fingerprint")}
-                  </Button>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => toast({ title: t("members.deviceNotConnected"), description: t("members.facePending") })}
-                    data-testid="button-profile-enroll-face"
-                  >
-                    <ScanFace className="w-4 h-4 mr-1.5" />
-                    {t("members.face")}
-                  </Button>
-                </div>
+                {user?.role === "admin" && hikDevices.length > 0 && (
+                  <div className="flex gap-2 mt-3">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => { setEnrollMode("face"); setSelectedDeviceId(hikDevices[0]?.id || ""); setEnrollDialogOpen(true); }}
+                      data-testid="button-profile-enroll-face"
+                    >
+                      <ScanFace className="w-4 h-4 mr-1.5" />
+                      Enrôler (Face)
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="text-destructive hover:text-destructive"
+                      onClick={() => { setEnrollMode("revoke"); setSelectedDeviceId(hikDevices[0]?.id || ""); setEnrollDialogOpen(true); }}
+                      data-testid="button-profile-revoke-access"
+                    >
+                      <Fingerprint className="w-4 h-4 mr-1.5" />
+                      Révoquer
+                    </Button>
+                  </div>
+                )}
               </div>
             </CardContent>
           </Card>
@@ -882,6 +943,50 @@ export default function MemberProfilePage() {
               </Button>
             </DialogFooter>
           </form>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={enrollDialogOpen} onOpenChange={(v) => { setEnrollDialogOpen(v); }}>
+        <DialogContent className="glass-card border-0 max-w-sm">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              {enrollMode === "face" ? <ScanFace className="w-5 h-5 text-primary" /> : <Fingerprint className="w-5 h-5 text-destructive" />}
+              {enrollMode === "face" ? "Enrôler sur terminal biométrique" : "Révoquer l'accès biométrique"}
+            </DialogTitle>
+            <DialogDescription>
+              {enrollMode === "face"
+                ? "La photo du membre sera uploadée sur le terminal pour la reconnaissance faciale."
+                : "Le membre sera supprimé du terminal et son accès révoqué."}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-3">
+            <div className="space-y-2">
+              <Label>Terminal Hikvision</Label>
+              <Select value={selectedDeviceId} onValueChange={setSelectedDeviceId}>
+                <SelectTrigger data-testid="select-enroll-device">
+                  <SelectValue placeholder="Sélectionner un terminal" />
+                </SelectTrigger>
+                <SelectContent>
+                  {hikDevices.map((d) => (
+                    <SelectItem key={d.id} value={d.id} data-testid={`option-device-${d.id}`}>
+                      {d.name} ({d.ip})
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setEnrollDialogOpen(false)}>Annuler</Button>
+            <Button
+              onClick={enrollMode === "face" ? handleEnroll : handleRevoke}
+              disabled={enrolling || !selectedDeviceId}
+              variant={enrollMode === "revoke" ? "destructive" : "default"}
+              data-testid="button-confirm-enroll"
+            >
+              {enrolling ? "En cours..." : enrollMode === "face" ? "Enrôler" : "Révoquer"}
+            </Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
     </div>

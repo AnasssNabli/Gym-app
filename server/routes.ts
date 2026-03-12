@@ -1,6 +1,7 @@
 import type { Express, Request, Response, NextFunction } from "express";
 import { createServer, type Server } from "http";
 import { storage, type IStorage } from "./storage";
+import { createHikClient } from "./hikvision";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import QRCode from "qrcode";
@@ -710,6 +711,177 @@ export async function registerRoutes(
       }
       const closure = await storage.createDailyClosure(data);
       res.json(closure);
+    } catch (err: any) {
+      res.status(500).json({ message: err.message });
+    }
+  });
+
+  // ─── Hikvision Device Management ───────────────────────────────────────────
+
+  app.get("/api/hik/devices", authMiddleware, adminMiddleware, async (req, res) => {
+    try {
+      const clubId = req.query.clubId as string;
+      if (!clubId) return res.status(400).json({ message: "clubId required" });
+      const devices = await storage.getHikDevices(clubId);
+      res.json(devices.map(d => ({ ...d, password: "••••••" })));
+    } catch (err: any) {
+      res.status(500).json({ message: err.message });
+    }
+  });
+
+  app.post("/api/hik/devices", authMiddleware, adminMiddleware, async (req, res) => {
+    try {
+      const device = await storage.createHikDevice(req.body);
+      res.json({ ...device, password: "••••••" });
+    } catch (err: any) {
+      res.status(500).json({ message: err.message });
+    }
+  });
+
+  app.patch("/api/hik/devices/:id", authMiddleware, adminMiddleware, async (req, res) => {
+    try {
+      const device = await storage.updateHikDevice(req.params.id, req.body);
+      res.json({ ...device, password: "••••••" });
+    } catch (err: any) {
+      res.status(500).json({ message: err.message });
+    }
+  });
+
+  app.delete("/api/hik/devices/:id", authMiddleware, adminMiddleware, async (req, res) => {
+    try {
+      await storage.deleteHikDevice(req.params.id);
+      res.json({ ok: true });
+    } catch (err: any) {
+      res.status(500).json({ message: err.message });
+    }
+  });
+
+  app.post("/api/hik/devices/:id/test", authMiddleware, adminMiddleware, async (req, res) => {
+    try {
+      const device = await storage.getHikDevice(req.params.id);
+      if (!device) return res.status(404).json({ message: "Device not found" });
+      const client = createHikClient({ ...device, port: device.port ?? 80 });
+      const result = await client.testConnection();
+      res.json(result);
+    } catch (err: any) {
+      res.status(500).json({ message: err.message });
+    }
+  });
+
+  app.post("/api/hik/devices/:id/sync", authMiddleware, adminMiddleware, async (req, res) => {
+    try {
+      const device = await storage.getHikDevice(req.params.id);
+      if (!device) return res.status(404).json({ message: "Device not found" });
+      const client = createHikClient({ ...device, port: device.port ?? 80 });
+
+      const allMembers = await storage.getMembers(device.clubId);
+      const allSubs = await storage.getSubscriptions(device.clubId);
+      const today = new Date().toISOString().split("T")[0];
+
+      const activeMemberSubs = new Map<string, string>();
+      for (const sub of allSubs) {
+        if (sub.status === "active" && sub.endDate >= today) {
+          const existing = activeMemberSubs.get(sub.memberId);
+          if (!existing || sub.endDate > existing) {
+            activeMemberSubs.set(sub.memberId, sub.endDate);
+          }
+        }
+      }
+
+      let added = 0, removed = 0, faceUploaded = 0, errors = 0;
+
+      for (const member of allMembers) {
+        const employeeNo = String(member.memberNumber);
+        const subEndDate = activeMemberSubs.get(member.id);
+
+        if (subEndDate) {
+          const addRes = await client.addUser(
+            employeeNo,
+            `${member.firstName} ${member.lastName}`,
+            member.registrationDate,
+            subEndDate
+          );
+          if (addRes.ok) {
+            added++;
+            if (member.photo) {
+              const faceRes = await client.uploadFace(employeeNo, member.photo);
+              if (faceRes.ok) faceUploaded++;
+            }
+          } else {
+            errors++;
+          }
+        } else {
+          const exists = await client.userExists(employeeNo);
+          if (exists) {
+            const delRes = await client.deleteUser(employeeNo);
+            if (delRes.ok) removed++;
+          }
+        }
+      }
+
+      res.json({ ok: true, added, removed, faceUploaded, errors });
+    } catch (err: any) {
+      res.status(500).json({ message: err.message });
+    }
+  });
+
+  app.post("/api/hik/members/:memberId/enroll", authMiddleware, adminMiddleware, async (req, res) => {
+    try {
+      const { deviceId } = req.body;
+      const device = await storage.getHikDevice(deviceId);
+      if (!device) return res.status(404).json({ message: "Device not found" });
+
+      const member = await storage.getMember(req.params.memberId);
+      if (!member) return res.status(404).json({ message: "Member not found" });
+
+      const client = createHikClient({ ...device, port: device.port ?? 80 });
+      const employeeNo = String(member.memberNumber);
+
+      const allSubs = await storage.getMemberSubscriptions(member.id);
+      const today = new Date().toISOString().split("T")[0];
+      const activeSub = allSubs.find(s => s.status === "active" && s.endDate >= today);
+
+      const beginTime = member.registrationDate || today;
+      const endTime = activeSub ? activeSub.endDate : today;
+
+      const addRes = await client.addUser(employeeNo, `${member.firstName} ${member.lastName}`, beginTime, endTime);
+      if (!addRes.ok) return res.status(400).json({ message: addRes.message });
+
+      let faceResult = { ok: false, message: "No photo" };
+      if (member.photo) {
+        faceResult = await client.uploadFace(employeeNo, member.photo);
+      }
+
+      res.json({ ok: true, user: addRes.message, face: faceResult.message });
+    } catch (err: any) {
+      res.status(500).json({ message: err.message });
+    }
+  });
+
+  app.delete("/api/hik/members/:memberId/revoke", authMiddleware, adminMiddleware, async (req, res) => {
+    try {
+      const { deviceId } = req.body;
+      const device = await storage.getHikDevice(deviceId);
+      if (!device) return res.status(404).json({ message: "Device not found" });
+
+      const member = await storage.getMember(req.params.memberId);
+      if (!member) return res.status(404).json({ message: "Member not found" });
+
+      const client = createHikClient({ ...device, port: device.port ?? 80 });
+      const result = await client.deleteUser(String(member.memberNumber));
+      res.json(result);
+    } catch (err: any) {
+      res.status(500).json({ message: err.message });
+    }
+  });
+
+  app.get("/api/hik/devices/:id/events", authMiddleware, adminMiddleware, async (req, res) => {
+    try {
+      const device = await storage.getHikDevice(req.params.id);
+      if (!device) return res.status(404).json({ message: "Device not found" });
+      const client = createHikClient({ ...device, port: device.port ?? 80 });
+      const events = await client.getRecentEvents(100);
+      res.json(events);
     } catch (err: any) {
       res.status(500).json({ message: err.message });
     }

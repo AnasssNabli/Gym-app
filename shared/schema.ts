@@ -123,6 +123,17 @@ export const dailyClosures = pgTable("daily_closures", {
   closedAt: timestamp("closed_at"),
 });
 
+export const hikDevices = pgTable("hik_devices", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  clubId: varchar("club_id").notNull().references(() => clubs.id),
+  name: text("name").notNull(),
+  ip: text("ip").notNull(),
+  port: integer("port").default(80),
+  username: text("username").notNull().default("admin"),
+  password: text("password").notNull(),
+  isActive: boolean("is_active").default(true),
+});
+
 export const fixedExpenses = pgTable("fixed_expenses", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   clubId: varchar("club_id").notNull().references(() => clubs.id),
@@ -159,6 +170,7 @@ export const insertExpenseSchema = createInsertSchema(expenses).omit({ id: true 
 export const insertPackSchema = createInsertSchema(packs).omit({ id: true });
 export const insertDailyClosureSchema = createInsertSchema(dailyClosures).omit({ id: true });
 export const insertFixedExpenseSchema = createInsertSchema(fixedExpenses).omit({ id: true });
+export const insertHikDeviceSchema = createInsertSchema(hikDevices).omit({ id: true });
 
 export type InsertUser = z.infer<typeof insertUserSchema>;
 export type User = typeof users.$inferSelect;
@@ -179,3 +191,5 @@ export type InsertDailyClosure = z.infer<typeof insertDailyClosureSchema>;
 export type DailyClosure = typeof dailyClosures.$inferSelect;
 export type InsertFixedExpense = z.infer<typeof insertFixedExpenseSchema>;
 export type FixedExpense = typeof fixedExpenses.$inferSelect;
+export type InsertHikDevice = z.infer<typeof insertHikDeviceSchema>;
+export type HikDevice = typeof hikDevices.$inferSelect;
