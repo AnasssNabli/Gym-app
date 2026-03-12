@@ -365,6 +365,7 @@ export async function registerRoutes(
             soonExpiring.push({
               id: m.id, firstName: m.firstName, lastName: m.lastName,
               photo: m.photo, phone: m.phone, endDate: sub.endDate, type: sub.type,
+              waSentCount: m.waSentCount || 0,
             });
           }
           continue;
@@ -375,6 +376,7 @@ export async function registerRoutes(
           expired.push({
             id: m.id, firstName: m.firstName, lastName: m.lastName,
             photo: m.photo, phone: m.phone, endDate: sub.endDate, type: sub.type,
+            waSentCount: m.waSentCount || 0,
           });
         }
       }

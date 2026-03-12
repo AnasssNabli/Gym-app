@@ -1,21 +1,133 @@
-import { useQuery } from "@tanstack/react-query";
+import { useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { authFetch, useAuth } from "@/lib/auth";
 import { useI18n } from "@/lib/i18n";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Input } from "@/components/ui/input";
+import {
+  Popover, PopoverContent, PopoverTrigger,
+} from "@/components/ui/popover";
 import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from "@/components/ui/table";
-import { ArrowLeft, CreditCard, AlertCircle } from "lucide-react";
+import { ArrowLeft, CreditCard, AlertCircle, Send } from "lucide-react";
 import { SiWhatsapp } from "react-icons/si";
 import { useLocation, Link } from "wouter";
+
+type CreditMember = {
+  id: string;
+  memberName: string;
+  memberId: string;
+  credit: number;
+  type: string;
+  startDate: string;
+  endDate: string;
+  lateDays: number;
+  phone: string;
+  waSentCount: number;
+};
+
+function WaCounterPopover({
+  memberId,
+  phone,
+  waUrl,
+  waSentCount,
+  onSent,
+}: {
+  memberId: string;
+  phone: string;
+  waUrl: string;
+  waSentCount: number;
+  onSent: (newCount: number) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const [chosen, setChosen] = useState(1);
+  const [custom, setCustom] = useState("");
+
+  const effectiveCount = custom !== "" ? Math.max(1, parseInt(custom) || 1) : chosen;
+
+  const handleSend = async () => {
+    const newTotal = waSentCount + effectiveCount;
+    window.open(waUrl, "_blank");
+    try {
+      await authFetch(`/api/members/${memberId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ waSentCount: newTotal }),
+      });
+      onSent(newTotal);
+    } catch (_) {}
+    setOpen(false);
+    setCustom("");
+    setChosen(1);
+  };
+
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <button
+          className="inline-flex items-center gap-1.5 text-green-500 hover:text-green-400 text-sm font-medium"
+          data-testid={`btn-wa-trigger-${memberId}`}
+        >
+          <SiWhatsapp className="w-4 h-4" />
+          {waSentCount > 0 && (
+            <span className="bg-green-500/20 text-green-400 text-[10px] font-bold rounded-full px-1.5 py-0.5 leading-none">
+              {waSentCount}
+            </span>
+          )}
+        </button>
+      </PopoverTrigger>
+      <PopoverContent className="w-56 p-3 space-y-2" side="left" data-testid={`popover-wa-${memberId}`}>
+        <p className="text-xs font-semibold text-muted-foreground">Notifications envoyées</p>
+        <div className="flex gap-1">
+          {[1, 3, 6].map((n) => (
+            <button
+              key={n}
+              onClick={() => { setChosen(n); setCustom(""); }}
+              className={`flex-1 rounded-md border text-xs py-1 font-medium transition-colors ${
+                custom === "" && chosen === n
+                  ? "bg-primary text-primary-foreground border-primary"
+                  : "border-border hover:bg-accent"
+              }`}
+              data-testid={`btn-wa-quick-${n}-${memberId}`}
+            >
+              +{n}
+            </button>
+          ))}
+        </div>
+        <Input
+          type="number"
+          min={1}
+          placeholder="Autre..."
+          value={custom}
+          onChange={(e) => setCustom(e.target.value)}
+          className="h-7 text-xs"
+          data-testid={`input-wa-custom-${memberId}`}
+        />
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-xs text-muted-foreground">
+            Total: <strong className="text-foreground">{waSentCount + effectiveCount}</strong>
+          </span>
+          <Button size="sm" className="h-7 text-xs gap-1" onClick={handleSend} data-testid={`btn-wa-send-${memberId}`}>
+            <Send className="w-3 h-3" />
+            Envoyer
+          </Button>
+        </div>
+      </PopoverContent>
+    </Popover>
+  );
+}
 
 export default function CreditsPage() {
   const { t } = useI18n();
   const { activeClubId } = useAuth();
   const [, navigate] = useLocation();
+  const queryClient = useQueryClient();
+
+  const [localCounts, setLocalCounts] = useState<Record<string, number>>({});
 
   const { data: dashData, isLoading } = useQuery<any>({
     queryKey: ["/api/dashboard", activeClubId],
@@ -27,33 +139,36 @@ export default function CreditsPage() {
     enabled: !!activeClubId,
   });
 
-  const membersWithCredit: { id: string; memberName: string; memberId: string; credit: number; type: string; startDate: string; endDate: string; lateDays: number; phone: string }[] = dashData?.membersWithCredit || [];
-
+  const membersWithCredit: CreditMember[] = dashData?.membersWithCredit || [];
   const totalCredit = membersWithCredit.reduce((sum, m) => sum + m.credit, 0);
+
+  const getWaCount = (m: CreditMember) =>
+    localCounts[m.memberId] !== undefined ? localCounts[m.memberId] : m.waSentCount;
+
+  const handleSent = (memberId: string, newCount: number) => {
+    setLocalCounts((prev) => ({ ...prev, [memberId]: newCount }));
+  };
 
   const formatPhone = (phone: string) => {
     let clean = phone.replace(/[\s\-\(\)]/g, "").replace(/^\+/, "");
-    if (clean.startsWith("0")) {
-      clean = "212" + clean.substring(1);
-    }
+    if (clean.startsWith("0")) clean = "212" + clean.substring(1);
     return clean;
   };
 
-  const buildWhatsAppUrl = (phone: string, message: string) => {
-    const cleanPhone = formatPhone(phone);
-    return `https://wa.me/${cleanPhone}?text=${encodeURIComponent(message)}`;
-  };
+  const buildWhatsAppUrl = (phone: string, message: string) =>
+    `https://wa.me/${formatPhone(phone)}?text=${encodeURIComponent(message)}`;
 
   const getCreditMessage = (name: string, credit: number) =>
     `Bonjour ${name}, vous avez un solde restant de ${credit.toFixed(2)} MAD au Fitness Center. Merci de régulariser votre paiement. Cordialement.`;
 
   const sendAllWhatsApp = () => {
-    const items = membersWithCredit.filter(m => m.phone);
-    items.forEach((item, index) => {
-      setTimeout(() => {
-        window.open(buildWhatsAppUrl(item.phone, getCreditMessage(item.memberName, item.credit)), "_blank");
-      }, index * 800);
-    });
+    membersWithCredit
+      .filter((m) => m.phone)
+      .forEach((item, index) => {
+        setTimeout(() => {
+          window.open(buildWhatsAppUrl(item.phone, getCreditMessage(item.memberName, item.credit)), "_blank");
+        }, index * 800);
+      });
   };
 
   if (!activeClubId) {
@@ -80,7 +195,7 @@ export default function CreditsPage() {
           </div>
         </div>
         <div className="flex items-center gap-2 flex-wrap">
-          {membersWithCredit.filter(m => m.phone).length > 0 && (
+          {membersWithCredit.filter((m) => m.phone).length > 0 && (
             <Button
               variant="outline"
               className="text-green-500 gap-1"
@@ -105,7 +220,9 @@ export default function CreditsPage() {
         <CardContent className="pt-6">
           {isLoading ? (
             <div className="space-y-3">
-              {[1, 2, 3, 4, 5].map(i => <Skeleton key={i} className="h-12 rounded-md" />)}
+              {[1, 2, 3, 4, 5].map((i) => (
+                <Skeleton key={i} className="h-12 rounded-md" />
+              ))}
             </div>
           ) : membersWithCredit.length === 0 ? (
             <div className="text-center py-12">
@@ -154,16 +271,13 @@ export default function CreditsPage() {
                       <TableCell className="text-sm text-muted-foreground">{m.endDate}</TableCell>
                       <TableCell>
                         {m.phone ? (
-                          <a
-                            href={buildWhatsAppUrl(m.phone, getCreditMessage(m.memberName, m.credit))}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1 text-green-500 hover:text-green-400 text-sm font-medium"
-                            data-testid={`link-credit-wa-${m.id}`}
-                          >
-                            <SiWhatsapp className="w-4 h-4" />
-                            {t("common.send")}
-                          </a>
+                          <WaCounterPopover
+                            memberId={m.memberId}
+                            phone={m.phone}
+                            waUrl={buildWhatsAppUrl(m.phone, getCreditMessage(m.memberName, m.credit))}
+                            waSentCount={getWaCount(m)}
+                            onSent={(count) => handleSent(m.memberId, count)}
+                          />
                         ) : (
                           <span className="text-xs text-muted-foreground">—</span>
                         )}

@@ -676,6 +676,7 @@ export class DatabaseStorage implements IStorage {
         endDate: data.endDate,
         lateDays,
         phone: member?.phone || "",
+        waSentCount: member?.waSentCount || 0,
       };
     });
 
