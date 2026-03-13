@@ -167,6 +167,7 @@ export default function SubscriptionsPage() {
     createMutation.mutate({
       clubId: activeClubId,
       memberId: form.memberId,
+      packId: form.packId || undefined,
       type: form.type,
       startDate: form.startDate,
       endDate: form.endDate,
@@ -355,13 +356,19 @@ export default function SubscriptionsPage() {
                 <div className="space-y-2">
                   <Label>{t("subscriptions.pack")} *</Label>
                   {packsList.length === 0 ? (
-                    <p className="text-sm text-muted-foreground">{t("subscriptions.noPacks")}</p>
+                    <div className="flex items-center gap-3 p-3 rounded-lg bg-destructive/10 border border-destructive/30">
+                      <AlertCircle className="w-4 h-4 text-destructive flex-shrink-0" />
+                      <div className="flex-1">
+                        <p className="text-sm font-medium text-destructive">Aucun forfait configuré</p>
+                        <p className="text-xs text-muted-foreground">Créez d'abord des forfaits dans la section <strong>Forfaits</strong> avant de créer un abonnement.</p>
+                      </div>
+                    </div>
                   ) : (
                     <Select value={form.packId} onValueChange={(v) => { handlePackChange(v); setFormErrors((p) => ({ ...p, packId: false })); }}>
                       <SelectTrigger data-testid="select-subscription-pack" className={formErrors.packId ? "border-destructive ring-1 ring-destructive" : ""}><SelectValue placeholder={t("subscriptions.selectPack")} /></SelectTrigger>
                       <SelectContent>
                         {[...packsList].sort((a, b) => a.durationDays - b.durationDays).map((p) => (
-                          <SelectItem key={p.id} value={p.id}>{p.name} - {p.price} MAD</SelectItem>
+                          <SelectItem key={p.id} value={p.id}>{p.name} — {p.durationDays} jours — {p.price} MAD</SelectItem>
                         ))}
                       </SelectContent>
                     </Select>
@@ -398,7 +405,23 @@ export default function SubscriptionsPage() {
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label>{t("subscriptions.totalAmount")} *</Label>
-                <Input data-testid="input-subscription-total" type="number" step="0.01" value={form.totalAmount} onChange={(e) => { setForm({ ...form, totalAmount: e.target.value }); setFormErrors((p) => ({ ...p, totalAmount: false })); }} className={formErrors.totalAmount ? "border-destructive ring-1 ring-destructive" : ""} required readOnly={isTrialMode} />
+                <div className="relative">
+                  <Input
+                    data-testid="input-subscription-total"
+                    type="number"
+                    step="0.01"
+                    value={form.totalAmount}
+                    readOnly
+                    className={cn(
+                      "bg-muted/30 cursor-not-allowed",
+                      formErrors.totalAmount ? "border-destructive ring-1 ring-destructive" : ""
+                    )}
+                    placeholder={!isTrialMode && !form.packId ? "Sélectionnez un forfait" : "0"}
+                  />
+                </div>
+                {!isTrialMode && !form.packId && (
+                  <p className="text-xs text-muted-foreground">Le montant est défini par le forfait</p>
+                )}
               </div>
               <div className="space-y-2">
                 <Label>{t("subscriptions.paidAmount")}</Label>
@@ -406,7 +429,14 @@ export default function SubscriptionsPage() {
               </div>
             </div>
             <DialogFooter>
-              <Button type="submit" disabled={createMutation.isPending} data-testid="button-save-subscription">
+              <Button
+                type="submit"
+                disabled={
+                  createMutation.isPending ||
+                  (!isTrialMode && (!form.packId || packsList.length === 0))
+                }
+                data-testid="button-save-subscription"
+              >
                 {isTrialMode ? t("subscriptions.recordTrialBtn") : t("subscriptions.createBtn")}
               </Button>
             </DialogFooter>

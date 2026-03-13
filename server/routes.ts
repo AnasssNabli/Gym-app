@@ -415,6 +415,10 @@ export async function registerRoutes(
 
   app.post("/api/subscriptions", authMiddleware, permissionMiddleware("subscriptions"), async (req, res) => {
     try {
+      const isTrialSession = req.body.isTrialSession === true || req.body.isTrialSession === "true";
+      if (!isTrialSession && !req.body.packId) {
+        return res.status(400).json({ message: "Un forfait est obligatoire pour créer un abonnement. Veuillez sélectionner un forfait." });
+      }
       const paidAmount = parseFloat(req.body.paidAmount || "0");
       const subData = { ...req.body, paidAmount: "0" };
       const sub = await storage.createSubscription(subData);

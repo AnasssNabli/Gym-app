@@ -449,6 +449,7 @@ export default function MemberProfilePage() {
     subMutation.mutate({
       clubId: activeClubId,
       memberId,
+      packId: subForm.packId || undefined,
       type: subForm.type,
       startDate: subForm.startDate,
       endDate: subForm.endDate,
@@ -937,15 +938,25 @@ export default function MemberProfilePage() {
           <form onSubmit={handleSubSubmit} className="space-y-4">
             {!isTrialMode && (
               <div className="space-y-2">
-                <Label>{t("subscriptions.pack")}</Label>
-                <Select value={subForm.packId} onValueChange={handlePackChange}>
-                  <SelectTrigger data-testid="select-sub-pack"><SelectValue placeholder={t("subscriptions.selectPack")} /></SelectTrigger>
-                  <SelectContent>
-                    {[...packsList].sort((a, b) => a.durationDays - b.durationDays).map((p) => (
-                      <SelectItem key={p.id} value={p.id}>{p.name} - {p.durationDays}d - {p.price} MAD</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <Label>{t("subscriptions.pack")} *</Label>
+                {packsList.length === 0 ? (
+                  <div className="flex items-center gap-3 p-3 rounded-lg bg-destructive/10 border border-destructive/30">
+                    <AlertCircle className="w-4 h-4 text-destructive flex-shrink-0" />
+                    <div>
+                      <p className="text-sm font-medium text-destructive">Aucun forfait configuré</p>
+                      <p className="text-xs text-muted-foreground">Créez d'abord des forfaits dans la section <strong>Forfaits</strong>.</p>
+                    </div>
+                  </div>
+                ) : (
+                  <Select value={subForm.packId} onValueChange={handlePackChange}>
+                    <SelectTrigger data-testid="select-sub-pack" className={!subForm.packId ? "border-orange-400/60" : ""}><SelectValue placeholder={t("subscriptions.selectPack")} /></SelectTrigger>
+                    <SelectContent>
+                      {[...packsList].sort((a, b) => a.durationDays - b.durationDays).map((p) => (
+                        <SelectItem key={p.id} value={p.id}>{p.name} — {p.durationDays}j — {p.price} MAD</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                )}
               </div>
             )}
             <div className="grid grid-cols-2 gap-4">
@@ -955,13 +966,23 @@ export default function MemberProfilePage() {
               </div>
               <div className="space-y-2">
                 <Label>{t("subscriptions.endDate")}</Label>
-                <Input type="date" value={subForm.endDate} onChange={(e) => setSubForm({ ...subForm, endDate: e.target.value })} data-testid="input-sub-end" />
+                <Input type="date" value={subForm.endDate} readOnly className="bg-muted/30 cursor-not-allowed" data-testid="input-sub-end" />
               </div>
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label>{t("subscriptions.totalAmount")}</Label>
-                <Input type="number" value={subForm.totalAmount} onChange={(e) => setSubForm({ ...subForm, totalAmount: e.target.value })} data-testid="input-sub-total" />
+                <Input
+                  type="number"
+                  value={subForm.totalAmount}
+                  readOnly
+                  className="bg-muted/30 cursor-not-allowed"
+                  placeholder={!isTrialMode && !subForm.packId ? "Sélectionnez un forfait" : "0"}
+                  data-testid="input-sub-total"
+                />
+                {!isTrialMode && !subForm.packId && (
+                  <p className="text-xs text-muted-foreground">Le montant est défini par le forfait</p>
+                )}
               </div>
               <div className="space-y-2">
                 <Label>{t("subscriptions.paidAmount")}</Label>
@@ -983,7 +1004,14 @@ export default function MemberProfilePage() {
               </Select>
             </div>
             <DialogFooter>
-              <Button type="submit" disabled={subMutation.isPending} data-testid="button-submit-subscription">
+              <Button
+                type="submit"
+                disabled={
+                  subMutation.isPending ||
+                  (!isTrialMode && (!subForm.packId || packsList.length === 0))
+                }
+                data-testid="button-submit-subscription"
+              >
                 {subMutation.isPending ? "Creating..." : isTrialMode ? t("subscriptions.recordTrialBtn") : t("subscriptions.addSubscription")}
               </Button>
             </DialogFooter>

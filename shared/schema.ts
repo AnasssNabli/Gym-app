@@ -55,6 +55,7 @@ export const subscriptions = pgTable("subscriptions", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   clubId: varchar("club_id").notNull().references(() => clubs.id),
   memberId: varchar("member_id").notNull().references(() => members.id),
+  packId: varchar("pack_id"),
   type: text("type").notNull(),
   startDate: text("start_date").notNull(),
   endDate: text("end_date").notNull(),
