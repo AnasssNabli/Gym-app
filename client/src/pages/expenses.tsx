@@ -28,6 +28,7 @@ import {
 import { useToast } from "@/hooks/use-toast";
 import { Plus, Receipt, Pencil, Trash2, AlertCircle, DollarSign, Calendar, CalendarDays, Pin, Download, X } from "lucide-react";
 import { format } from "date-fns";
+import { DateRangePicker } from "@/components/ui/date-range-picker";
 
 const CATEGORIES = ["rent", "salary", "electricity", "equipment", "maintenance", "cleaning", "transport", "plumbing", "technician", "supplies", "wifi", "other"] as const;
 
@@ -365,20 +366,15 @@ export default function ExpensesPage() {
       )}
 
       <div className="flex items-center gap-3 flex-wrap">
-        <CalendarDays className="w-4 h-4 text-muted-foreground" />
-        <div className="flex items-center gap-2">
-          <Label className="text-sm text-muted-foreground whitespace-nowrap">{t("common.from")}</Label>
-          <Input type="date" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)} className="w-auto glass-input" data-testid="input-expense-date-from" />
-        </div>
-        <div className="flex items-center gap-2">
-          <Label className="text-sm text-muted-foreground whitespace-nowrap">{t("common.to")}</Label>
-          <Input type="date" value={dateTo} onChange={(e) => setDateTo(e.target.value)} className="w-auto glass-input" data-testid="input-expense-date-to" />
-        </div>
-        {(dateFrom || dateTo) && (
-          <Button variant="ghost" size="icon" onClick={() => { setDateFrom(""); setDateTo(""); }} data-testid="button-clear-expense-date">
-            <X className="w-4 h-4" />
-          </Button>
-        )}
+        <DateRangePicker
+          from={dateFrom}
+          to={dateTo}
+          onFromChange={setDateFrom}
+          onToChange={setDateTo}
+          onClear={() => { setDateFrom(""); setDateTo(""); }}
+          placeholder="Filtrer par période"
+          data-testid="input-expense-date-range"
+        />
       </div>
 
       {/* Expenses Table */}

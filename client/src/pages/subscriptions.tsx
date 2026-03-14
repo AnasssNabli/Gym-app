@@ -27,9 +27,10 @@ import {
   Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList,
 } from "@/components/ui/command";
 import { useToast } from "@/hooks/use-toast";
-import { Plus, CreditCard, AlertCircle, Check, ChevronsUpDown, Clock, RefreshCw, CalendarDays, X } from "lucide-react";
+import { Plus, CreditCard, AlertCircle, Check, ChevronsUpDown, Clock, RefreshCw, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { format, addDays, addMonths } from "date-fns";
+import { DateRangePicker } from "@/components/ui/date-range-picker";
 
 function calcEndDate(start: Date, durationDays: number): Date {
   if (durationDays >= 28 && durationDays % 30 <= 2) {
@@ -220,20 +221,15 @@ export default function SubscriptionsPage() {
       </div>
 
       <div className="flex items-center gap-3 flex-wrap">
-        <CalendarDays className="w-4 h-4 text-muted-foreground" />
-        <div className="flex items-center gap-2">
-          <Label className="text-sm text-muted-foreground whitespace-nowrap">{t("common.from")}</Label>
-          <Input type="date" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)} className="w-auto glass-input" data-testid="input-sub-date-from" />
-        </div>
-        <div className="flex items-center gap-2">
-          <Label className="text-sm text-muted-foreground whitespace-nowrap">{t("common.to")}</Label>
-          <Input type="date" value={dateTo} onChange={(e) => setDateTo(e.target.value)} className="w-auto glass-input" data-testid="input-sub-date-to" />
-        </div>
-        {(dateFrom || dateTo) && (
-          <Button variant="ghost" size="icon" onClick={() => { setDateFrom(""); setDateTo(""); }} data-testid="button-clear-sub-date">
-            <X className="w-4 h-4" />
-          </Button>
-        )}
+        <DateRangePicker
+          from={dateFrom}
+          to={dateTo}
+          onFromChange={setDateFrom}
+          onToChange={setDateTo}
+          onClear={() => { setDateFrom(""); setDateTo(""); }}
+          placeholder="Filtrer par période"
+          data-testid="input-sub-date-range"
+        />
       </div>
 
       {isLoading ? (

@@ -5,14 +5,13 @@ import type { DailyClosure } from "@shared/schema";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from "@/components/ui/table";
-import { Lock, ArrowLeft, AlertCircle, History, CalendarDays, X } from "lucide-react";
+import { Lock, ArrowLeft, AlertCircle, History } from "lucide-react";
+import { DateRangePicker } from "@/components/ui/date-range-picker";
 import { useLocation } from "wouter";
 
 export default function ClosureHistoryPage() {
@@ -65,20 +64,15 @@ export default function ClosureHistoryPage() {
       </div>
 
       <div className="flex items-center gap-3 flex-wrap">
-        <CalendarDays className="w-4 h-4 text-muted-foreground" />
-        <div className="flex items-center gap-2">
-          <Label className="text-sm text-muted-foreground whitespace-nowrap">{t("common.from")}</Label>
-          <Input type="date" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)} className="w-auto glass-input" data-testid="input-closure-date-from" />
-        </div>
-        <div className="flex items-center gap-2">
-          <Label className="text-sm text-muted-foreground whitespace-nowrap">{t("common.to")}</Label>
-          <Input type="date" value={dateTo} onChange={(e) => setDateTo(e.target.value)} className="w-auto glass-input" data-testid="input-closure-date-to" />
-        </div>
-        {(dateFrom || dateTo) && (
-          <Button variant="ghost" size="icon" onClick={() => { setDateFrom(""); setDateTo(""); }} data-testid="button-clear-closure-date">
-            <X className="w-4 h-4" />
-          </Button>
-        )}
+        <DateRangePicker
+          from={dateFrom}
+          to={dateTo}
+          onFromChange={setDateFrom}
+          onToChange={setDateTo}
+          onClear={() => { setDateFrom(""); setDateTo(""); }}
+          placeholder="Filtrer par période"
+          data-testid="input-closure-history-date-range"
+        />
       </div>
 
       <Card className="glass-card border-0">

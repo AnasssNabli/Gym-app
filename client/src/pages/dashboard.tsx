@@ -7,8 +7,6 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import {
   DollarSign,
   Users,
@@ -28,6 +26,7 @@ import {
 } from "recharts";
 import { Link } from "wouter";
 import { format } from "date-fns";
+import { DateRangePicker } from "@/components/ui/date-range-picker";
 
 interface DashboardStats {
   revenue: { today: number; week: number; month: number; year: number };
@@ -211,35 +210,14 @@ export default function DashboardPage() {
           <p className="text-sm text-muted-foreground mt-1">{t("dashboard.subtitle")}</p>
         </div>
         <div className="flex items-center gap-3 flex-wrap">
-          <div className="flex items-center gap-2">
-            <div className="space-y-1">
-              <Label className="text-xs text-muted-foreground">{t("common.from")}</Label>
-              <Input
-                type="date"
-                value={dateFrom}
-                onChange={(e) => {
-                  setDateFrom(e.target.value);
-                  if (e.target.value > dateTo) setDateTo(e.target.value);
-                }}
-                className="w-auto"
-                data-testid="input-dashboard-date-from"
-              />
-            </div>
-            <div className="space-y-1">
-              <Label className="text-xs text-muted-foreground">{t("common.to")}</Label>
-              <Input
-                type="date"
-                value={dateTo}
-                onChange={(e) => {
-                  setDateTo(e.target.value);
-                  if (e.target.value < dateFrom) setDateFrom(e.target.value);
-                }}
-                min={dateFrom}
-                className="w-auto"
-                data-testid="input-dashboard-date-to"
-              />
-            </div>
-          </div>
+          <DateRangePicker
+            from={dateFrom}
+            to={dateTo}
+            onFromChange={(v) => { setDateFrom(v); if (v && v > dateTo) setDateTo(v); }}
+            onToChange={(v) => { setDateTo(v); if (v && v < dateFrom) setDateFrom(v); }}
+            placeholder="Sélectionner une période"
+            data-testid="input-dashboard-date-range"
+          />
         </div>
       </div>
 

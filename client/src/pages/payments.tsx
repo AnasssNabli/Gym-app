@@ -21,8 +21,9 @@ import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from "@/components/ui/table";
 import { useToast } from "@/hooks/use-toast";
-import { Plus, Wallet, AlertCircle, ArrowLeft, Clock, CalendarDays, X, Download, Search } from "lucide-react";
+import { Plus, Wallet, AlertCircle, ArrowLeft, Clock, X, Download, Search } from "lucide-react";
 import { format } from "date-fns";
+import { DateRangePicker } from "@/components/ui/date-range-picker";
 import { useLocation, Link } from "wouter";
 
 export default function PaymentsPage() {
@@ -228,27 +229,15 @@ ${p.comment ? `<div class="row"><span class="label">Commentaire</span><span clas
             data-testid="input-search-member"
           />
         </div>
-        <CalendarDays className="w-4 h-4 text-muted-foreground" />
-        <div className="flex items-center gap-2">
-          <Label className="text-sm text-muted-foreground whitespace-nowrap">{t("common.from")}</Label>
-          <Input
-            type="date"
-            value={dateFrom}
-            onChange={(e) => { setDateFrom(e.target.value); }}
-            className="w-auto glass-input"
-            data-testid="input-date-from"
-          />
-        </div>
-        <div className="flex items-center gap-2">
-          <Label className="text-sm text-muted-foreground whitespace-nowrap">{t("common.to")}</Label>
-          <Input
-            type="date"
-            value={dateTo}
-            onChange={(e) => { setDateTo(e.target.value); }}
-            className="w-auto glass-input"
-            data-testid="input-date-to"
-          />
-        </div>
+        <DateRangePicker
+          from={dateFrom}
+          to={dateTo}
+          onFromChange={setDateFrom}
+          onToChange={setDateTo}
+          onClear={() => { setDateFrom(""); setDateTo(""); }}
+          placeholder="Filtrer par période"
+          data-testid="input-payment-date-range"
+        />
         {(dateFrom || dateTo || searchQuery) && (
           <Button
             variant="ghost"

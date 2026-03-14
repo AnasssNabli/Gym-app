@@ -27,6 +27,7 @@ import {
 } from "lucide-react";
 import { format } from "date-fns";
 import { useLocation } from "wouter";
+import { DateRangePicker } from "@/components/ui/date-range-picker";
 
 interface ClosureData {
   totalIncome: number;
@@ -129,35 +130,14 @@ export default function ClosuresPage() {
           <p className="text-sm text-muted-foreground mt-1">{t("closures.subtitle")}</p>
         </div>
         <div className="flex items-center gap-3 flex-wrap">
-          <div className="flex items-center gap-2">
-            <div className="space-y-1">
-              <Label className="text-xs text-muted-foreground">{t("common.from")}</Label>
-              <Input
-                type="date"
-                value={dateFrom}
-                onChange={(e) => {
-                  setDateFrom(e.target.value);
-                  if (e.target.value > dateTo) setDateTo(e.target.value);
-                }}
-                className="w-auto"
-                data-testid="input-closure-date-from"
-              />
-            </div>
-            <div className="space-y-1">
-              <Label className="text-xs text-muted-foreground">{t("common.to")}</Label>
-              <Input
-                type="date"
-                value={dateTo}
-                onChange={(e) => {
-                  setDateTo(e.target.value);
-                  if (e.target.value < dateFrom) setDateFrom(e.target.value);
-                }}
-                min={dateFrom}
-                className="w-auto"
-                data-testid="input-closure-date-to"
-              />
-            </div>
-          </div>
+          <DateRangePicker
+            from={dateFrom}
+            to={dateTo}
+            onFromChange={(v) => { setDateFrom(v); if (v && v > dateTo) setDateTo(v); }}
+            onToChange={(v) => { setDateTo(v); if (v && v < dateFrom) setDateFrom(v); }}
+            placeholder="Sélectionner une période"
+            data-testid="input-closure-date-range"
+          />
           {isClosed ? (
             <Badge variant="default" className="no-default-active-elevate gap-1 text-sm py-1.5 px-3" data-testid="badge-day-closed">
               <Lock className="w-3 h-3" />
