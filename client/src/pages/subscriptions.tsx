@@ -401,23 +401,16 @@ export default function SubscriptionsPage() {
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label>{t("subscriptions.totalAmount")} *</Label>
-                <div className="relative">
-                  <Input
-                    data-testid="input-subscription-total"
-                    type="number"
-                    step="0.01"
-                    value={form.totalAmount}
-                    readOnly
-                    className={cn(
-                      "bg-muted/30 cursor-not-allowed",
-                      formErrors.totalAmount ? "border-destructive ring-1 ring-destructive" : ""
-                    )}
-                    placeholder={!isTrialMode && !form.packId ? "Sélectionnez un forfait" : "0"}
-                  />
-                </div>
-                {!isTrialMode && !form.packId && (
-                  <p className="text-xs text-muted-foreground">Le montant est défini par le forfait</p>
-                )}
+                <Input
+                  data-testid="input-subscription-total"
+                  type="number"
+                  step="0.01"
+                  value={form.totalAmount}
+                  onChange={(e) => { setForm({ ...form, totalAmount: e.target.value }); setFormErrors((p) => ({ ...p, totalAmount: false })); }}
+                  className={formErrors.totalAmount ? "border-destructive ring-1 ring-destructive" : ""}
+                  placeholder={!isTrialMode && !form.packId ? "Sélectionnez un forfait" : "0"}
+                  readOnly={isTrialMode}
+                />
               </div>
               <div className="space-y-2">
                 <Label>{t("subscriptions.paidAmount")}</Label>

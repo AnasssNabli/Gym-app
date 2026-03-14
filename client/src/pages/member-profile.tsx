@@ -974,15 +974,14 @@ export default function MemberProfilePage() {
                 <Label>{t("subscriptions.totalAmount")}</Label>
                 <Input
                   type="number"
+                  step="0.01"
                   value={subForm.totalAmount}
-                  readOnly
-                  className="bg-muted/30 cursor-not-allowed"
+                  onChange={(e) => setSubForm({ ...subForm, totalAmount: e.target.value })}
                   placeholder={!isTrialMode && !subForm.packId ? "Sélectionnez un forfait" : "0"}
+                  readOnly={isTrialMode}
+                  className={isTrialMode ? "bg-muted/30 cursor-not-allowed" : ""}
                   data-testid="input-sub-total"
                 />
-                {!isTrialMode && !subForm.packId && (
-                  <p className="text-xs text-muted-foreground">Le montant est défini par le forfait</p>
-                )}
               </div>
               <div className="space-y-2">
                 <Label>{t("subscriptions.paidAmount")}</Label>
