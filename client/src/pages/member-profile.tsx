@@ -289,7 +289,7 @@ export default function MemberProfilePage() {
   });
 
   const [editSubDialogOpen, setEditSubDialogOpen] = useState(false);
-  const [editSubForm, setEditSubForm] = useState({ id: "", startDate: "", endDate: "", totalAmount: "", paidAmount: "", type: "" });
+  const [editSubForm, setEditSubForm] = useState({ id: "", packId: "", startDate: "", endDate: "", totalAmount: "", paidAmount: "", type: "" });
 
   const [paymentDialogOpen, setPaymentDialogOpen] = useState(false);
   const [paymentForm, setPaymentForm] = useState({ subscriptionId: "", amount: "", method: "cash", reference: "", comment: "" });
@@ -363,6 +363,7 @@ export default function MemberProfilePage() {
   const openEditSubDialog = (sub: Subscription) => {
     setEditSubForm({
       id: sub.id,
+      packId: (sub as any).packId || "",
       startDate: sub.startDate,
       endDate: sub.endDate,
       totalAmount: sub.totalAmount,
@@ -372,11 +373,34 @@ export default function MemberProfilePage() {
     setEditSubDialogOpen(true);
   };
 
+  const handleEditPackChange = (packId: string) => {
+    const pack = packsList.find((p) => p.id === packId);
+    if (pack && editSubForm.startDate) {
+      const start = new Date(editSubForm.startDate);
+      const endDate = format(calcEndDate(start, pack.durationDays), "yyyy-MM-dd");
+      setEditSubForm({ ...editSubForm, packId, type: pack.name, endDate, totalAmount: pack.price });
+    } else {
+      setEditSubForm({ ...editSubForm, packId });
+    }
+  };
+
+  const handleEditStartDateChange = (startDate: string) => {
+    const pack = packsList.find((p) => p.id === editSubForm.packId);
+    if (pack && startDate) {
+      const start = new Date(startDate);
+      const endDate = format(calcEndDate(start, pack.durationDays), "yyyy-MM-dd");
+      setEditSubForm({ ...editSubForm, startDate, endDate });
+    } else {
+      setEditSubForm({ ...editSubForm, startDate });
+    }
+  };
+
   const handleEditSubSubmit = (e?: React.FormEvent) => {
     if (e) e.preventDefault();
     updateSubMutation.mutate({
       id: editSubForm.id,
       data: {
+        packId: editSubForm.packId || undefined,
         startDate: editSubForm.startDate,
         endDate: editSubForm.endDate,
         totalAmount: editSubForm.totalAmount,
@@ -1019,12 +1043,29 @@ export default function MemberProfilePage() {
       </Dialog>
 
       <Dialog open={editSubDialogOpen} onOpenChange={setEditSubDialogOpen}>
-        <DialogContent className="glass-card border border-yellow-500/30">
+        <DialogContent className="glass-card border border-yellow-500/30 max-w-lg">
           <DialogHeader>
             <DialogTitle>{t("common.edit")} {t("profile.subscription")}</DialogTitle>
             <DialogDescription>{t("clubs.updateDetails")}</DialogDescription>
           </DialogHeader>
           <form onSubmit={handleEditSubSubmit} className="space-y-4">
+            {packsList.length > 0 && (
+              <div className="space-y-2">
+                <Label>{t("subscriptions.pack")}</Label>
+                <Select value={editSubForm.packId} onValueChange={handleEditPackChange}>
+                  <SelectTrigger data-testid="select-edit-sub-pack">
+                    <SelectValue placeholder="Changer de forfait (optionnel)" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {[...packsList].sort((a, b) => a.durationDays - b.durationDays).map((p) => (
+                      <SelectItem key={p.id} value={p.id}>
+                        {p.name} — {p.durationDays}j — {p.price} MAD
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
             <div className="space-y-2">
               <Label>{t("common.type")}</Label>
               <Input value={editSubForm.type} onChange={(e) => setEditSubForm({ ...editSubForm, type: e.target.value })} data-testid="input-edit-sub-type" />
@@ -1032,7 +1073,7 @@ export default function MemberProfilePage() {
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label>{t("subscriptions.startDate")}</Label>
-                <Input type="date" value={editSubForm.startDate} onChange={(e) => setEditSubForm({ ...editSubForm, startDate: e.target.value })} data-testid="input-edit-sub-start" />
+                <Input type="date" value={editSubForm.startDate} onChange={(e) => handleEditStartDateChange(e.target.value)} data-testid="input-edit-sub-start" />
               </div>
               <div className="space-y-2">
                 <Label>{t("subscriptions.endDate")}</Label>
@@ -1040,9 +1081,35 @@ export default function MemberProfilePage() {
               </div>
             </div>
             <div className="space-y-2">
-              <Label>{t("subscriptions.totalAmount")}</Label>
+              <Label>{t("subscriptions.totalAmount")} (MAD)</Label>
               <Input type="number" step="0.01" value={editSubForm.totalAmount} onChange={(e) => setEditSubForm({ ...editSubForm, totalAmount: e.target.value })} data-testid="input-edit-sub-total" />
             </div>
+            {(() => {
+              const newTotal = parseFloat(editSubForm.totalAmount) || 0;
+              const alreadyPaid = parseFloat(editSubForm.paidAmount) || 0;
+              const additional = newTotal - alreadyPaid;
+              if (newTotal > 0 && alreadyPaid >= 0) {
+                return (
+                  <div className={`flex items-center justify-between p-3 rounded-lg text-sm ${additional > 0 ? "bg-orange-500/10 border border-orange-500/30" : "bg-green-500/10 border border-green-500/30"}`}>
+                    <div>
+                      <p className="text-muted-foreground text-xs">Déjà payé</p>
+                      <p className="font-semibold">{alreadyPaid.toFixed(2)} MAD</p>
+                    </div>
+                    <div className="text-center">
+                      <p className="text-muted-foreground text-xs">Nouveau total</p>
+                      <p className="font-semibold">{newTotal.toFixed(2)} MAD</p>
+                    </div>
+                    <div className="text-right">
+                      <p className="text-xs text-muted-foreground">{additional > 0 ? "Reste à payer" : "Excédent"}</p>
+                      <p className={`font-bold text-base ${additional > 0 ? "text-orange-400" : "text-green-400"}`}>
+                        {additional > 0 ? "+" : ""}{additional.toFixed(2)} MAD
+                      </p>
+                    </div>
+                  </div>
+                );
+              }
+              return null;
+            })()}
             <DialogFooter>
               <Button type="submit" disabled={updateSubMutation.isPending} data-testid="button-submit-edit-subscription">
                 {updateSubMutation.isPending ? "Saving..." : t("common.save")}
