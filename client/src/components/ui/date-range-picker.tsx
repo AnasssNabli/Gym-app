@@ -16,6 +16,9 @@ interface DateRangePickerProps {
   onClear?: () => void;
   placeholder?: string;
   className?: string;
+  minDate?: Date;
+  maxDate?: Date;
+  disabled?: boolean;
   "data-testid"?: string;
 }
 
@@ -32,6 +35,9 @@ export function DateRangePicker({
   onClear,
   placeholder = "Sélectionner une période",
   className,
+  minDate,
+  maxDate,
+  disabled = false,
   "data-testid": testId,
 }: DateRangePickerProps) {
   const [open, setOpen] = useState(false);
@@ -66,14 +72,19 @@ export function DateRangePicker({
     label = format(parseISO(from), "dd/MM/yyyy");
   }
 
+  const disabledDays: any[] = [];
+  if (minDate) disabledDays.push({ before: minDate });
+  if (maxDate) disabledDays.push({ after: maxDate });
+
   return (
     <div className={cn("flex items-center gap-1", className)}>
-      <Popover open={open} onOpenChange={setOpen}>
+      <Popover open={open && !disabled} onOpenChange={(v) => !disabled && setOpen(v)}>
         <PopoverTrigger asChild>
           <Button
             variant="outline"
             size="sm"
             data-testid={testId}
+            disabled={disabled}
             className={cn(
               "h-9 gap-2 text-sm font-normal glass-input border",
               !hasValue && "text-muted-foreground"
@@ -90,7 +101,10 @@ export function DateRangePicker({
             onSelect={handleSelect}
             locale={fr}
             numberOfMonths={2}
-            defaultMonth={fromDate}
+            defaultMonth={fromDate ?? minDate}
+            fromDate={minDate}
+            toDate={maxDate}
+            disabled={disabledDays.length > 0 ? disabledDays : undefined}
           />
           <div className="border-t p-2 flex justify-end gap-2">
             <Button

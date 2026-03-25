@@ -25,7 +25,7 @@ import {
   PieChart, Pie, Cell, Legend,
 } from "recharts";
 import { Link } from "wouter";
-import { format } from "date-fns";
+import { format, subDays } from "date-fns";
 import { DateRangePicker } from "@/components/ui/date-range-picker";
 
 interface DashboardStats {
@@ -93,6 +93,12 @@ export default function DashboardPage() {
   const { t } = useI18n();
 
   const todayStr = format(new Date(), "yyyy-MM-dd");
+  const agentMinDate = isAdmin ? undefined : subDays(new Date(), 6);
+  const agentMinDateStr = agentMinDate ? format(agentMinDate, "yyyy-MM-dd") : "";
+
+  const clampFrom = (v: string) => (agentMinDateStr && v < agentMinDateStr ? agentMinDateStr : v);
+  const clampTo = (v: string) => (agentMinDateStr && v < agentMinDateStr ? agentMinDateStr : v);
+
   const [dateFrom, setDateFrom] = useState(todayStr);
   const [dateTo, setDateTo] = useState(todayStr);
   const [showAllPayments, setShowAllPayments] = useState(false);
@@ -213,11 +219,19 @@ export default function DashboardPage() {
           <DateRangePicker
             from={dateFrom}
             to={dateTo}
-            onFromChange={(v) => { setDateFrom(v); if (v && v > dateTo) setDateTo(v); }}
-            onToChange={(v) => { setDateTo(v); if (v && v < dateFrom) setDateFrom(v); }}
+            onFromChange={(v) => { const c = clampFrom(v); setDateFrom(c); if (c && c > dateTo) setDateTo(c); }}
+            onToChange={(v) => { const c = clampTo(v); setDateTo(c); if (c && c < dateFrom) setDateFrom(c); }}
             placeholder="Sélectionner une période"
+            minDate={agentMinDate}
+            maxDate={new Date()}
             data-testid="input-dashboard-date-range"
           />
+          {!isAdmin && (
+            <span className="text-xs text-muted-foreground flex items-center gap-1">
+              <AlertCircle className="w-3 h-3" />
+              7 derniers jours
+            </span>
+          )}
         </div>
       </div>
 
