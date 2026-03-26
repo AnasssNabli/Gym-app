@@ -24,8 +24,9 @@ import {
 } from "@/components/ui/table";
 import {
   User, ArrowLeft, Phone, Calendar, CreditCard, Hash,
-  FileText, Clock, Save, Plus, Zap, Pencil, Trash2, Pause, Play, Fingerprint, ScanFace, AlertCircle,
+  FileText, Clock, Save, Plus, Zap, Pencil, Trash2, Pause, Play, Fingerprint, ScanFace, AlertCircle, MessageCircle,
 } from "lucide-react";
+import { buildWelcomeMessage, buildWhatsAppUrl } from "@/lib/whatsapp";
 import { format, addDays, addMonths } from "date-fns";
 
 function calcEndDate(start: Date, durationDays: number): Date {
@@ -102,6 +103,8 @@ export default function MemberProfilePage() {
   const [liveFrameSrc, setLiveFrameSrc] = useState<string>("");
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const liveBlobRef = useRef<string>("");
+  const [waDialogOpen, setWaDialogOpen] = useState(false);
+  const [waDialogData, setWaDialogData] = useState<{ phone: string; message: string } | null>(null);
 
   const fetchFrame = useCallback(async (deviceId: string): Promise<{ src: string; ok: boolean; error?: string }> => {
     const token = localStorage.getItem("auth_token");
@@ -414,11 +417,21 @@ export default function MemberProfilePage() {
       const res = await authFetch("/api/subscriptions", { method: "POST", body: JSON.stringify(data) });
       return res.json();
     },
-    onSuccess: () => {
+    onSuccess: (_data, variables) => {
       queryClient.invalidateQueries({ queryKey: ["/api/members", memberId, "profile"] });
       queryClient.invalidateQueries({ queryKey: ["/api/subscriptions", activeClubId] });
       setSubDialogOpen(false);
       toast({ title: isTrialMode ? t("subscriptions.trialCreated") : t("subscriptions.created") });
+      const prof = profile as any;
+      const phone = prof?.member?.phone;
+      if (phone && variables.startDate && variables.endDate) {
+        const firstName = prof?.member?.firstName || "";
+        setWaDialogData({
+          phone,
+          message: buildWelcomeMessage(firstName, variables.startDate, variables.endDate),
+        });
+        setWaDialogOpen(true);
+      }
     },
     onError: (err: any) => toast({ title: t("common.error"), description: err.message, variant: "destructive" }),
   });
@@ -1420,6 +1433,40 @@ export default function MemberProfilePage() {
 
             </div>
           )}
+        </DialogContent>
+      </Dialog>
+
+      {/* WhatsApp Welcome Dialog */}
+      <Dialog open={waDialogOpen} onOpenChange={setWaDialogOpen}>
+        <DialogContent className="glass-card border max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <MessageCircle className="w-5 h-5 text-green-500" />
+              Envoyer via WhatsApp
+            </DialogTitle>
+            <DialogDescription>
+              Envoyez un message de bienvenue avec les détails de l'abonnement.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="rounded-lg border bg-muted/30 p-3 max-h-56 overflow-y-auto text-xs whitespace-pre-wrap leading-relaxed font-mono">
+            {waDialogData?.message}
+          </div>
+          <DialogFooter className="gap-2 flex-row">
+            <Button variant="outline" onClick={() => setWaDialogOpen(false)} className="flex-1" data-testid="button-wa-skip">
+              Ignorer
+            </Button>
+            <Button
+              className="flex-1 bg-green-600 hover:bg-green-700 text-white gap-2"
+              onClick={() => {
+                if (waDialogData) window.open(buildWhatsAppUrl(waDialogData.phone, waDialogData.message), "_blank");
+                setWaDialogOpen(false);
+              }}
+              data-testid="button-wa-send"
+            >
+              <MessageCircle className="w-4 h-4" />
+              Ouvrir WhatsApp
+            </Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
     </div>
