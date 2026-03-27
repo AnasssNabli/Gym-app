@@ -341,7 +341,20 @@ export default function SubscriptionsPage() {
                             key={m.id}
                             value={`${m.firstName} ${m.lastName}`}
                             onSelect={() => {
-                              setForm({ ...form, memberId: m.id });
+                              // Auto-detect renewal: find last real subscription for this member
+                              const memberSubs = (subscriptions as any[]).filter(
+                                (s: any) => s.memberId === m.id && !s.isTrialSession
+                              );
+                              const lastSub = memberSubs.reduce((latest: any, sub: any) =>
+                                !latest || sub.endDate > latest.endDate ? sub : latest, null);
+                              const today = format(new Date(), "yyyy-MM-dd");
+                              const startDate = lastSub ? lastSub.endDate : today;
+                              const isRenewal = !!lastSub;
+                              const pack = packsList.find((p) => p.id === form.packId);
+                              const endDate = pack && startDate
+                                ? format(calcEndDate(new Date(startDate), pack.durationDays), "yyyy-MM-dd")
+                                : form.endDate;
+                              setForm({ ...form, memberId: m.id, isRenewal, startDate, endDate });
                               setFormErrors((p) => ({ ...p, memberId: false }));
                               setMemberSearchOpen(false);
                             }}
@@ -385,7 +398,25 @@ export default function SubscriptionsPage() {
                 <div className="flex items-center gap-3 glass-card p-3">
                   <Switch
                     checked={form.isRenewal}
-                    onCheckedChange={(checked) => setForm({ ...form, isRenewal: checked })}
+                    onCheckedChange={(checked) => {
+                      if (checked && form.memberId) {
+                        const memberSubs = (subscriptions as any[]).filter(
+                          (s: any) => s.memberId === form.memberId && !s.isTrialSession
+                        );
+                        const lastSub = memberSubs.reduce((latest: any, sub: any) =>
+                          !latest || sub.endDate > latest.endDate ? sub : latest, null);
+                        if (lastSub) {
+                          const startDate = lastSub.endDate;
+                          const pack = packsList.find((p) => p.id === form.packId);
+                          const endDate = pack
+                            ? format(calcEndDate(new Date(startDate), pack.durationDays), "yyyy-MM-dd")
+                            : form.endDate;
+                          setForm({ ...form, isRenewal: true, startDate, endDate });
+                          return;
+                        }
+                      }
+                      setForm({ ...form, isRenewal: checked });
+                    }}
                     data-testid="switch-renewal"
                   />
                   <div>

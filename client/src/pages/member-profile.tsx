@@ -24,7 +24,7 @@ import {
 } from "@/components/ui/table";
 import {
   User, ArrowLeft, Phone, Calendar, CreditCard, Hash,
-  FileText, Clock, Save, Plus, Zap, Pencil, Trash2, Pause, Play, Fingerprint, ScanFace, AlertCircle, MessageCircle,
+  FileText, Clock, Save, Plus, Zap, Pencil, Trash2, Pause, Play, Fingerprint, ScanFace, AlertCircle, MessageCircle, RefreshCw,
 } from "lucide-react";
 import { buildWelcomeMessage, buildWhatsAppUrl } from "@/lib/whatsapp";
 import { format, addDays, addMonths } from "date-fns";
@@ -472,10 +472,17 @@ export default function MemberProfilePage() {
         isRenewal: false, isTrialSession: true, paymentMethod: "cash",
       });
     } else {
+      // Auto-detect renewal: use last subscription's end date as start date
+      const allSubs: any[] = (profile as any)?.subscriptions || [];
+      const realSubs = allSubs.filter((s: any) => !s.isTrialSession);
+      const lastSub = realSubs.reduce((latest: any, sub: any) =>
+        !latest || sub.endDate > latest.endDate ? sub : latest, null);
+      const defaultStartDate = lastSub ? lastSub.endDate : today;
+      const isRenewal = !!lastSub;
       setSubForm({
-        packId: "", type: "", startDate: today,
+        packId: "", type: "", startDate: defaultStartDate,
         endDate: "", totalAmount: "", paidAmount: "0",
-        isRenewal: false, isTrialSession: false, paymentMethod: "cash",
+        isRenewal, isTrialSession: false, paymentMethod: "cash",
       });
     }
     setSubDialogOpen(true);
@@ -994,6 +1001,37 @@ export default function MemberProfilePage() {
                     </SelectContent>
                   </Select>
                 )}
+              </div>
+            )}
+            {!isTrialMode && subForm.isRenewal && (
+              <div className="flex items-center gap-2 rounded-lg bg-blue-500/10 border border-blue-500/30 p-3">
+                <RefreshCw className="w-4 h-4 text-blue-400 shrink-0" />
+                <div className="text-sm">
+                  <span className="font-medium text-blue-400">{t("subscriptions.renewal")}</span>
+                  <span className="text-muted-foreground ml-2">— Début auto-calculé depuis le dernier abonnement</span>
+                </div>
+                <Switch
+                  checked={subForm.isRenewal}
+                  onCheckedChange={(checked) => {
+                    const today = format(new Date(), "yyyy-MM-dd");
+                    const startDate = checked
+                      ? (() => {
+                          const allSubs: any[] = (profile as any)?.subscriptions || [];
+                          const realSubs = allSubs.filter((s: any) => !s.isTrialSession);
+                          const lastSub = realSubs.reduce((latest: any, sub: any) =>
+                            !latest || sub.endDate > latest.endDate ? sub : latest, null);
+                          return lastSub ? lastSub.endDate : today;
+                        })()
+                      : today;
+                    const pack = packsList.find((p) => p.id === subForm.packId);
+                    const endDate = pack && startDate
+                      ? format(calcEndDate(new Date(startDate), pack.durationDays), "yyyy-MM-dd")
+                      : "";
+                    setSubForm({ ...subForm, isRenewal: checked, startDate, endDate });
+                  }}
+                  className="ml-auto"
+                  data-testid="switch-sub-renewal"
+                />
               </div>
             )}
             <div className="grid grid-cols-2 gap-4">
