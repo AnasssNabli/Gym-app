@@ -60,6 +60,16 @@ Nous vous souhaitons la bienvenue au sein de la famille Fitness Center ! Nous so
 مرحباً بك مجدداً في عائلة "فيتنيس سنتر" نحن فخورون باختيارك لنا لمرافقتك في رحلتك الرياضية، ونتعهد ببذل قصارى جهدنا لنجعل من كل حصة تقضيها معنا تجربة ممتعة تمنحك الطاقة، النشاط، والدافع القوي لتحقيق كل أهدافك الصحية والبدنية.`;
 }
 
+export function buildBirthdayMessage(firstName: string): string {
+  return `🎂 Bonjour ${firstName},
+
+Toute l'équipe Fitness Center te souhaite un joyeux anniversaire 🥳 !
+On est ravis de t'avoir dans notre communauté 💛
+Continue de dépasser tes limites, on est fiers de toi 💪🚀
+
+🎉 Bonne fête à toi ! 🎉`;
+}
+
 export function buildWhatsAppUrl(phone: string, message: string): string {
   const clean = phone.replace(/\D/g, "");
   const e164 = clean.startsWith("0") ? "212" + clean.slice(1) : clean;

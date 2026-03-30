@@ -33,6 +33,7 @@ import MemberProfilePage from "@/pages/member-profile";
 import ClosuresPage from "@/pages/closures";
 import ClosureHistoryPage from "@/pages/closure-history";
 import ExpiredMembersPage from "@/pages/expired-members";
+import BirthdaysPage from "@/pages/birthdays";
 import CreditsPage from "@/pages/credits";
 import HikDevicesPage from "@/pages/hik-devices";
 import AccessControlPage from "@/pages/access-control";
@@ -80,6 +81,7 @@ function Router() {
       <Route path="/clubs" component={ClubsPage} />
       <Route path="/members" component={MembersPage} />
       <Route path="/members/expired" component={ExpiredMembersPage} />
+      <Route path="/members/birthdays" component={BirthdaysPage} />
       <Route path="/members/:id" component={MemberProfilePage} />
       <Route path="/subscriptions" component={SubscriptionsPage} />
       <Route path="/payments" component={PaymentsPage} />

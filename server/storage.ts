@@ -72,6 +72,8 @@ export interface IStorage {
   updateFixedExpense(id: string, data: Partial<InsertFixedExpense>): Promise<FixedExpense>;
   deleteFixedExpense(id: string): Promise<void>;
 
+  getBirthdayMembers(clubId: string, filter: "today" | "week" | "month"): Promise<Member[]>;
+
   getDashboardStats(clubId: string, date?: string, dateFrom?: string, dateTo?: string): Promise<any>;
   getMemberProfile(memberId: string): Promise<any>;
 
@@ -463,6 +465,37 @@ export class DatabaseStorage implements IStorage {
       paymentDetails,
       expenseDetails,
     };
+  }
+
+  async getBirthdayMembers(clubId: string, filter: "today" | "week" | "month"): Promise<Member[]> {
+    const allMembers = await this.getMembers(clubId);
+    const now = new Date();
+    const todayMonth = now.getMonth() + 1;
+    const todayDay = now.getDate();
+
+    return allMembers.filter((m) => {
+      if (!m.birthDate) return false;
+      const parts = m.birthDate.split("-");
+      if (parts.length < 3) return false;
+      const mm = parseInt(parts[1], 10);
+      const dd = parseInt(parts[2], 10);
+
+      if (filter === "today") {
+        return mm === todayMonth && dd === todayDay;
+      } else if (filter === "week") {
+        // Birthday within next 7 days (inclusive)
+        const year = now.getFullYear();
+        let birthday = new Date(year, mm - 1, dd);
+        // If already passed this year, use next year
+        const todayMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+        if (birthday < todayMidnight) birthday = new Date(year + 1, mm - 1, dd);
+        const diffMs = birthday.getTime() - todayMidnight.getTime();
+        const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
+        return diffDays >= 0 && diffDays < 7;
+      } else {
+        return mm === todayMonth;
+      }
+    });
   }
 
   async getMemberProfile(memberId: string) {

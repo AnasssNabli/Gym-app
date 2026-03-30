@@ -329,6 +329,20 @@ export async function registerRoutes(
     }
   });
 
+  app.get("/api/members/birthdays", authMiddleware, permissionMiddleware("members"), async (req, res) => {
+    try {
+      const clubId = req.query.clubId as string;
+      const filter = (req.query.filter as string) || "today";
+      if (!clubId) return res.status(400).json({ message: "clubId required" });
+      const validFilters = ["today", "week", "month"];
+      if (!validFilters.includes(filter)) return res.status(400).json({ message: "Invalid filter" });
+      const result = await storage.getBirthdayMembers(clubId, filter as "today" | "week" | "month");
+      res.json(result);
+    } catch (e: any) {
+      res.status(500).json({ message: e.message });
+    }
+  });
+
   app.get("/api/members/expired", authMiddleware, permissionMiddleware("members"), async (req, res) => {
     try {
       const clubId = req.query.clubId as string;

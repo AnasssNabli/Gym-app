@@ -99,6 +99,27 @@ A modern multi-club gym management web application with glassmorphism UI. Built 
 - **Switcher**: Globe icon in top header bar, dropdown with 3 language options
 - **Coverage**: All pages, sidebar, login, dashboard, members, subscriptions, payments, expenses, packs, closures, agents
 
+## WhatsApp Messaging
+- `client/src/lib/whatsapp.ts` - Shared helpers: `buildWelcomeMessage`, `buildBirthdayMessage`, `buildWhatsAppUrl`
+- Welcome message sent after subscription creation (both member-profile and subscriptions pages)
+- Birthday message template: personalized greeting in French with gym emojis
+
+## Birthday Feature
+- **Page**: `/members/birthdays` — shows members with birthdays today / this week / this month
+- **Sidebar**: "Anniversaires" link with cake icon under members section
+- **API**: `GET /api/members/birthdays?clubId=&filter=today|week|month`
+- Members sorted by days until birthday (today's first, highlighted in yellow)
+- Age badge shows current age and days remaining for upcoming birthdays
+- Green WhatsApp button per member; "Envoyer à tous" bulk button for today's group
+- Birthday message auto-filled: personalized with first name
+- Storage: `getBirthdayMembers(clubId, filter)` — JS-side filtering on month/day
+
+## Subscription Renewal Dates
+- When creating a new subscription, start date auto-fills from last subscription's end date
+- Auto-detects renewal (sets `isRenewal=true`) when member has prior subscriptions
+- Blue banner shown in form when renewal is detected (can be toggled off)
+- Same behavior on both Member Profile and Subscriptions pages
+
 ## Recent Changes
 - Full i18n integration: French, Arabic (RTL), English with language switcher in header
 - Added biometric access enrollment buttons (Fingerprint + Face) to member form and profile page (placeholder for device API)

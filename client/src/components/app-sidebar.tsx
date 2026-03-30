@@ -40,6 +40,7 @@ import {
   CreditCard,
   Fingerprint,
   Activity,
+  Cake,
 } from "lucide-react";
 
 const navItems = [
@@ -47,6 +48,7 @@ const navItems = [
   { titleKey: "nav.clubs", url: "/clubs", icon: Building2, permission: "clubs", needsClub: false },
   { titleKey: "nav.members", url: "/members", icon: Users, permission: "members", needsClub: true },
   { titleKey: "nav.expiredMembers", url: "/members/expired", icon: UserX, permission: "members", needsClub: true },
+  { titleKey: "nav.birthdays", url: "/members/birthdays", icon: Cake, permission: "members", needsClub: true },
   { titleKey: "nav.packs", url: "/packs", icon: Package, permission: "subscriptions", needsClub: true },
   { titleKey: "nav.payments", url: "/payments", icon: Wallet, permission: "payments", needsClub: true },
   { titleKey: "nav.credits", url: "/credits", icon: CreditCard, permission: "credits", needsClub: true },
