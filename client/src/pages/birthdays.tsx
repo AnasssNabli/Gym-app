@@ -1,10 +1,10 @@
 import { useState } from "react";
-import { useQuery, useMutation } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { authFetch, useAuth } from "@/lib/auth";
 import { queryClient } from "@/lib/queryClient";
 import { useI18n } from "@/lib/i18n";
 import type { Member } from "@shared/schema";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -54,21 +54,19 @@ function MemberBirthdayCard({
   const isToday = daysUntil === 0;
   const message = buildBirthdayMessage(member.firstName);
 
-  const sendMutation = useMutation({
-    mutationFn: async () => {
-      const newCount = (member.waSentCount || 0) + 1;
-      await authFetch(`/api/members/${member.id}`, {
-        method: "PATCH",
-        body: JSON.stringify({ waSentCount: newCount }),
-      });
-      return newCount;
-    },
-    onSuccess: (newCount) => {
-      if (member.phone) window.open(buildWhatsAppUrl(member.phone, message), "_blank");
-      onSent(member.id, newCount);
-      queryClient.invalidateQueries({ queryKey: ["/api/members"] });
-    },
-  });
+  const handleSendWa = () => {
+    if (!member.phone) return;
+    // Must open WhatsApp directly in the click handler (browser security requirement)
+    window.open(buildWhatsAppUrl(member.phone, message), "_blank");
+    // Update waSentCount in background (fire and forget)
+    const newCount = (member.waSentCount || 0) + 1;
+    authFetch(`/api/members/${member.id}`, {
+      method: "PATCH",
+      body: JSON.stringify({ waSentCount: newCount }),
+    }).then(() => {
+      queryClient.invalidateQueries({ queryKey: ["/api/members/birthdays"] });
+    }).catch(() => {});
+  };
 
   return (
     <Card
@@ -134,8 +132,7 @@ function MemberBirthdayCard({
             <Button
               size="sm"
               className="bg-green-600 hover:bg-green-700 text-white gap-2 shrink-0"
-              onClick={() => sendMutation.mutate()}
-              disabled={sendMutation.isPending}
+              onClick={handleSendWa}
               data-testid={`button-birthday-wa-${member.id}`}
             >
               <MessageCircle className="w-4 h-4" />
