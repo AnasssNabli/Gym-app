@@ -14,6 +14,7 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
+import { Switch } from "@/components/ui/switch";
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter,
 } from "@/components/ui/dialog";
@@ -49,6 +50,7 @@ export default function MembersPage() {
     accessCode: "", gender: "" as string, address: "" as string, notes: "" as string,
     registrationDate: new Date().toISOString(),
     photo: "" as string,
+    isBeginner: false,
   });
   const [uploading, setUploading] = useState(false);
 
@@ -99,7 +101,7 @@ export default function MembersPage() {
 
   const openCreate = () => {
     setEditing(null);
-    setForm({ firstName: "", lastName: "", phone: "", cin: "", birthDate: "", status: "inactive", accessCode: "", gender: "", address: "", notes: "", registrationDate: new Date().toISOString(), photo: "" });
+    setForm({ firstName: "", lastName: "", phone: "", cin: "", birthDate: "", status: "inactive", accessCode: "", gender: "", address: "", notes: "", registrationDate: new Date().toISOString(), photo: "", isBeginner: false });
     setDialogOpen(true);
   };
 
@@ -111,6 +113,7 @@ export default function MembersPage() {
       status: m.status, accessCode: m.accessCode,
       gender: m.gender || "", address: (m as any).address || "", notes: m.notes || "",
       registrationDate: m.registrationDate || "", photo: m.photo || "",
+      isBeginner: !!(m as any).isBeginner,
     });
     setDialogOpen(true);
   };
@@ -317,13 +320,20 @@ export default function MembersPage() {
                     <h3 className="font-semibold text-base" data-testid={`text-member-name-${m.id}`}>
                       {m.firstName} {m.lastName}
                     </h3>
-                    <Badge
-                      variant={m.status === "active" ? "default" : "destructive"}
-                      className={m.status === "active" ? "bg-green-600 text-white no-default-hover-elevate" : "no-default-hover-elevate"}
-                      data-testid={`badge-member-status-${m.id}`}
-                    >
-                      {m.status === "active" ? t("common.active") : t("common.inactive")}
-                    </Badge>
+                    <div className="flex flex-wrap gap-1 justify-center">
+                      <Badge
+                        variant={m.status === "active" ? "default" : "destructive"}
+                        className={m.status === "active" ? "bg-green-600 text-white no-default-hover-elevate" : "no-default-hover-elevate"}
+                        data-testid={`badge-member-status-${m.id}`}
+                      >
+                        {m.status === "active" ? t("common.active") : t("common.inactive")}
+                      </Badge>
+                      {(m as any).isBeginner && (
+                        <Badge className="bg-amber-500 text-white no-default-hover-elevate" data-testid={`badge-member-beginner-${m.id}`}>
+                          🔰 {t("members.beginnerBadge")}
+                        </Badge>
+                      )}
+                    </div>
                   </div>
                   <p className="text-sm text-muted-foreground" data-testid={`text-member-phone-${m.id}`}>
                     {m.phone || t("profile.noPhone")}
@@ -540,6 +550,20 @@ export default function MembersPage() {
                   placeholder="Additional notes about this member..."
                   className="member-dialog-input resize-none"
                   rows={3}
+                />
+              </div>
+
+              <div className="flex items-center justify-between rounded-lg border border-amber-500/30 bg-amber-500/5 p-3">
+                <div className="space-y-0.5">
+                  <Label className="text-sm font-semibold flex items-center gap-2">
+                    <span>🔰</span> {t("members.beginner")}
+                  </Label>
+                  <p className="text-xs text-muted-foreground">{t("members.beginnerHint")}</p>
+                </div>
+                <Switch
+                  checked={form.isBeginner}
+                  onCheckedChange={(v) => setForm({ ...form, isBeginner: v })}
+                  data-testid="switch-member-beginner"
                 />
               </div>
 

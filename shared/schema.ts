@@ -49,6 +49,7 @@ export const members = pgTable("members", {
   notes: text("notes"),
   balance: numeric("balance", { precision: 10, scale: 2 }).default("0"),
   waSentCount: integer("wa_sent_count").default(0),
+  isBeginner: boolean("is_beginner").default(false),
 });
 
 export const subscriptions = pgTable("subscriptions", {
