@@ -687,6 +687,17 @@ export async function registerRoutes(
     }
   });
 
+  app.get("/api/analytics", authMiddleware, adminMiddleware, async (req, res) => {
+    try {
+      const clubId = req.query.clubId as string;
+      if (!clubId) return res.status(400).json({ message: "clubId required" });
+      const data = await storage.getAnalytics(clubId);
+      res.json(data);
+    } catch (err: any) {
+      res.status(500).json({ message: err.message });
+    }
+  });
+
   app.get("/api/closures", authMiddleware, permissionMiddleware("closures"), async (req, res) => {
     try {
       const clubId = req.query.clubId as string;

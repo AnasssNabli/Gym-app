@@ -37,6 +37,7 @@ import BirthdaysPage from "@/pages/birthdays";
 import CreditsPage from "@/pages/credits";
 import HikDevicesPage from "@/pages/hik-devices";
 import AccessControlPage from "@/pages/access-control";
+import AnalyticsPage from "@/pages/analytics";
 
 function ThemeToggle() {
   const { theme, toggleTheme } = useTheme();
@@ -93,6 +94,7 @@ function Router() {
       <Route path="/agents" component={AgentsPage} />
       <Route path="/hik" component={HikDevicesPage} />
       <Route path="/access" component={AccessControlPage} />
+      <Route path="/analytics" component={AnalyticsPage} />
       <Route component={NotFound} />
     </Switch>
   );

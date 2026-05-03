@@ -76,6 +76,7 @@ export interface IStorage {
 
   getDashboardStats(clubId: string, date?: string, dateFrom?: string, dateTo?: string): Promise<any>;
   getMemberProfile(memberId: string): Promise<any>;
+  getAnalytics(clubId: string): Promise<any>;
 
   getHikDevices(clubId: string): Promise<HikDevice[]>;
   getHikDevice(id: string): Promise<HikDevice | undefined>;
@@ -756,6 +757,280 @@ export class DatabaseStorage implements IStorage {
       activeMembers,
       renewalPercent,
       netProfit,
+    };
+  }
+
+  async getAnalytics(clubId: string) {
+    const today = new Date().toISOString().split("T")[0];
+    const todayDate = new Date(today + "T00:00:00");
+
+    const addDays = (d: Date, n: number) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
+    const isoDate = (d: Date) => d.toISOString().split("T")[0];
+    const monthKey = (d: string) => (d.includes("T") ? d.split("T")[0] : d).substring(0, 7);
+
+    const monthStart = today.substring(0, 7) + "-01";
+    const prevMonthDate = new Date(today);
+    prevMonthDate.setMonth(prevMonthDate.getMonth() - 1);
+    const prevMonthStart = isoDate(prevMonthDate).substring(0, 7) + "-01";
+    const prevMonthEnd = (() => {
+      const d = new Date(monthStart + "T00:00:00");
+      d.setDate(d.getDate() - 1);
+      return isoDate(d);
+    })();
+
+    const [allMembers, allSubs, allPayments, allExpenses, allPacks, allLogs] = await Promise.all([
+      db.select().from(members).where(eq(members.clubId, clubId)),
+      db.select().from(subscriptions).where(eq(subscriptions.clubId, clubId)),
+      db.select().from(payments).where(eq(payments.clubId, clubId)),
+      db.select().from(expenses).where(eq(expenses.clubId, clubId)),
+      db.select().from(packs).where(eq(packs.clubId, clubId)),
+      db.select().from(accessLogs).where(eq(accessLogs.clubId, clubId)),
+    ]);
+
+    const normDate = (d: string) => (d.includes("T") ? d.split("T")[0] : d);
+
+    // 1. KPI OVERVIEW (this month vs last month)
+    const monthRevenue = allPayments.filter(p => normDate(p.date) >= monthStart).reduce((s, p) => s + parseFloat(p.amount), 0);
+    const prevMonthRevenue = allPayments.filter(p => { const d = normDate(p.date); return d >= prevMonthStart && d <= prevMonthEnd; }).reduce((s, p) => s + parseFloat(p.amount), 0);
+    const monthExpenses = allExpenses.filter(e => e.date >= monthStart).reduce((s, e) => s + parseFloat(e.amount), 0);
+    const prevMonthExpenses = allExpenses.filter(e => e.date >= prevMonthStart && e.date <= prevMonthEnd).reduce((s, e) => s + parseFloat(e.amount), 0);
+    const activeMembersCount = allMembers.filter(m => m.status === "active").length;
+    const monthNewSignups = allMembers.filter(m => normDate(m.registrationDate) >= monthStart).length;
+    const prevMonthNewSignups = allMembers.filter(m => { const d = normDate(m.registrationDate); return d >= prevMonthStart && d <= prevMonthEnd; }).length;
+    const outstandingCredits = allSubs.reduce((s, sub) => { const c = parseFloat(sub.totalAmount) - parseFloat(sub.paidAmount); return s + (c > 0 ? c : 0); }, 0);
+    const expiredLastMonth = allSubs.filter(s => s.endDate >= prevMonthStart && s.endDate <= prevMonthEnd && !s.isTrialSession).length;
+    const renewedLastMonth = allSubs.filter(s => s.isRenewal && normDate(s.startDate) >= prevMonthStart && normDate(s.startDate) <= prevMonthEnd).length;
+    const churnRate = expiredLastMonth > 0 ? Math.round(((expiredLastMonth - renewedLastMonth) / expiredLastMonth) * 100) : 0;
+
+    const kpi = {
+      revenue: { current: monthRevenue, previous: prevMonthRevenue },
+      activeMembers: { current: activeMembersCount, previous: 0 },
+      newSignups: { current: monthNewSignups, previous: prevMonthNewSignups },
+      churnRate: { current: Math.max(0, churnRate), previous: 0 },
+      netProfit: { current: monthRevenue - monthExpenses, previous: prevMonthRevenue - prevMonthExpenses },
+      outstandingCredits: { current: outstandingCredits, previous: 0 },
+    };
+
+    // 2. REVENUE FORECAST (next 30 days)
+    const next30 = isoDate(addDays(todayDate, 30));
+    const expiringSoon = allSubs.filter(s => !s.isTrialSession && s.endDate >= today && s.endDate <= next30 && s.status === "active");
+    const last90Days = isoDate(addDays(todayDate, -90));
+    const recentlyExpired = allSubs.filter(s => !s.isTrialSession && s.endDate >= last90Days && s.endDate < today);
+    const renewedRecently = recentlyExpired.filter(rs => allSubs.some(s2 => s2.memberId === rs.memberId && s2.isRenewal && normDate(s2.startDate) >= rs.endDate));
+    const renewalRate = recentlyExpired.length > 0 ? renewedRecently.length / recentlyExpired.length : 0.6;
+    const expectedFromRenewals = expiringSoon.reduce((s, sub) => s + parseFloat(sub.totalAmount) * renewalRate, 0);
+    const forecast = {
+      expectedRevenue: Math.round(expectedFromRenewals),
+      bestCase: Math.round(expiringSoon.reduce((s, sub) => s + parseFloat(sub.totalAmount), 0)),
+      worstCase: Math.round(expectedFromRenewals * 0.5),
+      renewalRate: Math.round(renewalRate * 100),
+      expiringCount: expiringSoon.length,
+      expiringList: expiringSoon
+        .sort((a, b) => a.endDate.localeCompare(b.endDate))
+        .slice(0, 30)
+        .map(s => {
+          const m = allMembers.find(mm => mm.id === s.memberId);
+          return {
+            id: s.id,
+            memberName: m ? `${m.firstName} ${m.lastName}` : "?",
+            phone: m?.phone || "",
+            endDate: s.endDate,
+            amount: parseFloat(s.totalAmount),
+            type: s.type,
+          };
+        }),
+    };
+
+    // 3. AT-RISK MEMBERS
+    const lastScanByMember = new Map<string, Date>();
+    allLogs.filter(l => l.status === "granted" && l.memberId).forEach(l => {
+      const t = new Date(l.accessTime);
+      const cur = lastScanByMember.get(l.memberId!);
+      if (!cur || t > cur) lastScanByMember.set(l.memberId!, t);
+    });
+    const sevenDaysAgo = addDays(todayDate, -7);
+    const next7 = isoDate(addDays(todayDate, 7));
+    const atRiskMap = new Map<string, any>();
+    allMembers.filter(m => m.status === "active").forEach(m => {
+      const activeSub = allSubs.find(s => s.memberId === m.id && s.status === "active" && s.endDate >= today && !s.isTrialSession);
+      if (!activeSub) return;
+      const reasons: string[] = [];
+      const lastScan = lastScanByMember.get(m.id);
+      if (!lastScan) reasons.push("noScans");
+      else if (lastScan < sevenDaysAgo) reasons.push("inactive7d");
+      if (activeSub.endDate <= next7) reasons.push("expiringSoon");
+      if (reasons.length > 0) {
+        atRiskMap.set(m.id, {
+          id: m.id,
+          memberName: `${m.firstName} ${m.lastName}`,
+          phone: m.phone || "",
+          lastScan: lastScan ? isoDate(lastScan) : null,
+          endDate: activeSub.endDate,
+          reasons,
+        });
+      }
+    });
+    const atRiskMembers = Array.from(atRiskMap.values()).sort((a, b) => a.endDate.localeCompare(b.endDate)).slice(0, 50);
+
+    // 4. TOP 20 VIP MEMBERS
+    const memberSpending = new Map<string, { total: number; count: number; firstDate: string }>();
+    allPayments.forEach(p => {
+      const ex = memberSpending.get(p.memberId);
+      const amount = parseFloat(p.amount);
+      const d = normDate(p.date);
+      if (ex) {
+        ex.total += amount;
+        ex.count += 1;
+        if (d < ex.firstDate) ex.firstDate = d;
+      } else {
+        memberSpending.set(p.memberId, { total: amount, count: 1, firstDate: d });
+      }
+    });
+    const vipMembers = Array.from(memberSpending.entries())
+      .map(([memberId, data]) => {
+        const m = allMembers.find(mm => mm.id === memberId);
+        if (!m) return null;
+        const renewals = allSubs.filter(s => s.memberId === memberId && s.isRenewal).length;
+        return {
+          id: memberId,
+          memberName: `${m.firstName} ${m.lastName}`,
+          phone: m.phone || "",
+          totalSpent: Math.round(data.total),
+          paymentCount: data.count,
+          renewals,
+          memberSince: data.firstDate,
+        };
+      })
+      .filter(Boolean)
+      .sort((a: any, b: any) => b.totalSpent - a.totalSpent)
+      .slice(0, 20);
+
+    // 5. PACK PERFORMANCE
+    const packPerformance = allPacks.map(pack => {
+      const packSubs = allSubs.filter(s => s.packId === pack.id);
+      const monthSubs = packSubs.filter(s => normDate(s.startDate) >= monthStart);
+      const renewalsForPack = packSubs.filter(s => s.isRenewal).length;
+      const totalRevenue = packSubs.reduce((sum, s) => sum + parseFloat(s.totalAmount), 0);
+      const renewalRatePack = packSubs.length > 0 ? Math.round((renewalsForPack / packSubs.length) * 100) : 0;
+      return {
+        id: pack.id,
+        name: pack.name,
+        price: parseFloat(pack.price),
+        durationDays: pack.durationDays,
+        monthSold: monthSubs.length,
+        totalSold: packSubs.length,
+        totalRevenue: Math.round(totalRevenue),
+        renewalRate: renewalRatePack,
+      };
+    }).sort((a, b) => b.totalRevenue - a.totalRevenue);
+
+    // 6. P&L (last 12 months)
+    const pnl: any[] = [];
+    for (let i = 11; i >= 0; i--) {
+      const d = new Date(today);
+      d.setDate(1);
+      d.setMonth(d.getMonth() - i);
+      const mk = isoDate(d).substring(0, 7);
+      const mEnd = new Date(d); mEnd.setMonth(mEnd.getMonth() + 1); mEnd.setDate(0);
+      const mEndStr = isoDate(mEnd);
+      const mStart = mk + "-01";
+      const inc = allPayments.filter(p => { const dd = normDate(p.date); return dd >= mStart && dd <= mEndStr; }).reduce((s, p) => s + parseFloat(p.amount), 0);
+      const exp = allExpenses.filter(e => e.date >= mStart && e.date <= mEndStr).reduce((s, e) => s + parseFloat(e.amount), 0);
+      pnl.push({
+        month: mk,
+        income: Math.round(inc),
+        expenses: Math.round(exp),
+        netProfit: Math.round(inc - exp),
+        margin: inc > 0 ? Math.round(((inc - exp) / inc) * 100) : 0,
+      });
+    }
+
+    // 7. PEAK HOURS HEATMAP (last 30 days)
+    const heatmap: number[][] = Array.from({ length: 7 }, () => Array(24).fill(0));
+    const last30Date = addDays(todayDate, -30);
+    allLogs.filter(l => l.status === "granted" && new Date(l.accessTime) >= last30Date).forEach(l => {
+      const t = new Date(l.accessTime);
+      const day = t.getDay() === 0 ? 6 : t.getDay() - 1;
+      heatmap[day][t.getHours()] += 1;
+    });
+
+    // 8. CONVERSION FUNNEL (this month)
+    const monthTrials = allSubs.filter(s => s.isTrialSession && normDate(s.startDate) >= monthStart);
+    const trialMemberIds = new Set(monthTrials.map(t => t.memberId));
+    const convertedTrials = Array.from(trialMemberIds).filter(memberId => {
+      const trialDates = monthTrials.filter(t => t.memberId === memberId).map(t => t.startDate).sort();
+      const earliestTrial = trialDates[0];
+      return allSubs.some(s => s.memberId === memberId && !s.isTrialSession && normDate(s.startDate) >= earliestTrial);
+    });
+    const convertedCount = convertedTrials.length;
+    const totalTrialMembers = trialMemberIds.size;
+    const conversionRate = totalTrialMembers > 0 ? Math.round((convertedCount / totalTrialMembers) * 100) : 0;
+    const unconvertedTrials = Array.from(trialMemberIds)
+      .filter(id => !convertedTrials.includes(id))
+      .map(id => {
+        const m = allMembers.find(mm => mm.id === id);
+        return m ? { id, memberName: `${m.firstName} ${m.lastName}`, phone: m.phone || "" } : null;
+      })
+      .filter(Boolean)
+      .slice(0, 20);
+    const avgPackPrice = allPacks.length > 0 ? allPacks.reduce((s, p) => s + parseFloat(p.price), 0) / allPacks.length : 200;
+    const conversionFunnel = {
+      totalTrials: monthTrials.length,
+      uniqueTrialMembers: totalTrialMembers,
+      converted: convertedCount,
+      notConverted: totalTrialMembers - convertedCount,
+      conversionRate,
+      revenueLost: Math.round((totalTrialMembers - convertedCount) * avgPackPrice),
+      unconvertedList: unconvertedTrials,
+    };
+
+    // 9. COHORT RETENTION (last 12 cohorts)
+    const cohorts: any[] = [];
+    for (let i = 11; i >= 0; i--) {
+      const d = new Date(today);
+      d.setDate(1);
+      d.setMonth(d.getMonth() - i);
+      const mk = isoDate(d).substring(0, 7);
+      const cohortMembers = allMembers.filter(m => normDate(m.registrationDate).startsWith(mk));
+      if (cohortMembers.length === 0) continue;
+      const checkRetention = (monthsLater: number) => {
+        const checkDate = new Date(d);
+        checkDate.setMonth(checkDate.getMonth() + monthsLater);
+        if (checkDate > todayDate) return null;
+        const checkStr = isoDate(checkDate);
+        const stillActive = cohortMembers.filter(m => allSubs.some(s => s.memberId === m.id && !s.isTrialSession && s.startDate <= checkStr && s.endDate >= checkStr)).length;
+        return Math.round((stillActive / cohortMembers.length) * 100);
+      };
+      cohorts.push({
+        month: mk,
+        size: cohortMembers.length,
+        m1: checkRetention(1),
+        m3: checkRetention(3),
+        m6: checkRetention(6),
+        m12: checkRetention(12),
+      });
+    }
+
+    // EXPENSES BY CATEGORY (this month)
+    const expByCat = new Map<string, number>();
+    allExpenses.filter(e => e.date >= monthStart).forEach(e => {
+      expByCat.set(e.category, (expByCat.get(e.category) || 0) + parseFloat(e.amount));
+    });
+    const expensesByCategory = Array.from(expByCat.entries()).map(([category, amount]) => ({ category, amount: Math.round(amount) })).sort((a, b) => b.amount - a.amount);
+
+    return {
+      generatedAt: new Date().toISOString(),
+      period: { today, monthStart, prevMonthStart, prevMonthEnd },
+      kpi,
+      forecast,
+      atRiskMembers,
+      vipMembers,
+      packPerformance,
+      pnl,
+      heatmap,
+      conversionFunnel,
+      cohorts,
+      expensesByCategory,
     };
   }
 

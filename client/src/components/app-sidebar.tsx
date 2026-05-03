@@ -41,10 +41,12 @@ import {
   Fingerprint,
   Activity,
   Cake,
+  BarChart3,
 } from "lucide-react";
 
 const navItems = [
   { titleKey: "nav.dashboard", url: "/", icon: LayoutDashboard, permission: "dashboard", needsClub: false },
+  { titleKey: "nav.analytics", url: "/analytics", icon: BarChart3, permission: "admin", needsClub: true },
   { titleKey: "nav.clubs", url: "/clubs", icon: Building2, permission: "clubs", needsClub: false },
   { titleKey: "nav.members", url: "/members", icon: Users, permission: "members", needsClub: true },
   { titleKey: "nav.expiredMembers", url: "/members/expired", icon: UserX, permission: "members", needsClub: true },
