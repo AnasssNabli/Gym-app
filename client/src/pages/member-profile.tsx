@@ -624,6 +624,37 @@ export default function MemberProfilePage() {
                     {t("profile.code")}: {member.accessCode}
                   </p>
                 </div>
+                <div className="w-full mt-2 p-3 rounded-lg border border-primary/30 bg-primary/5">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="text-xs text-muted-foreground">{t("referrals.myCode")}</p>
+                      <p className="font-mono font-bold text-primary" data-testid="text-referral-code">REF-{member.memberNumber}</p>
+                    </div>
+                    <div className="flex gap-1.5 shrink-0">
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => {
+                          navigator.clipboard.writeText(`REF-${member.memberNumber}`);
+                          toast({ title: t("referrals.copied") });
+                        }}
+                        data-testid="button-copy-referral"
+                      >
+                        {t("common.copy")}
+                      </Button>
+                      {member.phone && (
+                        <Button
+                          size="sm"
+                          className="bg-green-600 hover:bg-green-700 text-white"
+                          onClick={() => window.open(buildWhatsAppUrl(member.phone!, `🎁 Mon code de parrainage à la salle: REF-${member.memberNumber}\nUtilise-le lors de ton inscription: tu auras +7 jours offerts, et moi aussi ! 💪`), "_blank")}
+                          data-testid="button-share-referral"
+                        >
+                          <MessageCircle className="w-4 h-4" />
+                        </Button>
+                      )}
+                    </div>
+                  </div>
+                </div>
                 {user?.role === "admin" && hikDevices.length > 0 && (
                   <div className="flex gap-2 mt-3">
                     <Button

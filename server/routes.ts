@@ -405,6 +405,18 @@ export async function registerRoutes(
     }
   });
 
+  app.get("/api/referrals", authMiddleware, permissionMiddleware("members"), async (req, res) => {
+    try {
+      const clubId = req.query.clubId as string;
+      if (!clubId) return res.status(400).json({ message: "clubId required" });
+      const list = await storage.getReferrals(clubId);
+      const leaderboard = await storage.getReferralLeaderboard(clubId);
+      res.json({ list, leaderboard });
+    } catch (err: any) {
+      res.status(500).json({ message: err.message });
+    }
+  });
+
   app.get("/api/members/qr/:code", async (req, res) => {
     try {
       const qr = await QRCode.toDataURL(req.params.code, { width: 300, margin: 2 });
@@ -452,7 +464,15 @@ export async function registerRoutes(
           date: new Date().toISOString().split("T")[0],
         });
       }
-      res.json(sub);
+      let referralReward = null;
+      if (!isTrialSession && sub.memberId) {
+        try {
+          referralReward = await storage.applyReferralReward(sub.memberId);
+        } catch (e) {
+          console.error("Referral reward error:", e);
+        }
+      }
+      res.json({ ...sub, referralReward });
     } catch (err: any) {
       res.status(500).json({ message: err.message });
     }

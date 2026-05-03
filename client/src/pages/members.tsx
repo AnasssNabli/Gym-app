@@ -47,7 +47,7 @@ export default function MembersPage() {
   const [form, setForm] = useState({
     firstName: "", lastName: "", phone: "", cin: "",
     birthDate: "", status: "inactive" as "active" | "inactive",
-    accessCode: "", gender: "" as string, address: "" as string, notes: "" as string,
+    accessCode: "", gender: "" as string, address: "" as string, notes: "" as string, referralCode: "" as string,
     registrationDate: new Date().toISOString(),
     photo: "" as string,
     isBeginner: false,
@@ -101,7 +101,7 @@ export default function MembersPage() {
 
   const openCreate = () => {
     setEditing(null);
-    setForm({ firstName: "", lastName: "", phone: "", cin: "", birthDate: "", status: "inactive", accessCode: "", gender: "", address: "", notes: "", registrationDate: new Date().toISOString(), photo: "", isBeginner: false });
+    setForm({ firstName: "", lastName: "", phone: "", cin: "", birthDate: "", status: "inactive", accessCode: "", gender: "", address: "", notes: "", referralCode: "", registrationDate: new Date().toISOString(), photo: "", isBeginner: false });
     setDialogOpen(true);
   };
 
@@ -552,6 +552,22 @@ export default function MembersPage() {
                   rows={3}
                 />
               </div>
+
+              {!editing && (
+                <div className="space-y-1.5">
+                  <Label className="text-sm font-semibold flex items-center gap-2">
+                    🎁 {t("members.referralCode")}
+                  </Label>
+                  <Input
+                    data-testid="input-member-referral"
+                    value={form.referralCode}
+                    onChange={(e) => setForm({ ...form, referralCode: e.target.value })}
+                    placeholder="REF-123"
+                    className="member-dialog-input"
+                  />
+                  <p className="text-xs text-muted-foreground">{t("members.referralCodeHint")}</p>
+                </div>
+              )}
 
               <div className="flex items-center justify-between rounded-lg border border-amber-500/30 bg-amber-500/5 p-3">
                 <div className="space-y-0.5">

@@ -50,6 +50,8 @@ export const members = pgTable("members", {
   balance: numeric("balance", { precision: 10, scale: 2 }).default("0"),
   waSentCount: integer("wa_sent_count").default(0),
   isBeginner: boolean("is_beginner").default(false),
+  referredById: varchar("referred_by_id"),
+  referralRewardApplied: boolean("referral_reward_applied").default(false),
 });
 
 export const subscriptions = pgTable("subscriptions", {
@@ -167,7 +169,9 @@ export const insertUserSchema = createInsertSchema(users).pick({ username: true,
   clubId: z.string().optional().nullable(),
 });
 export const insertClubSchema = createInsertSchema(clubs).omit({ id: true });
-export const insertMemberSchema = createInsertSchema(members).omit({ id: true });
+export const insertMemberSchema = createInsertSchema(members).omit({ id: true }).extend({
+  referralCode: z.string().optional(),
+});
 export const insertSubscriptionSchema = createInsertSchema(subscriptions).omit({ id: true });
 export const insertPaymentSchema = createInsertSchema(payments).omit({ id: true });
 export const insertExpenseSchema = createInsertSchema(expenses).omit({ id: true });

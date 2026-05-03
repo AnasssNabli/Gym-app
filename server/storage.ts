@@ -27,6 +27,10 @@ export interface IStorage {
   getMember(id: string): Promise<Member | undefined>;
   getMemberByAccessCode(clubId: string, accessCode: string): Promise<Member | undefined>;
   createMember(member: InsertMember): Promise<Member>;
+  getMemberByNumber(clubId: string, memberNumber: number): Promise<Member | undefined>;
+  applyReferralReward(memberId: string): Promise<{ referrerId: string; referrerExtended: boolean } | null>;
+  getReferrals(clubId: string): Promise<any[]>;
+  getReferralLeaderboard(clubId: string): Promise<any[]>;
   updateMember(id: string, member: Partial<InsertMember>): Promise<Member>;
   deleteMember(id: string): Promise<void>;
 
@@ -185,8 +189,97 @@ export class DatabaseStorage implements IStorage {
   }
 
   async createMember(member: InsertMember) {
-    const [created] = await db.insert(members).values(member).returning();
+    const { referralCode, ...rest } = member as any;
+    let referredById: string | null = null;
+    if (referralCode && typeof referralCode === "string") {
+      const code = referralCode.trim().toUpperCase().replace(/^REF[-]?/, "");
+      const num = parseInt(code, 10);
+      if (!isNaN(num) && rest.clubId) {
+        const all = await db.select().from(members).where(eq(members.clubId, rest.clubId));
+        const referrer = all.find(m => m.memberNumber === num);
+        if (referrer) referredById = referrer.id;
+      }
+    }
+    const [created] = await db.insert(members).values({ ...rest, referredById }).returning();
     return created;
+  }
+
+  async getMemberByNumber(clubId: string, memberNumber: number) {
+    const all = await db.select().from(members).where(eq(members.clubId, clubId));
+    return all.find(m => m.memberNumber === memberNumber);
+  }
+
+  async applyReferralReward(memberId: string) {
+    const [member] = await db.select().from(members).where(eq(members.id, memberId));
+    if (!member || !member.referredById || member.referralRewardApplied) return null;
+    const today = new Date().toISOString().split("T")[0];
+    const memberSubs = await db.select().from(subscriptions)
+      .where(and(eq(subscriptions.memberId, memberId)))
+      .orderBy(desc(subscriptions.endDate));
+    const newestSub = memberSubs.find(s => !s.isTrialSession);
+    if (!newestSub) return null;
+    const extendDate = (dateStr: string): string => {
+      const d = new Date(dateStr);
+      d.setDate(d.getDate() + 7);
+      return d.toISOString().split("T")[0];
+    };
+    await db.update(subscriptions).set({ endDate: extendDate(newestSub.endDate) }).where(eq(subscriptions.id, newestSub.id));
+    const referrerSubs = await db.select().from(subscriptions)
+      .where(and(
+        eq(subscriptions.memberId, member.referredById),
+        eq(subscriptions.status, "active"),
+        gte(subscriptions.endDate, today),
+      ))
+      .orderBy(desc(subscriptions.endDate));
+    const refSub = referrerSubs.find(s => !s.isTrialSession) || referrerSubs[0];
+    if (refSub) {
+      await db.update(subscriptions).set({ endDate: extendDate(refSub.endDate) }).where(eq(subscriptions.id, refSub.id));
+    }
+    await db.update(members).set({ referralRewardApplied: true }).where(eq(members.id, memberId));
+    return { referrerId: member.referredById, referrerExtended: !!refSub };
+  }
+
+  async getReferrals(clubId: string) {
+    const all = await db.select().from(members).where(eq(members.clubId, clubId));
+    const byId = new Map(all.map(m => [m.id, m]));
+    const referred = all.filter(m => m.referredById);
+    return referred.map(m => {
+      const ref = byId.get(m.referredById!);
+      return {
+        id: m.id,
+        referredName: `${m.firstName} ${m.lastName}`,
+        referredNumber: m.memberNumber,
+        referrerId: m.referredById,
+        referrerName: ref ? `${ref.firstName} ${ref.lastName}` : "—",
+        referrerNumber: ref?.memberNumber || null,
+        rewardApplied: !!m.referralRewardApplied,
+      };
+    });
+  }
+
+  async getReferralLeaderboard(clubId: string) {
+    const all = await db.select().from(members).where(eq(members.clubId, clubId));
+    const counts = new Map<string, { total: number; rewarded: number }>();
+    for (const m of all) {
+      if (!m.referredById) continue;
+      const c = counts.get(m.referredById) || { total: 0, rewarded: 0 };
+      c.total++;
+      if (m.referralRewardApplied) c.rewarded++;
+      counts.set(m.referredById, c);
+    }
+    const result = Array.from(counts.entries()).map(([id, c]) => {
+      const ref = all.find(m => m.id === id);
+      return {
+        id,
+        memberName: ref ? `${ref.firstName} ${ref.lastName}` : "—",
+        memberNumber: ref?.memberNumber || null,
+        phone: ref?.phone || null,
+        totalReferrals: c.total,
+        rewardedReferrals: c.rewarded,
+      };
+    });
+    result.sort((a, b) => b.totalReferrals - a.totalReferrals);
+    return result;
   }
 
   async updateMember(id: string, data: Partial<InsertMember>) {
