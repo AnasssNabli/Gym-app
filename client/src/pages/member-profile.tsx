@@ -278,7 +278,7 @@ export default function MemberProfilePage() {
   const [subForm, setSubForm] = useState({
     packId: "", type: "", startDate: format(new Date(), "yyyy-MM-dd"),
     endDate: "", totalAmount: "", paidAmount: "0", isRenewal: false, isTrialSession: false,
-    paymentMethod: "cash",
+    paymentMethod: "cash", discount: "0",
   });
 
   const { data: packsList = [] } = useQuery<Pack[]>({
@@ -440,9 +440,22 @@ export default function MemberProfilePage() {
     const pack = packsList.find((p) => p.id === packId);
     if (pack && subForm.startDate) {
       const endDate = format(calcEndDate(new Date(subForm.startDate), pack.durationDays), "yyyy-MM-dd");
-      setSubForm({ ...subForm, packId, type: pack.name, endDate, totalAmount: pack.price });
+      const discountVal = parseFloat(subForm.discount || "0") || 0;
+      const total = Math.max(0, parseFloat(pack.price) - discountVal);
+      setSubForm({ ...subForm, packId, type: pack.name, endDate, totalAmount: total.toFixed(2) });
     } else {
       setSubForm({ ...subForm, packId, type: "", endDate: "", totalAmount: "" });
+    }
+  };
+
+  const handleSubDiscountChange = (value: string) => {
+    const pack = packsList.find((p) => p.id === subForm.packId);
+    if (pack) {
+      const discountVal = parseFloat(value || "0") || 0;
+      const total = Math.max(0, parseFloat(pack.price) - discountVal);
+      setSubForm({ ...subForm, discount: value, totalAmount: total.toFixed(2) });
+    } else {
+      setSubForm({ ...subForm, discount: value });
     }
   };
 
@@ -469,7 +482,7 @@ export default function MemberProfilePage() {
       setSubForm({
         packId: "", type: "Séance Essai", startDate: today,
         endDate, totalAmount: TRIAL_PRICE.toString(), paidAmount: TRIAL_PRICE.toString(),
-        isRenewal: false, isTrialSession: true, paymentMethod: "cash",
+        isRenewal: false, isTrialSession: true, paymentMethod: "cash", discount: "0",
       });
     } else {
       // Auto-detect renewal: use last subscription's end date as start date
@@ -482,7 +495,7 @@ export default function MemberProfilePage() {
       setSubForm({
         packId: "", type: "", startDate: defaultStartDate,
         endDate: "", totalAmount: "", paidAmount: "0",
-        isRenewal, isTrialSession: false, paymentMethod: "cash",
+        isRenewal, isTrialSession: false, paymentMethod: "cash", discount: "0",
       });
     }
     setSubDialogOpen(true);
@@ -1075,6 +1088,22 @@ export default function MemberProfilePage() {
                 <Input type="date" value={subForm.endDate} readOnly className="bg-muted/30 cursor-not-allowed" data-testid="input-sub-end" />
               </div>
             </div>
+            {!isTrialMode && (
+              <div className="space-y-2">
+                <Label className="flex items-center gap-1.5">🎟️ {t("subscriptions.discount")} (MAD)</Label>
+                <Input
+                  data-testid="input-sub-discount"
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  value={subForm.discount}
+                  onChange={(e) => handleSubDiscountChange(e.target.value)}
+                  placeholder="0"
+                  disabled={!subForm.packId}
+                />
+                <p className="text-xs text-muted-foreground">{t("subscriptions.discountHint")}</p>
+              </div>
+            )}
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label>{t("subscriptions.totalAmount")}</Label>
@@ -1082,12 +1111,16 @@ export default function MemberProfilePage() {
                   type="number"
                   step="0.01"
                   value={subForm.totalAmount}
-                  onChange={(e) => setSubForm({ ...subForm, totalAmount: e.target.value })}
-                  placeholder={!isTrialMode && !subForm.packId ? "Sélectionnez un forfait" : "0"}
-                  readOnly={isTrialMode}
-                  className={isTrialMode ? "bg-muted/30 cursor-not-allowed" : ""}
+                  readOnly
+                  placeholder={!isTrialMode && !subForm.packId ? t("subscriptions.selectPackFirst") : "0"}
+                  className="bg-muted/30 cursor-not-allowed"
                   data-testid="input-sub-total"
                 />
+                {!isTrialMode && subForm.packId && parseFloat(subForm.discount || "0") > 0 && (
+                  <p className="text-xs text-amber-500">
+                    {t("subscriptions.afterDiscount")}: −{parseFloat(subForm.discount).toFixed(2)} MAD
+                  </p>
+                )}
               </div>
               <div className="space-y-2">
                 <Label>{t("subscriptions.paidAmount")}</Label>
