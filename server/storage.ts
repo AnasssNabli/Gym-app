@@ -1,5 +1,5 @@
 import { db } from "./db";
-import { eq, and, sql, gte, lte, desc, ne } from "drizzle-orm";
+import { eq, and, sql, gte, lte, desc, ne, inArray } from "drizzle-orm";
 import {
   users, clubs, members, subscriptions, payments, expenses, accessLogs, packs, dailyClosures, fixedExpenses, hikDevices,
   type InsertUser, type User, type InsertClub, type Club,
@@ -161,15 +161,28 @@ export class DatabaseStorage implements IStorage {
         }
       }
     }
+    // Batch any status corrections into two single SQL UPDATEs and fire them
+    // in the background (no await) instead of one round-trip per member. The
+    // previous loop did N awaited UPDATEs on every list read — a major
+    // PostgreSQL compute hotspot, especially because /api/hik/attendance
+    // calls getMembers() on every refresh.
+    const toDeactivate: string[] = [];
+    const toActivate: string[] = [];
     for (const m of membersList) {
       const shouldBeActive = hasActiveSub.has(m.id);
       if (m.status === "active" && !shouldBeActive) {
-        await db.update(members).set({ status: "inactive" }).where(eq(members.id, m.id));
         m.status = "inactive";
+        toDeactivate.push(m.id);
       } else if (m.status === "inactive" && shouldBeActive) {
-        await db.update(members).set({ status: "active" }).where(eq(members.id, m.id));
         m.status = "active";
+        toActivate.push(m.id);
       }
+    }
+    if (toDeactivate.length) {
+      db.update(members).set({ status: "inactive" }).where(inArray(members.id, toDeactivate)).catch(() => {});
+    }
+    if (toActivate.length) {
+      db.update(members).set({ status: "active" }).where(inArray(members.id, toActivate)).catch(() => {});
     }
     return membersList.map(m => ({
       ...m,
@@ -605,13 +618,17 @@ export class DatabaseStorage implements IStorage {
       s.status === "active" && s.startDate <= today && s.endDate >= today
     );
 
+    // Auto-correct member status if it drifts. We update local object
+    // immediately and fire the DB write in the background (no await) so we
+    // don't block the response. Read-write-on-every-read was a major
+    // contributor to PostgreSQL compute usage.
     const shouldBeActive = activeSubs.length > 0;
     if (member.status === "active" && !shouldBeActive) {
-      await db.update(members).set({ status: "inactive" }).where(eq(members.id, member.id));
       member.status = "inactive";
+      db.update(members).set({ status: "inactive" }).where(eq(members.id, member.id)).catch(() => {});
     } else if (member.status === "inactive" && shouldBeActive) {
-      await db.update(members).set({ status: "active" }).where(eq(members.id, member.id));
       member.status = "active";
+      db.update(members).set({ status: "active" }).where(eq(members.id, member.id)).catch(() => {});
     }
 
     const totalSubscriptions = memberSubs.reduce((sum, s) => sum + parseFloat(s.totalAmount), 0);

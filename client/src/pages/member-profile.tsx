@@ -143,7 +143,7 @@ export default function MemberProfilePage() {
     pollRef.current = setInterval(async () => {
       const frame = await fetchFrame(deviceId);
       if (frame.ok) setLiveFrameSrc(frame.src);
-    }, 1200);
+    }, 2500);
   }, [fetchFrame]);
 
   const stopLiveFeed = useCallback(() => {

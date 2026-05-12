@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { pgTable, text, varchar, integer, serial, date, timestamp, numeric, pgEnum, boolean } from "drizzle-orm/pg-core";
+import { pgTable, text, varchar, integer, serial, date, timestamp, numeric, pgEnum, boolean, index } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
@@ -52,7 +52,10 @@ export const members = pgTable("members", {
   isBeginner: boolean("is_beginner").default(false),
   referredById: varchar("referred_by_id"),
   referralRewardApplied: boolean("referral_reward_applied").default(false),
-});
+}, (t) => ({
+  clubIdx: index("members_club_id_idx").on(t.clubId),
+  accessCodeIdx: index("members_access_code_idx").on(t.clubId, t.accessCode),
+}));
 
 export const subscriptions = pgTable("subscriptions", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
@@ -68,7 +71,11 @@ export const subscriptions = pgTable("subscriptions", {
   isRenewal: boolean("is_renewal").default(false),
   isTrialSession: boolean("is_trial_session").default(false),
   createdAt: text("created_at"),
-});
+}, (t) => ({
+  clubIdx: index("subscriptions_club_id_idx").on(t.clubId),
+  memberIdx: index("subscriptions_member_id_idx").on(t.memberId),
+  endDateIdx: index("subscriptions_end_date_idx").on(t.clubId, t.endDate),
+}));
 
 export const payments = pgTable("payments", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
@@ -81,7 +88,11 @@ export const payments = pgTable("payments", {
   comment: text("comment"),
   date: text("date").notNull(),
   createdAt: timestamp("created_at").defaultNow(),
-});
+}, (t) => ({
+  clubIdx: index("payments_club_id_idx").on(t.clubId),
+  memberIdx: index("payments_member_id_idx").on(t.memberId),
+  dateIdx: index("payments_date_idx").on(t.clubId, t.date),
+}));
 
 export const expenses = pgTable("expenses", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
@@ -91,7 +102,10 @@ export const expenses = pgTable("expenses", {
   amount: numeric("amount", { precision: 10, scale: 2 }).notNull(),
   date: text("date").notNull(),
   description: text("description"),
-});
+}, (t) => ({
+  clubIdx: index("expenses_club_id_idx").on(t.clubId),
+  dateIdx: index("expenses_date_idx").on(t.clubId, t.date),
+}));
 
 export const packs = pgTable("packs", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
@@ -99,7 +113,9 @@ export const packs = pgTable("packs", {
   name: text("name").notNull(),
   durationDays: integer("duration_days").notNull(),
   price: numeric("price", { precision: 10, scale: 2 }).notNull(),
-});
+}, (t) => ({
+  clubIdx: index("packs_club_id_idx").on(t.clubId),
+}));
 
 export const accessLogs = pgTable("access_logs", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
@@ -108,7 +124,11 @@ export const accessLogs = pgTable("access_logs", {
   accessCode: text("access_code").notNull(),
   accessTime: timestamp("access_time").notNull().defaultNow(),
   status: accessStatusEnum("status").notNull(),
-});
+}, (t) => ({
+  clubIdx: index("access_logs_club_id_idx").on(t.clubId),
+  memberIdx: index("access_logs_member_id_idx").on(t.memberId),
+  timeIdx: index("access_logs_time_idx").on(t.clubId, t.accessTime),
+}));
 
 export const dailyClosures = pgTable("daily_closures", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),

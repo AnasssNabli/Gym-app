@@ -64,7 +64,7 @@ export default function AccessControlPage() {
   const { user } = useAuth();
   const { toast } = useToast();
   const [activeClubId, setActiveClubId] = useState<string | null>(null);
-  const [autoRefresh, setAutoRefresh] = useState(true);
+  const [autoRefresh, setAutoRefresh] = useState(false);
   const [unlocking, setUnlocking] = useState<Record<string, boolean>>({});
   const [lastRefresh, setLastRefresh] = useState(new Date());
 
@@ -94,7 +94,7 @@ export default function AccessControlPage() {
       return res.json();
     },
     enabled: !!activeClubId && user?.role === "admin",
-    refetchInterval: autoRefresh ? 15000 : false,
+    refetchInterval: autoRefresh ? 60000 : false,
   });
 
   const handleRefresh = useCallback(() => {
@@ -168,7 +168,7 @@ export default function AccessControlPage() {
             data-testid="btn-toggle-autorefresh"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${autoRefresh ? "animate-spin" : ""}`} style={autoRefresh ? { animationDuration: "3s" } : {}} />
-            {autoRefresh ? "Auto (15s)" : "Auto OFF"}
+            {autoRefresh ? "Auto (60s)" : "Auto OFF"}
           </Button>
           <Button variant="outline" size="sm" onClick={handleRefresh} className="gap-2" data-testid="btn-refresh-attendance">
             <RefreshCw className="w-3.5 h-3.5" />

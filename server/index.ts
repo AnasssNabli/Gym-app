@@ -35,29 +35,23 @@ export function log(message: string, source = "express") {
   console.log(`${formattedTime} [${source}] ${message}`);
 }
 
+// Lightweight request logger: only log slow requests or errors in production.
+// In dev, log all API requests but WITHOUT serializing the response body
+// (the dashboard payload is ~50KB; stringifying it on every request was
+// the single biggest source of CPU + memory churn / autoscale wakeups).
+const isProd = process.env.NODE_ENV === "production";
+const SLOW_REQUEST_MS = 500;
+
 app.use((req, res, next) => {
+  if (!req.path.startsWith("/api")) return next();
   const start = Date.now();
-  const path = req.path;
-  let capturedJsonResponse: Record<string, any> | undefined = undefined;
-
-  const originalResJson = res.json;
-  res.json = function (bodyJson, ...args) {
-    capturedJsonResponse = bodyJson;
-    return originalResJson.apply(res, [bodyJson, ...args]);
-  };
-
   res.on("finish", () => {
     const duration = Date.now() - start;
-    if (path.startsWith("/api")) {
-      let logLine = `${req.method} ${path} ${res.statusCode} in ${duration}ms`;
-      if (capturedJsonResponse) {
-        logLine += ` :: ${JSON.stringify(capturedJsonResponse)}`;
-      }
-
-      log(logLine);
-    }
+    const isSlow = duration > SLOW_REQUEST_MS;
+    const isError = res.statusCode >= 400;
+    if (isProd && !isSlow && !isError) return; // silent in prod for fast OK responses
+    log(`${req.method} ${req.path} ${res.statusCode} in ${duration}ms${isSlow ? " [SLOW]" : ""}`);
   });
-
   next();
 });
 
