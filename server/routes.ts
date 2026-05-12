@@ -7,6 +7,8 @@ import jwt from "jsonwebtoken";
 import QRCode from "qrcode";
 import multer from "multer";
 import path from "path";
+import fs from "fs/promises";
+import crypto from "crypto";
 import express from "express";
 import sharp from "sharp";
 
@@ -75,7 +77,19 @@ export async function registerRoutes(
   app: Express
 ): Promise<Server> {
 
-  app.use("/uploads", express.static(path.join(process.cwd(), "uploads")));
+  // Serve uploaded photos with aggressive long-lived caching. Filenames are
+  // content-hashed (or random uuid) so they're effectively immutable — letting
+  // the browser cache photos for a year removes massive repeat traffic.
+  const uploadsDir = path.join(process.cwd(), "uploads");
+  await fs.mkdir(uploadsDir, { recursive: true }).catch(() => {});
+  app.use(
+    "/uploads",
+    express.static(uploadsDir, {
+      maxAge: "365d",
+      immutable: true,
+      etag: true,
+    }),
+  );
 
   app.post("/api/upload", authMiddleware, upload.single("photo"), async (req, res) => {
     try {
@@ -84,9 +98,13 @@ export async function registerRoutes(
         .resize(300, 300, { fit: "cover" })
         .jpeg({ quality: 80 })
         .toBuffer();
-      const base64 = compressed.toString("base64");
-      const dataUrl = `data:image/jpeg;base64,${base64}`;
-      res.json({ url: dataUrl });
+      // Save to disk under /uploads/{uuid}.jpg and return a relative URL.
+      // Storing 30KB base64 strings in PostgreSQL was the single biggest
+      // remaining bandwidth + DB compute cost — every member list query was
+      // hauling all photos through the database. Now the DB stores ~40 bytes.
+      const filename = `${crypto.randomUUID()}.jpg`;
+      await fs.writeFile(path.join(uploadsDir, filename), compressed);
+      res.json({ url: `/uploads/${filename}` });
     } catch (err) {
       res.status(500).json({ message: "Failed to process image" });
     }
@@ -448,6 +466,7 @@ export async function registerRoutes(
       const paidAmount = parseFloat(req.body.paidAmount || "0");
       const subData = { ...req.body, paidAmount: "0" };
       const sub = await storage.createSubscription(subData);
+      storage.invalidateDashboardCache(sub.clubId);
       const memberId = sub.memberId || req.body.memberId;
       if (memberId) {
         await storage.updateMember(memberId, { status: "active" });
@@ -495,6 +514,7 @@ export async function registerRoutes(
       const user = (req as any).user;
       if (user.role !== "admin") return res.status(403).json({ message: "Only admins can delete subscriptions" });
       await storage.deleteSubscription(req.params.id);
+      storage.invalidateDashboardCache();
       res.json({ success: true });
     } catch (err: any) {
       res.status(500).json({ message: err.message });
@@ -519,6 +539,7 @@ export async function registerRoutes(
         paymentData.date = paymentData.date.split("T")[0];
       }
       const payment = await storage.createPayment(paymentData);
+      storage.invalidateDashboardCache(payment.clubId);
       res.json(payment);
     } catch (err: any) {
       res.status(500).json({ message: err.message });
@@ -539,6 +560,7 @@ export async function registerRoutes(
   app.post("/api/expenses", authMiddleware, permissionMiddleware("expenses"), async (req, res) => {
     try {
       const expense = await storage.createExpense(req.body);
+      storage.invalidateDashboardCache(expense.clubId);
       res.json(expense);
     } catch (err: any) {
       res.status(500).json({ message: err.message });
@@ -557,6 +579,7 @@ export async function registerRoutes(
   app.delete("/api/expenses/:id", authMiddleware, permissionMiddleware("expenses"), async (req, res) => {
     try {
       await storage.deleteExpense(req.params.id);
+      storage.invalidateDashboardCache();
       res.json({ ok: true });
     } catch (err: any) {
       res.status(500).json({ message: err.message });

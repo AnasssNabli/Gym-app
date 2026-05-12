@@ -648,7 +648,27 @@ export class DatabaseStorage implements IStorage {
     };
   }
 
+  // Tiny in-memory TTL cache for dashboard responses. The dashboard is the
+  // single most expensive endpoint (loads all club data for aggregation) and
+  // is hit on every page load. A 30-second cache makes rapid navigation /
+  // refreshes essentially free, at the cost of 30-second stale numbers.
+  private dashboardCache = new Map<string, { at: number; data: any }>();
+  private readonly DASHBOARD_TTL_MS = 30_000;
+  invalidateDashboardCache(clubId?: string) {
+    if (clubId) {
+      for (const k of this.dashboardCache.keys()) {
+        if (k.startsWith(clubId + "|")) this.dashboardCache.delete(k);
+      }
+    } else {
+      this.dashboardCache.clear();
+    }
+  }
+
   async getDashboardStats(clubId: string, dateParam?: string, dateFrom?: string, dateTo?: string) {
+    const cacheKey = `${clubId}|${dateParam || ""}|${dateFrom || ""}|${dateTo || ""}`;
+    const cached = this.dashboardCache.get(cacheKey);
+    if (cached && Date.now() - cached.at < this.DASHBOARD_TTL_MS) return cached.data;
+
     const today = dateParam || new Date().toISOString().split("T")[0];
     const rangeFrom = dateFrom || today;
     const rangeTo = dateTo || today;
@@ -836,7 +856,7 @@ export class DatabaseStorage implements IStorage {
 
     const existingClosure = await this.getDailyClosureByDate(clubId, today);
 
-    return {
+    const result = {
       revenue: { today: rangeRevenue, week: weekRevenue, month: monthRevenue, year: yearRevenue },
       todayByMethod: rangeByMethod,
       expenses: { today: rangeExpenses, week: weekExpenses, month: monthExpenses, year: yearExpenses },
@@ -868,6 +888,8 @@ export class DatabaseStorage implements IStorage {
       renewalPercent,
       netProfit,
     };
+    this.dashboardCache.set(cacheKey, { at: Date.now(), data: result });
+    return result;
   }
 
   async getAnalytics(clubId: string) {

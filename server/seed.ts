@@ -5,17 +5,13 @@ import { users } from "@shared/schema";
 import { eq } from "drizzle-orm";
 
 export async function seed() {
+  // Fast path: if the admin user exists, assume the database is already
+  // seeded and return immediately. The previous version queried clubs and
+  // ran getMembers() (which now triggers status-correction writes) on every
+  // single server cold start — significant wasted compute on Autoscale.
   const existing = await storage.getUserByUsername("admin");
-  if (!existing) {
-    await seedAll();
-    return;
-  }
-  const clubs = await storage.getClubs();
-  if (clubs.length < 2) return;
-  const memberCount = await storage.getMembers(String(clubs[0].id));
-  if (memberCount.length === 0) {
-    await seedMembersAndData(clubs[0].id, clubs[1].id);
-  }
+  if (existing) return;
+  await seedAll();
 }
 
 async function seedAll() {
