@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { authFetch, useAuth } from "@/lib/auth";
 import { useI18n } from "@/lib/i18n";
@@ -51,6 +52,132 @@ function HeatmapCell({ value, max }: { value: number; max: number }) {
   return (
     <div className={`h-7 rounded text-[10px] flex items-center justify-center ${bg}`} title={`${value}`}>
       {value > 0 ? value : ""}
+    </div>
+  );
+}
+
+function GenderBar({ womenPct, menPct }: { womenPct: number; menPct: number }) {
+  return (
+    <div className="w-full h-3 rounded-full overflow-hidden flex bg-muted/30">
+      <div className="bg-pink-500 h-full" style={{ width: `${womenPct}%` }} />
+      <div className="bg-blue-500 h-full" style={{ width: `${menPct}%` }} />
+    </div>
+  );
+}
+
+function GenderReportTab({ activeClubId }: { activeClubId: string }) {
+  const { t } = useI18n();
+  const monthStart = new Date().toISOString().split("T")[0].substring(0, 7) + "-01";
+  const today = new Date().toISOString().split("T")[0];
+  const [from, setFrom] = useState(monthStart);
+  const [to, setTo] = useState(today);
+
+  const { data, isLoading } = useQuery<any>({
+    queryKey: ["/api/reports/gender", activeClubId, from, to],
+    queryFn: async () => {
+      const params = new URLSearchParams({ clubId: activeClubId });
+      if (from) params.set("from", from);
+      if (to) params.set("to", to);
+      const res = await authFetch(`/api/reports/gender?${params.toString()}`);
+      return res.json();
+    },
+    enabled: !!activeClubId,
+  });
+
+  return (
+    <div className="space-y-4">
+      <Card className="glass-card border print:hidden">
+        <CardContent className="p-4 flex flex-wrap items-end gap-3">
+          <div>
+            <p className="text-xs text-muted-foreground mb-1">{t("analytics.fromDate")}</p>
+            <input type="date" value={from} onChange={(e) => setFrom(e.target.value)}
+              className="bg-background border border-border rounded-md px-2 py-1.5 text-sm" data-testid="input-gender-from" />
+          </div>
+          <div>
+            <p className="text-xs text-muted-foreground mb-1">{t("analytics.toDate")}</p>
+            <input type="date" value={to} onChange={(e) => setTo(e.target.value)}
+              className="bg-background border border-border rounded-md px-2 py-1.5 text-sm" data-testid="input-gender-to" />
+          </div>
+          <Button variant="outline" size="sm" onClick={() => { setFrom(monthStart); setTo(today); }} data-testid="button-gender-month">
+            {t("analytics.thisMonth")}
+          </Button>
+          <Button variant="outline" size="sm" onClick={() => { setFrom(""); setTo(""); }} data-testid="button-gender-alltime">
+            {t("analytics.allTime")}
+          </Button>
+        </CardContent>
+      </Card>
+
+      {isLoading || !data ? (
+        <Skeleton className="h-64 w-full" />
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <Card className="glass-card border">
+            <CardHeader><CardTitle className="text-base flex items-center gap-2"><Users className="w-4 h-4" />{t("analytics.membersByGender")}</CardTitle></CardHeader>
+            <CardContent className="space-y-4">
+              <GenderBar womenPct={data.members.women.pct} menPct={data.members.men.pct} />
+              <div className="space-y-3">
+                <div className="flex items-center justify-between" data-testid="row-members-women">
+                  <span className="flex items-center gap-2"><span className="w-3 h-3 rounded-full bg-pink-500" />{t("analytics.women")}</span>
+                  <span className="text-right">
+                    <span className="font-bold">{data.members.women.count}</span>
+                    <span className="text-muted-foreground text-sm"> ({data.members.women.pct}%) · {data.members.women.active} {t("analytics.activeCount")}</span>
+                  </span>
+                </div>
+                <div className="flex items-center justify-between" data-testid="row-members-men">
+                  <span className="flex items-center gap-2"><span className="w-3 h-3 rounded-full bg-blue-500" />{t("analytics.men")}</span>
+                  <span className="text-right">
+                    <span className="font-bold">{data.members.men.count}</span>
+                    <span className="text-muted-foreground text-sm"> ({data.members.men.pct}%) · {data.members.men.active} {t("analytics.activeCount")}</span>
+                  </span>
+                </div>
+                {data.members.unspecified.count > 0 && (
+                  <div className="flex items-center justify-between text-muted-foreground" data-testid="row-members-unspecified">
+                    <span className="flex items-center gap-2"><span className="w-3 h-3 rounded-full bg-muted" />{t("analytics.unspecified")}</span>
+                    <span>{data.members.unspecified.count} ({data.members.unspecified.pct}%)</span>
+                  </div>
+                )}
+                <div className="border-t border-border/40 pt-2 flex items-center justify-between">
+                  <span className="text-sm text-muted-foreground">{t("analytics.totalMembers")}</span>
+                  <span className="font-bold" data-testid="text-gender-total-members">{data.members.total}</span>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card className="glass-card border">
+            <CardHeader><CardTitle className="text-base flex items-center gap-2"><DollarSign className="w-4 h-4" />{t("analytics.revenueByGender")}</CardTitle></CardHeader>
+            <CardContent className="space-y-4">
+              <GenderBar womenPct={data.revenue.women.pct} menPct={data.revenue.men.pct} />
+              <div className="space-y-3">
+                <div className="flex items-center justify-between" data-testid="row-revenue-women">
+                  <span className="flex items-center gap-2"><span className="w-3 h-3 rounded-full bg-pink-500" />{t("analytics.women")}</span>
+                  <span className="text-right">
+                    <span className="font-bold">{fmt(data.revenue.women.amount)} MAD</span>
+                    <span className="text-muted-foreground text-sm"> ({data.revenue.women.pct}%) · {data.revenue.women.payers} {t("analytics.payers")}</span>
+                  </span>
+                </div>
+                <div className="flex items-center justify-between" data-testid="row-revenue-men">
+                  <span className="flex items-center gap-2"><span className="w-3 h-3 rounded-full bg-blue-500" />{t("analytics.men")}</span>
+                  <span className="text-right">
+                    <span className="font-bold">{fmt(data.revenue.men.amount)} MAD</span>
+                    <span className="text-muted-foreground text-sm"> ({data.revenue.men.pct}%) · {data.revenue.men.payers} {t("analytics.payers")}</span>
+                  </span>
+                </div>
+                {data.revenue.unspecified.amount > 0 && (
+                  <div className="flex items-center justify-between text-muted-foreground" data-testid="row-revenue-unspecified">
+                    <span className="flex items-center gap-2"><span className="w-3 h-3 rounded-full bg-muted" />{t("analytics.unspecified")}</span>
+                    <span>{fmt(data.revenue.unspecified.amount)} MAD ({data.revenue.unspecified.pct}%)</span>
+                  </div>
+                )}
+                <div className="border-t border-border/40 pt-2 flex items-center justify-between">
+                  <span className="text-sm text-muted-foreground">{t("analytics.totalRevenue")}</span>
+                  <span className="font-bold text-primary" data-testid="text-gender-total-revenue">{fmt(data.revenue.total)} MAD</span>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      )}
     </div>
   );
 }
@@ -125,7 +252,12 @@ export default function AnalyticsPage() {
           <TabsTrigger value="hours" data-testid="tab-hours">{t("analytics.peakHours")}</TabsTrigger>
           <TabsTrigger value="funnel" data-testid="tab-funnel">{t("analytics.funnel")}</TabsTrigger>
           <TabsTrigger value="cohort" data-testid="tab-cohort">{t("analytics.cohort")}</TabsTrigger>
+          <TabsTrigger value="gender" data-testid="tab-gender">{t("analytics.gender")}</TabsTrigger>
         </TabsList>
+
+        <TabsContent value="gender" className="mt-4">
+          <GenderReportTab activeClubId={activeClubId} />
+        </TabsContent>
 
         {/* 2. Revenue Forecast */}
         <TabsContent value="forecast" className="mt-4 space-y-4">

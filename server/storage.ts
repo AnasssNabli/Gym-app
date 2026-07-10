@@ -81,6 +81,7 @@ export interface IStorage {
   getDashboardStats(clubId: string, date?: string, dateFrom?: string, dateTo?: string): Promise<any>;
   getMemberProfile(memberId: string): Promise<any>;
   getAnalytics(clubId: string): Promise<any>;
+  getGenderReport(clubId: string, from?: string, to?: string): Promise<any>;
 
   getHikDevices(clubId: string): Promise<HikDevice[]>;
   getHikDevice(id: string): Promise<HikDevice | undefined>;
@@ -890,6 +891,76 @@ export class DatabaseStorage implements IStorage {
     };
     this.dashboardCache.set(cacheKey, { at: Date.now(), data: result });
     return result;
+  }
+
+  // Gender report: member counts + revenue (chiffre) by gender, with an
+  // optional payment date range. Fully SQL-aggregated — no rows are loaded
+  // into JS, keeping the query cheap regardless of club size.
+  async getGenderReport(clubId: string, from?: string, to?: string) {
+    const payConditions = [eq(payments.clubId, clubId)];
+    if (from) payConditions.push(gte(payments.date, from));
+    if (to) payConditions.push(lte(payments.date, to));
+
+    const [revenueRows, memberRows] = await Promise.all([
+      db
+        .select({
+          gender: members.gender,
+          total: sql<string>`coalesce(sum(${payments.amount}), 0)`,
+          payers: sql<number>`count(distinct ${payments.memberId})::int`,
+        })
+        .from(payments)
+        .innerJoin(members, eq(payments.memberId, members.id))
+        .where(and(...payConditions))
+        .groupBy(members.gender),
+      db
+        .select({
+          gender: members.gender,
+          count: sql<number>`count(*)::int`,
+          active: sql<number>`count(*) filter (where ${members.status} = 'active')::int`,
+        })
+        .from(members)
+        .where(eq(members.clubId, clubId))
+        .groupBy(members.gender),
+    ]);
+
+    const pick = (rows: any[], g: string | null) =>
+      rows.find((r) => r.gender === g) || {};
+
+    const women = pick(memberRows, "female");
+    const men = pick(memberRows, "male");
+    const unknown = pick(memberRows, null);
+    const womenRev = pick(revenueRows, "female");
+    const menRev = pick(revenueRows, "male");
+    const unknownRev = pick(revenueRows, null);
+
+    const womenCount = women.count || 0;
+    const menCount = men.count || 0;
+    const unknownCount = unknown.count || 0;
+    const totalMembers = womenCount + menCount + unknownCount;
+
+    const womenAmount = parseFloat(womenRev.total || "0");
+    const menAmount = parseFloat(menRev.total || "0");
+    const unknownAmount = parseFloat(unknownRev.total || "0");
+    const totalRevenue = womenAmount + menAmount + unknownAmount;
+
+    const pctOf = (part: number, total: number) =>
+      total > 0 ? Math.round((part / total) * 1000) / 10 : 0;
+
+    return {
+      members: {
+        total: totalMembers,
+        women: { count: womenCount, active: women.active || 0, pct: pctOf(womenCount, totalMembers) },
+        men: { count: menCount, active: men.active || 0, pct: pctOf(menCount, totalMembers) },
+        unspecified: { count: unknownCount, active: unknown.active || 0, pct: pctOf(unknownCount, totalMembers) },
+      },
+      revenue: {
+        total: totalRevenue,
+        women: { amount: womenAmount, payers: womenRev.payers || 0, pct: pctOf(womenAmount, totalRevenue) },
+        men: { amount: menAmount, payers: menRev.payers || 0, pct: pctOf(menAmount, totalRevenue) },
+        unspecified: { amount: unknownAmount, payers: unknownRev.payers || 0, pct: pctOf(unknownAmount, totalRevenue) },
+      },
+      range: { from: from || null, to: to || null },
+    };
   }
 
   async getAnalytics(clubId: string) {

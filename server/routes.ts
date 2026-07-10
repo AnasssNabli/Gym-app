@@ -741,6 +741,26 @@ export async function registerRoutes(
     }
   });
 
+  app.get("/api/reports/gender", authMiddleware, adminMiddleware, async (req, res) => {
+    try {
+      const clubId = req.query.clubId as string;
+      if (!clubId) return res.status(400).json({ message: "clubId required" });
+      const dateRe = /^\d{4}-\d{2}-\d{2}$/;
+      const from = (req.query.from as string) || undefined;
+      const to = (req.query.to as string) || undefined;
+      if ((from && !dateRe.test(from)) || (to && !dateRe.test(to))) {
+        return res.status(400).json({ message: "Invalid date format, expected YYYY-MM-DD" });
+      }
+      if (from && to && from > to) {
+        return res.status(400).json({ message: "'from' must be before 'to'" });
+      }
+      const data = await storage.getGenderReport(clubId, from, to);
+      res.json(data);
+    } catch (err: any) {
+      res.status(500).json({ message: err.message });
+    }
+  });
+
   app.get("/api/closures", authMiddleware, permissionMiddleware("closures"), async (req, res) => {
     try {
       const clubId = req.query.clubId as string;
