@@ -257,6 +257,20 @@ export async function registerRoutes(
     try {
       const clubId = req.query.clubId as string;
       if (!clubId) return res.status(400).json({ message: "clubId required" });
+      // Paginated mode: when `page` is present, return only that page
+      // (filtered + paged in SQL). Legacy full-array mode kept for other callers.
+      if (req.query.page !== undefined) {
+        const page = parseInt(req.query.page as string, 10) || 1;
+        const limit = parseInt(req.query.limit as string, 10) || 24;
+        const data = await storage.getMembersPaginated(clubId, {
+          page,
+          limit,
+          search: (req.query.search as string) || undefined,
+          status: (req.query.status as string) || undefined,
+          gender: (req.query.gender as string) || undefined,
+        });
+        return res.json(data);
+      }
       const members = await storage.getMembers(clubId);
       res.json(members);
     } catch (err: any) {

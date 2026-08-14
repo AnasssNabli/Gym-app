@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useLocation } from "wouter";
 import { authFetch, useAuth } from "@/lib/auth";
@@ -54,15 +54,36 @@ export default function MembersPage() {
   });
   const [uploading, setUploading] = useState(false);
 
-  const { data: members = [], isLoading } = useQuery<MemberWithExpiry[]>({
-    queryKey: ["/api/members", activeClubId],
+  const [page, setPage] = useState(1);
+  const PAGE_SIZE = 24;
+  // Debounce search so we don't hit the server on every keystroke
+  const [debouncedSearch, setDebouncedSearch] = useState("");
+  useEffect(() => {
+    const id = setTimeout(() => { setDebouncedSearch(search); setPage(1); }, 350);
+    return () => clearTimeout(id);
+  }, [search]);
+  useEffect(() => { setPage(1); }, [statusFilter, genderFilter, activeClubId]);
+
+  const { data: pageData, isLoading } = useQuery<{ members: MemberWithExpiry[]; total: number; page: number; totalPages: number }>({
+    queryKey: ["/api/members", activeClubId, page, debouncedSearch, statusFilter, genderFilter],
     queryFn: async () => {
-      if (!activeClubId) return [];
-      const res = await authFetch(`/api/members?clubId=${activeClubId}`);
+      const params = new URLSearchParams({ clubId: activeClubId!, page: String(page), limit: String(PAGE_SIZE) });
+      if (debouncedSearch) params.set("search", debouncedSearch);
+      if (statusFilter !== "all") params.set("status", statusFilter);
+      if (genderFilter !== "all") params.set("gender", genderFilter);
+      const res = await authFetch(`/api/members?${params.toString()}`);
       return res.json();
     },
     enabled: !!activeClubId,
+    placeholderData: (prev) => prev,
   });
+  const members = pageData?.members ?? [];
+  const totalMembers = pageData?.total ?? 0;
+  const totalPages = pageData?.totalPages ?? 1;
+  // Clamp page if it's now out of range (e.g. after deleting the last member of the last page)
+  useEffect(() => {
+    if (pageData && page > pageData.totalPages) setPage(pageData.totalPages);
+  }, [pageData, page]);
 
   const createMutation = useMutation({
     mutationFn: async (data: any) => {
@@ -111,7 +132,7 @@ export default function MembersPage() {
       firstName: m.firstName, lastName: m.lastName,
       phone: m.phone || "", cin: m.cin || "", birthDate: m.birthDate || "",
       status: m.status, accessCode: m.accessCode,
-      gender: m.gender || "", address: (m as any).address || "", notes: m.notes || "",
+      gender: m.gender || "", address: (m as any).address || "", notes: m.notes || "", referralCode: "",
       registrationDate: m.registrationDate || "", photo: m.photo || "",
       isBeginner: !!(m as any).isBeginner,
     });
@@ -185,13 +206,8 @@ export default function MembersPage() {
     }
   };
 
-  const filtered = members.filter((m) => {
-    const searchStr = `${m.firstName} ${m.lastName} ${m.cin || ""} ${m.accessCode || ""} ${m.phone || ""} ${m.memberNumber || ""} ${m.email || ""} ${m.notes || ""}`.toLowerCase();
-    if (search && !searchStr.includes(search.toLowerCase())) return false;
-    if (statusFilter !== "all" && m.status !== statusFilter) return false;
-    if (genderFilter !== "all" && (m.gender || "").toLowerCase() !== genderFilter) return false;
-    return true;
-  });
+  // Filtering is done server-side now; the fetched page is already filtered.
+  const filtered = members;
 
   if (!activeClubId) {
     return (
@@ -210,7 +226,7 @@ export default function MembersPage() {
       <div className="flex items-center justify-between gap-4 flex-wrap">
         <div>
           <h1 className="text-2xl font-bold tracking-tight" data-testid="text-members-title">{t("members.title")}</h1>
-          <p className="text-sm text-muted-foreground mt-1">{members.length} {t("members.totalMembers")}</p>
+          <p className="text-sm text-muted-foreground mt-1">{totalMembers} {t("members.totalMembers")}</p>
         </div>
         <Button onClick={openCreate} data-testid="button-add-member">
           <Plus className="w-4 h-4 mr-2" />
@@ -434,6 +450,32 @@ export default function MembersPage() {
             </Table>
           </CardContent>
         </Card>
+      )}
+
+      {totalPages > 1 && (
+        <div className="flex items-center justify-center gap-2 pt-2">
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={page <= 1 || isLoading}
+            onClick={() => setPage(p => Math.max(1, p - 1))}
+            data-testid="button-prev-page"
+          >
+            {t("common.previous")}
+          </Button>
+          <span className="text-sm text-muted-foreground px-2" data-testid="text-page-info">
+            {page} / {totalPages}
+          </span>
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={page >= totalPages || isLoading}
+            onClick={() => setPage(p => Math.min(totalPages, p + 1))}
+            data-testid="button-next-page"
+          >
+            {t("common.next")}
+          </Button>
+        </div>
       )}
 
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>

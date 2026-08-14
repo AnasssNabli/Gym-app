@@ -24,6 +24,7 @@ export interface IStorage {
   deleteClub(id: string): Promise<void>;
 
   getMembers(clubId: string): Promise<Member[]>;
+  getMembersPaginated(clubId: string, opts: { page: number; limit: number; search?: string; status?: string; gender?: string }): Promise<{ members: any[]; total: number; page: number; totalPages: number }>;
   getMember(id: string): Promise<Member | undefined>;
   getMemberByAccessCode(clubId: string, accessCode: string): Promise<Member | undefined>;
   createMember(member: InsertMember): Promise<Member>;
@@ -189,6 +190,86 @@ export class DatabaseStorage implements IStorage {
       ...m,
       subscriptionEndDate: expirationMap.get(m.id) || null,
     }));
+  }
+
+  // Paginated members list: all filtering/paging happens in SQL, so page 1
+  // loads fast even with thousands of members. Status corrections are done
+  // as two set-based UPDATEs (fire-and-forget) instead of loading all rows.
+  async getMembersPaginated(clubId: string, opts: { page: number; limit: number; search?: string; status?: string; gender?: string }) {
+    const today = new Date().toISOString().split("T")[0];
+    // Set-based status sync. Awaited so that status filtering below always
+    // sees corrected statuses (two cheap set-based UPDATEs, no row fetch).
+    await Promise.all([
+      db.execute(sql`
+        UPDATE members m SET status = 'inactive'
+        WHERE m.club_id = ${clubId} AND m.status = 'active'
+          AND NOT EXISTS (
+            SELECT 1 FROM subscriptions s
+            WHERE s.member_id = m.id AND s.status = 'active' AND s.end_date >= ${today}
+          )`),
+      db.execute(sql`
+        UPDATE members m SET status = 'active'
+        WHERE m.club_id = ${clubId} AND m.status = 'inactive'
+          AND EXISTS (
+            SELECT 1 FROM subscriptions s
+            WHERE s.member_id = m.id AND s.status = 'active' AND s.end_date >= ${today}
+          )`),
+    ]);
+
+    const conditions = [eq(members.clubId, clubId)];
+    if (opts.status === "active" || opts.status === "inactive") {
+      conditions.push(eq(members.status, opts.status as any));
+    }
+    if (opts.gender === "male" || opts.gender === "female") {
+      conditions.push(eq(members.gender, opts.gender as any));
+    }
+    if (opts.search && opts.search.trim()) {
+      const q = `%${opts.search.trim()}%`;
+      conditions.push(sql`(
+        ${members.firstName} ILIKE ${q} OR
+        ${members.lastName} ILIKE ${q} OR
+        (${members.firstName} || ' ' || ${members.lastName}) ILIKE ${q} OR
+        COALESCE(${members.cin}, '') ILIKE ${q} OR
+        COALESCE(${members.phone}, '') ILIKE ${q} OR
+        ${members.accessCode} ILIKE ${q} OR
+        CAST(${members.memberNumber} AS TEXT) ILIKE ${q} OR
+        COALESCE(${members.notes}, '') ILIKE ${q}
+      )` as any);
+    }
+    const where = and(...conditions);
+    const limit = Math.min(Math.max(opts.limit, 1), 100);
+    const page = Math.max(opts.page, 1);
+
+    const [rows, [{ count }]] = await Promise.all([
+      db.select().from(members).where(where)
+        .orderBy(desc(members.memberNumber))
+        .limit(limit).offset((page - 1) * limit),
+      db.select({ count: sql<number>`count(*)::int` }).from(members).where(where),
+    ]);
+
+    // Subscription expiry only for the members on this page
+    let expirationMap = new Map<string, string>();
+    if (rows.length) {
+      const ids = rows.map(r => r.id);
+      const subs = await db.select({ memberId: subscriptions.memberId, endDate: subscriptions.endDate })
+        .from(subscriptions)
+        .where(and(
+          inArray(subscriptions.memberId, ids),
+          eq(subscriptions.status, "active"),
+          gte(subscriptions.endDate, today),
+        ));
+      for (const s of subs) {
+        const cur = expirationMap.get(s.memberId);
+        if (!cur || s.endDate > cur) expirationMap.set(s.memberId, s.endDate);
+      }
+    }
+
+    return {
+      members: rows.map(m => ({ ...m, subscriptionEndDate: expirationMap.get(m.id) || null })),
+      total: count,
+      page,
+      totalPages: Math.max(1, Math.ceil(count / limit)),
+    };
   }
 
   async getMember(id: string) {
@@ -657,7 +738,7 @@ export class DatabaseStorage implements IStorage {
   private readonly DASHBOARD_TTL_MS = 30_000;
   invalidateDashboardCache(clubId?: string) {
     if (clubId) {
-      for (const k of this.dashboardCache.keys()) {
+      for (const k of Array.from(this.dashboardCache.keys())) {
         if (k.startsWith(clubId + "|")) this.dashboardCache.delete(k);
       }
     } else {
