@@ -1,0 +1,9 @@
+uploads = []
+generated = []
+
+[[outputs]]
+id = "W4C6tSRv1jhBaLp5X4s81"
+uri = "file://exports/gymanager-backup-2026-08-16.sql"
+type = "unspecified"
+title = "Database backup (SQL)"
+description = "Full PostgreSQL export of GyManager — all tables, data, and schema. Can be restored with psql or pg_restore-compatible tools."
