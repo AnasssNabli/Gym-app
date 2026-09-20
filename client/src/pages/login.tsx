@@ -99,9 +99,6 @@ export default function LoginPage() {
             </Button>
           </form>
 
-          <p className="text-xs text-muted-foreground text-center mt-6">
-            {t("login.default")}
-          </p>
         </div>
       </div>
     </div>
