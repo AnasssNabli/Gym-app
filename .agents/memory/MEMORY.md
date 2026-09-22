@@ -1,0 +1,1 @@
+- [Duplicate file blocks](duplicate-file-blocks.md) — broad startup failures can come from repeated generated/config file contents.
