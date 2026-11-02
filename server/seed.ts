@@ -5,12 +5,26 @@ import { users } from "@shared/schema";
 import { eq } from "drizzle-orm";
 
 export async function seed() {
-  // Fast path: if the admin user exists, assume the database is already
-  // seeded and return immediately. The previous version queried clubs and
-  // ran getMembers() (which now triggers status-correction writes) on every
-  // single server cold start — significant wasted compute on Autoscale.
   const existing = await storage.getUserByUsername("admin");
-  if (existing) return;
+  if (existing) {
+    // Temporary production-only recovery path. The value is supplied through
+    // Replit Secrets and is never logged or returned by the API. Remove the
+    // secret after recovering access so later startups cannot reset a changed
+    // password back to the temporary one.
+    const recoveryPassword = process.env.ADMIN_RECOVERY_PASSWORD;
+    if (process.env.NODE_ENV === "production" && recoveryPassword) {
+      if (recoveryPassword.length < 12) {
+        throw new Error("ADMIN_RECOVERY_PASSWORD must be at least 12 characters");
+      }
+      const alreadyApplied = await bcrypt.compare(recoveryPassword, existing.password);
+      if (!alreadyApplied) {
+        const password = await bcrypt.hash(recoveryPassword, 10);
+        await storage.updateUser(existing.id, { password });
+        console.log("Production admin password recovery applied.");
+      }
+    }
+    return;
+  }
   await seedAll();
 }
 
