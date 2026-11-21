@@ -1,0 +1,27 @@
+{
+  "exported_at_utc": "2026-11-21T19:35:26.637136+00:00",
+  "source_environment": "production",
+  "record_counts": {
+    "access_logs": 5,
+    "clubs": 6,
+    "daily_closures": 154,
+    "expenses": 308,
+    "fixed_expenses": 0,
+    "hik_devices": 1,
+    "members": 3355,
+    "packs": 23,
+    "payments": 6369,
+    "subscriptions": 6138,
+    "users": 8
+  },
+  "photo_counts": {
+    "no_photo": 1128,
+    "not_an_image": 1167,
+    "saved_from_database": 1060
+  },
+  "excluded_fields": [
+    "users.password",
+    "hik_devices.password"
+  ],
+  "consistency": "Read-only paginated export, not an atomic database snapshot"
+}

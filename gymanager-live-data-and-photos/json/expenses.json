@@ -1,0 +1,2774 @@
+[
+  {
+    "id": "01f59d7a-bd01-4640-b970-35e2edb06511",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "machine ",
+    "category": "equipment",
+    "amount": 10,
+    "date": "2026-10-06",
+    "description": ""
+  },
+  {
+    "id": "023d8076-88c3-4e17-9b3e-d008d8447f75",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "saloum+transport",
+    "category": "electricity",
+    "amount": 130,
+    "date": "2026-09-14",
+    "description": ""
+  },
+  {
+    "id": "027a15e9-b85c-4169-9ca5-b8304027235b",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "bouchra",
+    "category": "salary",
+    "amount": 2500,
+    "date": "2026-07-20",
+    "description": ""
+  },
+  {
+    "id": "02ac0391-e7d0-49ac-b1f6-0277d55b90f1",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "cable",
+    "category": "equipment",
+    "amount": 100,
+    "date": "2026-06-29",
+    "description": ""
+  },
+  {
+    "id": "02f8a756-47a3-4858-9709-fed5d4194701",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "la meule",
+    "category": "other",
+    "amount": 25,
+    "date": "2026-05-04",
+    "description": ""
+  },
+  {
+    "id": "056355a7-c9f1-4f2d-9257-7edede168baa",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "Gardien",
+    "category": "other",
+    "amount": 150,
+    "date": "2026-09-01",
+    "description": ""
+  },
+  {
+    "id": "06c6b3ce-382e-4bfe-b1a2-f2617e2e1fe3",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "bouchra",
+    "category": "salary",
+    "amount": 1000,
+    "date": "2026-06-20",
+    "description": ""
+  },
+  {
+    "id": "06e60b83-b5cd-409d-9316-40bcfce49913",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "drog",
+    "category": "equipment",
+    "amount": 22,
+    "date": "2026-06-22",
+    "description": "lampe + double prise"
+  },
+  {
+    "id": "08f4448f-e63a-4e98-991f-889a0f823e8d",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "materiel (abdltif)",
+    "category": "other",
+    "amount": 160,
+    "date": "2026-04-27",
+    "description": ""
+  },
+  {
+    "id": "09434802-efed-4a78-9c05-732a7b7c3258",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "wifi",
+    "category": "wifi",
+    "amount": 250,
+    "date": "2026-11-04",
+    "description": ""
+  },
+  {
+    "id": "09a418eb-2c1a-4ef7-912f-feb6247b7ec4",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "menage",
+    "category": "cleaning",
+    "amount": 110,
+    "date": "2026-04-01",
+    "description": ""
+  },
+  {
+    "id": "09ffbf7f-155b-40f9-9265-fbafca50fe52",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "camera",
+    "category": "equipment",
+    "amount": 47,
+    "date": "2026-05-20",
+    "description": ""
+  },
+  {
+    "id": "0b428b5f-103d-42bd-884a-57c620fdf0e0",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "Cable",
+    "category": "equipment",
+    "amount": 124,
+    "date": "2026-09-15",
+    "description": ""
+  },
+  {
+    "id": "0b5cc6a5-173e-48c7-b46d-651ccb4620a1",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "oussama",
+    "category": "salary",
+    "amount": 100,
+    "date": "2026-04-20",
+    "description": ""
+  },
+  {
+    "id": "0d70eb79-7b49-4ea7-ac52-83836403f6e5",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "avoir",
+    "category": "other",
+    "amount": 200,
+    "date": "2026-10-12",
+    "description": ""
+  },
+  {
+    "id": "0d7cc065-bda0-49f5-aaaf-101b75d04653",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "Deboucheur",
+    "category": "other",
+    "amount": 15,
+    "date": "2026-10-15",
+    "description": ""
+  },
+  {
+    "id": "0da36eea-8d8c-4ff5-8c74-d78d29173c57",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "droguerie /saloum",
+    "category": "other",
+    "amount": 20,
+    "date": "2026-10-26",
+    "description": ""
+  },
+  {
+    "id": "0dea1c4f-379e-4faa-bcae-0c656c00f5e9",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "GARDIEN",
+    "category": "other",
+    "amount": 150,
+    "date": "2026-09-30",
+    "description": ""
+  },
+  {
+    "id": "0ebf195c-2f4e-45e1-8e24-ae433170a9ce",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "melangeur",
+    "category": "equipment",
+    "amount": 250,
+    "date": "2026-04-07",
+    "description": ""
+  },
+  {
+    "id": "0f34bd81-489e-41b4-9a2e-c6e68919b967",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "saida",
+    "category": "salary",
+    "amount": 1000,
+    "date": "2026-11-19",
+    "description": ""
+  },
+  {
+    "id": "0f5d89a2-12d6-457d-8e32-664295c4bb49",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "GAZ",
+    "category": "other",
+    "amount": 100,
+    "date": "2026-09-04",
+    "description": ""
+  },
+  {
+    "id": "0f6e5326-ad56-409a-af73-b3a9d7952e47",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "travaux salle de bain",
+    "category": "other",
+    "amount": 150,
+    "date": "2026-04-16",
+    "description": ""
+  },
+  {
+    "id": "106b87ec-3a9e-46bd-9690-d391c0e7d5d7",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "gaz",
+    "category": "other",
+    "amount": 100,
+    "date": "2026-05-19",
+    "description": ""
+  },
+  {
+    "id": "10e51d74-5132-4ab2-9306-65e0328d37a3",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "lampe",
+    "category": "electricity",
+    "amount": 7,
+    "date": "2026-02-20",
+    "description": ""
+  },
+  {
+    "id": "10e554c1-a73f-41c7-9e0e-291a11b8c825",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "bouchra",
+    "category": "salary",
+    "amount": 1500,
+    "date": "2026-06-19",
+    "description": ""
+  },
+  {
+    "id": "1198b977-d0b5-4691-99c3-4ab3a6ceec44",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "BOIS/miroir",
+    "category": "equipment",
+    "amount": 1000,
+    "date": "2026-09-07",
+    "description": ""
+  },
+  {
+    "id": "12fd33bd-8ed1-41c9-882a-34bca17d436e",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "ahmed",
+    "category": "equipment",
+    "amount": 300,
+    "date": "2026-07-11",
+    "description": ""
+  },
+  {
+    "id": "131e1822-e4eb-42d2-9a66-9c323f68b782",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "GAZ",
+    "category": "other",
+    "amount": 50,
+    "date": "2026-11-03",
+    "description": ""
+  },
+  {
+    "id": "13c2f92c-1711-4ab7-8d02-85eaf62e3cd6",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "ahmed",
+    "category": "other",
+    "amount": 1010,
+    "date": "2026-10-29",
+    "description": ""
+  },
+  {
+    "id": "1408b1ae-0f98-4733-835d-048c95daa797",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "GAZ",
+    "category": "other",
+    "amount": 50,
+    "date": "2026-10-15",
+    "description": ""
+  },
+  {
+    "id": "1515ca04-ccf5-4e60-a8c0-d6177b28ea66",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "wifi",
+    "category": "wifi",
+    "amount": 250,
+    "date": "2026-06-05",
+    "description": ""
+  },
+  {
+    "id": "162da17e-ce2d-4620-9606-dd8a5cf1c900",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "Menage",
+    "category": "other",
+    "amount": 50,
+    "date": "2026-09-14",
+    "description": ""
+  },
+  {
+    "id": "164ae7bd-9c3f-4444-9a8b-139428a9a023",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "simo+eric",
+    "category": "technician",
+    "amount": 400,
+    "date": "2026-02-21",
+    "description": "tapis"
+  },
+  {
+    "id": "189029dc-f702-4917-a539-3132e1bd9f31",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "droguerie",
+    "category": "other",
+    "amount": 330,
+    "date": "2026-04-08",
+    "description": "nv bota + tandour +  tuyau + canon "
+  },
+  {
+    "id": "18d2b163-5b4e-4414-bc21-a7afb55d3960",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "droguerie",
+    "category": "equipment",
+    "amount": 210,
+    "date": "2026-04-07",
+    "description": ""
+  },
+  {
+    "id": "1912938d-3364-46f8-9cf3-46ab8b07b481",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "cable + lamul",
+    "category": "other",
+    "amount": 95,
+    "date": "2026-10-09",
+    "description": ""
+  },
+  {
+    "id": "196aebab-be7e-4bf6-b75e-9ce912375088",
+    "club_id": "ece9db3f-09e9-4f1c-98a1-c3ee4599a38e",
+    "title": "Gaz",
+    "category": "other",
+    "amount": 50,
+    "date": "2026-02-17",
+    "description": "Bota"
+  },
+  {
+    "id": "199d46ab-483d-489c-a09c-1e1cc1fb4a55",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "bota",
+    "category": "other",
+    "amount": 50,
+    "date": "2026-04-20",
+    "description": ""
+  },
+  {
+    "id": "1a09cafa-03fb-493a-a74e-024deb7ffd91",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "saida",
+    "category": "salary",
+    "amount": 700,
+    "date": "2026-02-20",
+    "description": "+300dh 21/02/2026"
+  },
+  {
+    "id": "1bd2e83b-74d4-4dbe-85e3-f96a35aa6db2",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "gaz",
+    "category": "other",
+    "amount": 50,
+    "date": "2026-06-17",
+    "description": ""
+  },
+  {
+    "id": "1bfbec1f-4112-4ef1-8214-8f1cc03ecd7e",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "bouchra",
+    "category": "salary",
+    "amount": 1000,
+    "date": "2026-08-24",
+    "description": ""
+  },
+  {
+    "id": "1d221ccf-2fa3-457d-aab5-7646570d61ed",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "gaz",
+    "category": "other",
+    "amount": 100,
+    "date": "2026-06-30",
+    "description": ""
+  },
+  {
+    "id": "1e06a97c-05ba-4d91-95dd-6e6e04104935",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "robinet",
+    "category": "other",
+    "amount": 25,
+    "date": "2026-07-02",
+    "description": ""
+  },
+  {
+    "id": "1e6d1201-085e-4f29-8072-e061586bd1e2",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "coussin+plombier",
+    "category": "equipment",
+    "amount": 200,
+    "date": "2026-03-09",
+    "description": ""
+  },
+  {
+    "id": "200e1338-c86b-4859-b6c8-52e42d143e25",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "GAZ",
+    "category": "other",
+    "amount": 50,
+    "date": "2026-07-28",
+    "description": ""
+  },
+  {
+    "id": "2199ec9c-fd69-46fa-a45e-63390d92d904",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "chauffe eau",
+    "category": "technician",
+    "amount": 50,
+    "date": "2026-08-03",
+    "description": ""
+  },
+  {
+    "id": "22679554-9da3-4864-a0a3-0d8e7655eb43",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "abdeltif",
+    "category": "technician",
+    "amount": 350,
+    "date": "2026-09-07",
+    "description": ""
+  },
+  {
+    "id": "22db5b32-950d-4019-ac54-57506eb8a309",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "drogri",
+    "category": "plumbing",
+    "amount": 19,
+    "date": "2026-06-01",
+    "description": ""
+  },
+  {
+    "id": "23948600-2ca4-4b03-86bf-c8732adeb2ba",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "Velo",
+    "category": "equipment",
+    "amount": 72,
+    "date": "2026-09-21",
+    "description": ""
+  },
+  {
+    "id": "2427a223-bce6-4c97-a4ce-2edf5b428659",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "aluminium",
+    "category": "equipment",
+    "amount": 1700,
+    "date": "2026-04-22",
+    "description": ""
+  },
+  {
+    "id": "24328295-e6e8-4ff2-8994-b355651191bc",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "BOTA",
+    "category": "other",
+    "amount": 50,
+    "date": "2026-03-27",
+    "description": ""
+  },
+  {
+    "id": "24ac7935-1d8a-42cc-9ebb-6f69950169f4",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "la meule",
+    "category": "equipment",
+    "amount": 20,
+    "date": "2026-09-21",
+    "description": ""
+  },
+  {
+    "id": "26f644e1-4340-4df4-9ab5-52b9f7052754",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "ja3ba lats ",
+    "category": "other",
+    "amount": 15,
+    "date": "2026-03-04",
+    "description": ""
+  },
+  {
+    "id": "2878da5e-ce48-4238-9a1b-25f2976de268",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "droguerie",
+    "category": "equipment",
+    "amount": 35,
+    "date": "2026-11-03",
+    "description": ""
+  },
+  {
+    "id": "28d2ec2a-18f7-49c7-ab2b-548ae4b3bdb6",
+    "club_id": "901bf700-f57e-48c4-8bb1-9796f470b9f4",
+    "title": "bouta",
+    "category": "other",
+    "amount": 50,
+    "date": "2026-03-03",
+    "description": ""
+  },
+  {
+    "id": "29fbe519-a77b-4fe9-8039-c96995887696",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "abdltif",
+    "category": "other",
+    "amount": 150,
+    "date": "2026-04-29",
+    "description": ""
+  },
+  {
+    "id": "2a88fa72-a36c-44b5-aa93-2b572dde21dd",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "avoir",
+    "category": "other",
+    "amount": 200,
+    "date": "2026-05-25",
+    "description": ""
+  },
+  {
+    "id": "2ac8f6c0-1f11-4b57-a820-310006267df5",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "Transport",
+    "category": "other",
+    "amount": 400,
+    "date": "2026-10-15",
+    "description": ""
+  },
+  {
+    "id": "2c518c3b-2ff2-4529-844a-573da7654a76",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "menage",
+    "category": "other",
+    "amount": 36,
+    "date": "2026-04-25",
+    "description": ""
+  },
+  {
+    "id": "2ce534e0-8333-42c5-aef8-29d8de8eb5cf",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "Manage (javel + clinex)",
+    "category": "cleaning",
+    "amount": 40,
+    "date": "2026-10-29",
+    "description": ""
+  },
+  {
+    "id": "2dc96f2d-7afc-40bf-ad1f-a7cee9b69562",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "ventilateur",
+    "category": "other",
+    "amount": 800,
+    "date": "2026-07-07",
+    "description": ""
+  },
+  {
+    "id": "3016a024-777e-4f31-8cf9-884366630c17",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "youssef",
+    "category": "salary",
+    "amount": 2500,
+    "date": "2026-09-07",
+    "description": ""
+  },
+  {
+    "id": "33bcae87-cfc1-418a-8a1a-088da8246ef4",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "saida",
+    "category": "salary",
+    "amount": 1000,
+    "date": "2026-05-18",
+    "description": ""
+  },
+  {
+    "id": "3458cd13-c6d7-4f04-92af-5ee1924409d6",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "drogri",
+    "category": "technician",
+    "amount": 250,
+    "date": "2026-04-18",
+    "description": ""
+  },
+  {
+    "id": "346aead7-bab9-4d84-b095-568b275f0be7",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "gaz",
+    "category": "other",
+    "amount": 120,
+    "date": "2026-06-01",
+    "description": ""
+  },
+  {
+    "id": "380256be-3d7b-4570-ad65-08fb56820356",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "cable",
+    "category": "other",
+    "amount": 18,
+    "date": "2026-07-01",
+    "description": ""
+  },
+  {
+    "id": "395094c8-0d64-4e44-aa35-e4635741d0e8",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "gaz",
+    "category": "other",
+    "amount": 50,
+    "date": "2026-05-07",
+    "description": ""
+  },
+  {
+    "id": "3aa71f6c-b6f4-4000-b293-1389e36c95a2",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "LA MEULE",
+    "category": "other",
+    "amount": 25,
+    "date": "2026-10-19",
+    "description": ""
+  },
+  {
+    "id": "3abf85b5-2c58-470d-be23-2007fdbb2872",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "technician",
+    "category": "technician",
+    "amount": 350,
+    "date": "2026-07-17",
+    "description": ""
+  },
+  {
+    "id": "3b78fb0d-91e3-490c-84e5-45b548664549",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "hjer chauffe eau",
+    "category": "equipment",
+    "amount": 40,
+    "date": "2026-09-28",
+    "description": ""
+  },
+  {
+    "id": "3c91d953-6fe3-44fa-bce4-50cb59e78516",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "ahmed jar",
+    "category": "equipment",
+    "amount": 200,
+    "date": "2026-07-07",
+    "description": ""
+  },
+  {
+    "id": "3d033e39-9396-496e-8ed3-256221deacdc",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "T-shirt mehdi",
+    "category": "other",
+    "amount": 100,
+    "date": "2026-04-24",
+    "description": ""
+  },
+  {
+    "id": "3d54cad2-fe75-43bb-a04f-594a6b560025",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "la meule",
+    "category": "other",
+    "amount": 20,
+    "date": "2026-07-13",
+    "description": ""
+  },
+  {
+    "id": "3dfa21a4-605a-4242-bf1b-72a6da1b2558",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "youssef",
+    "category": "salary",
+    "amount": 1400,
+    "date": "2026-06-06",
+    "description": ""
+  },
+  {
+    "id": "3ffcab33-dd99-480d-87e4-6a39f03ff8b7",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "lamoun",
+    "category": "other",
+    "amount": 30,
+    "date": "2026-03-19",
+    "description": ""
+  },
+  {
+    "id": "40d693a2-55ae-47cd-9465-ca79cd4659b2",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "gaz",
+    "category": "other",
+    "amount": 50,
+    "date": "2026-04-25",
+    "description": ""
+  },
+  {
+    "id": "40e49ad9-89ed-4ef9-9e6d-21d4fdd05e38",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "bota",
+    "category": "other",
+    "amount": 50,
+    "date": "2026-03-04",
+    "description": ""
+  },
+  {
+    "id": "43c43e0e-c25d-4a39-91a1-2d27ee5bbbd6",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "cable",
+    "category": "equipment",
+    "amount": 70,
+    "date": "2026-04-21",
+    "description": ""
+  },
+  {
+    "id": "43d84f05-2dfe-4244-a371-29b09c4906fe",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "aluminium",
+    "category": "other",
+    "amount": 1000,
+    "date": "2026-04-16",
+    "description": ""
+  },
+  {
+    "id": "4452197b-92d3-4f1c-adb2-28044f5703bc",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "abdeltif / siicone",
+    "category": "equipment",
+    "amount": 200,
+    "date": "2026-09-21",
+    "description": ""
+  },
+  {
+    "id": "45a2e54f-35c7-41e3-932d-1ad7023b9029",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "avance ",
+    "category": "salary",
+    "amount": 300,
+    "date": "2026-06-06",
+    "description": ""
+  },
+  {
+    "id": "46422ea0-b1ab-4ff9-b603-4a9900a23aea",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "bouchra",
+    "category": "salary",
+    "amount": 2500,
+    "date": "2026-02-18",
+    "description": ""
+  },
+  {
+    "id": "47f453a7-c932-46cd-8dd0-dd792a97b819",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "menage",
+    "category": "other",
+    "amount": 44,
+    "date": "2026-08-12",
+    "description": ""
+  },
+  {
+    "id": "48853378-737d-4c33-9ce9-1b3dd6a3cd4d",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "GAZ",
+    "category": "other",
+    "amount": 50,
+    "date": "2026-10-09",
+    "description": ""
+  },
+  {
+    "id": "488a8140-5704-4063-9d0d-e7d265a44b02",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "hjer",
+    "category": "other",
+    "amount": 24,
+    "date": "2026-06-17",
+    "description": ""
+  },
+  {
+    "id": "490a81a1-33c1-403f-a280-7d7a81f6fc03",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "cable",
+    "category": "equipment",
+    "amount": 48,
+    "date": "2026-07-13",
+    "description": ""
+  },
+  {
+    "id": "4ae6fbae-7570-46e9-93e9-3615a27e79af",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "essence youssef",
+    "category": "other",
+    "amount": 20,
+    "date": "2026-07-13",
+    "description": ""
+  },
+  {
+    "id": "4c544042-2412-4e30-995d-1cc8d86a3603",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "oussama",
+    "category": "salary",
+    "amount": 300,
+    "date": "2026-04-23",
+    "description": ""
+  },
+  {
+    "id": "4d1f4ccf-de2a-4384-acf4-b38db46cee1c",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "ahmed",
+    "category": "maintenance",
+    "amount": 110,
+    "date": "2026-10-12",
+    "description": ""
+  },
+  {
+    "id": "4da2c8d5-d53f-4ffc-a72d-fb874058f2b0",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "tornofis",
+    "category": "other",
+    "amount": 10,
+    "date": "2026-09-17",
+    "description": ""
+  },
+  {
+    "id": "4dbf885e-6aaf-4521-8795-bc4fb3935433",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "menage",
+    "category": "other",
+    "amount": 57.5,
+    "date": "2026-11-11",
+    "description": ""
+  },
+  {
+    "id": "4dcf5a8d-ac6b-491e-93e2-b09a03f44821",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "bota",
+    "category": "equipment",
+    "amount": 50,
+    "date": "2026-06-13",
+    "description": ""
+  },
+  {
+    "id": "4e16fc80-edf7-495c-8663-29d2058a0bcb",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "bouchra",
+    "category": "salary",
+    "amount": 2000,
+    "date": "2026-11-18",
+    "description": ""
+  },
+  {
+    "id": "4e4a037b-548c-41ef-99eb-9d4716856384",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "zit machine",
+    "category": "maintenance",
+    "amount": 20,
+    "date": "2026-10-12",
+    "description": ""
+  },
+  {
+    "id": "50390906-6d4b-4d9c-a000-91ec71075db9",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "bouchra",
+    "category": "salary",
+    "amount": 350,
+    "date": "2026-04-18",
+    "description": ""
+  },
+  {
+    "id": "50dcc870-ccb2-4f6e-9e4b-0291e8a5e143",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "saloum+transport ",
+    "category": "other",
+    "amount": 65,
+    "date": "2026-09-28",
+    "description": ""
+  },
+  {
+    "id": "5133a196-8533-4852-b3a4-92f14c9b17b0",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "oussama",
+    "category": "salary",
+    "amount": 500,
+    "date": "2026-03-24",
+    "description": ""
+  },
+  {
+    "id": "51346ec1-bfdf-4f18-9be8-031cfff8633f",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "lumier du vestiaire (ahmed)",
+    "category": "electricity",
+    "amount": 100,
+    "date": "2026-04-16",
+    "description": ""
+  },
+  {
+    "id": "5171c2b9-7447-4bca-b0d5-9b04b5f8d9e5",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "droguerie douche",
+    "category": "other",
+    "amount": 184,
+    "date": "2026-04-16",
+    "description": ""
+  },
+  {
+    "id": "5189f538-2afa-4af7-9ad0-57a6c0672c20",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "menage",
+    "category": "cleaning",
+    "amount": 40,
+    "date": "2026-10-13",
+    "description": ""
+  },
+  {
+    "id": "5325375f-dae9-45eb-9c57-113dfea601d2",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "gaz",
+    "category": "other",
+    "amount": 50,
+    "date": "2026-11-18",
+    "description": ""
+  },
+  {
+    "id": "534f18bf-a595-4f1b-b07f-011eb058e869",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "oussama",
+    "category": "salary",
+    "amount": 500,
+    "date": "2026-05-20",
+    "description": ""
+  },
+  {
+    "id": "5479f56c-3504-46a7-bac3-af040868969a",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "robinet",
+    "category": "other",
+    "amount": 50,
+    "date": "2026-04-06",
+    "description": ""
+  },
+  {
+    "id": "54b4608c-aeee-44b1-88d1-be3bb9e08c5c",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "chabka (kbira-sghira)",
+    "category": "equipment",
+    "amount": 55,
+    "date": "2026-05-19",
+    "description": ""
+  },
+  {
+    "id": "54d8b7c2-6bbf-4058-a1f7-e74a568cff82",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "oussama",
+    "category": "salary",
+    "amount": 1400,
+    "date": "2026-06-16",
+    "description": ""
+  },
+  {
+    "id": "54f1793c-f587-482e-a6cb-128f41f126d6",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "LA MEULE",
+    "category": "other",
+    "amount": 20,
+    "date": "2026-04-10",
+    "description": ""
+  },
+  {
+    "id": "54f19410-dc68-4790-84df-e4371ff9d370",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "clinex+savon liquide",
+    "category": "cleaning",
+    "amount": 25,
+    "date": "2026-03-24",
+    "description": ""
+  },
+  {
+    "id": "5625ceec-465c-40e6-9e6a-100ec8687151",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "drogurie",
+    "category": "equipment",
+    "amount": 290,
+    "date": "2026-06-15",
+    "description": ""
+  },
+  {
+    "id": "584c0e39-dfee-41fa-93e1-b990fcf4e8f2",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "cable VGA",
+    "category": "other",
+    "amount": 30,
+    "date": "2026-09-21",
+    "description": ""
+  },
+  {
+    "id": "58d3b7c4-000f-4493-9a9b-e35c209e9585",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "silicone",
+    "category": "other",
+    "amount": 70,
+    "date": "2026-04-29",
+    "description": ""
+  },
+  {
+    "id": "58e0493b-16c0-4915-b927-a4042ff73010",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "gardien",
+    "category": "other",
+    "amount": 150,
+    "date": "2026-05-25",
+    "description": ""
+  },
+  {
+    "id": "59c03409-7acf-4386-bedd-1f38c31d3b8c",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "youssef",
+    "category": "salary",
+    "amount": 1500,
+    "date": "2026-05-06",
+    "description": ""
+  },
+  {
+    "id": "5a35cb67-6a37-4255-99bc-527420d34481",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "WIFI",
+    "category": "wifi",
+    "amount": 250,
+    "date": "2026-08-07",
+    "description": ""
+  },
+  {
+    "id": "5b5488b6-fbf2-4a4f-b8b6-bb21eb6b50fc",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "youssef",
+    "category": "salary",
+    "amount": 1500,
+    "date": "2026-10-06",
+    "description": ""
+  },
+  {
+    "id": "5b68edd7-ef12-40ec-a413-01e3ef02616b",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "oussama",
+    "category": "salary",
+    "amount": 800,
+    "date": "2026-05-19",
+    "description": ""
+  },
+  {
+    "id": "5d93dfe4-3c98-4d68-b74f-9cd6e3146672",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "CABLE",
+    "category": "equipment",
+    "amount": 70,
+    "date": "2026-10-19",
+    "description": ""
+  },
+  {
+    "id": "5de0f4e5-f5b4-4454-86a1-524e7402ca96",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "quitteur",
+    "category": "equipment",
+    "amount": 16,
+    "date": "2026-02-21",
+    "description": ""
+  },
+  {
+    "id": "5e727b46-a257-4ce0-94f6-aaaa6d381c4f",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "WIFI",
+    "category": "wifi",
+    "amount": 250,
+    "date": "2026-09-09",
+    "description": ""
+  },
+  {
+    "id": "5e8236ef-a52c-4974-a259-3f33dcfa7021",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "menage",
+    "category": "other",
+    "amount": 50,
+    "date": "2026-07-01",
+    "description": ""
+  },
+  {
+    "id": "60b0cbbe-60f3-404a-bbbe-6d8ade77a784",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "saida",
+    "category": "salary",
+    "amount": 1000,
+    "date": "2026-03-23",
+    "description": ""
+  },
+  {
+    "id": "60f5a04a-7b41-4fc0-89a6-42090dfd48ca",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "menage",
+    "category": "other",
+    "amount": 100,
+    "date": "2026-07-16",
+    "description": ""
+  },
+  {
+    "id": "6181e235-4fd8-4af4-a055-01466daea219",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "GAZ",
+    "category": "other",
+    "amount": 56,
+    "date": "2026-08-12",
+    "description": ""
+  },
+  {
+    "id": "61fcabd2-ce49-4124-a78e-946a38b699a4",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "gaz",
+    "category": "other",
+    "amount": 50,
+    "date": "2026-06-15",
+    "description": ""
+  },
+  {
+    "id": "624a58f2-ee0a-4a34-a79b-d1e0665be649",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "sodor",
+    "category": "other",
+    "amount": 70,
+    "date": "2026-10-13",
+    "description": ""
+  },
+  {
+    "id": "62d0a4c3-b291-4118-854f-d1d31ced7915",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "droguerie /canneau + lampe",
+    "category": "equipment",
+    "amount": 57,
+    "date": "2026-09-09",
+    "description": ""
+  },
+  {
+    "id": "651f291b-03d3-41a7-8dbf-37f31c7b9eef",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "GAZ",
+    "category": "other",
+    "amount": 50,
+    "date": "2026-08-27",
+    "description": ""
+  },
+  {
+    "id": "6545e6a2-4a96-42f0-9d13-0f2c4c687b1c",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "bouchra",
+    "category": "salary",
+    "amount": 500,
+    "date": "2026-11-06",
+    "description": ""
+  },
+  {
+    "id": "6754b04e-0a6a-4eeb-a7e0-94e068d62834",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "GAZ",
+    "category": "other",
+    "amount": 50,
+    "date": "2026-07-15",
+    "description": ""
+  },
+  {
+    "id": "69b17b15-01cb-47d5-a3cf-3c600632fb33",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "tapis / eleptique ",
+    "category": "technician",
+    "amount": 150,
+    "date": "2026-09-11",
+    "description": ""
+  },
+  {
+    "id": "69b2f596-e05c-4fc5-9508-b0ba538756d9",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "lampe vistaire",
+    "category": "plumbing",
+    "amount": 5,
+    "date": "2026-10-15",
+    "description": ""
+  },
+  {
+    "id": "6ab93b4b-edde-4548-847a-d1014ead4405",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "mustapha",
+    "category": "other",
+    "amount": 200,
+    "date": "2026-04-03",
+    "description": ""
+  },
+  {
+    "id": "6aebe971-6131-42f0-b875-c5be7ee5745d",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "ahmed",
+    "category": "other",
+    "amount": 1500,
+    "date": "2026-10-08",
+    "description": ""
+  },
+  {
+    "id": "6b73d785-d867-4bc0-bce8-78e0476913ed",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "oussama",
+    "category": "salary",
+    "amount": 1600,
+    "date": "2026-02-27",
+    "description": ""
+  },
+  {
+    "id": "6c57be29-2f51-4ce4-a2c5-6b379ffbc334",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "GAZ",
+    "category": "other",
+    "amount": 50,
+    "date": "2026-11-06",
+    "description": ""
+  },
+  {
+    "id": "6cb36897-a3aa-49cb-837c-5206f467ea45",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "bota",
+    "category": "other",
+    "amount": 50,
+    "date": "2026-03-12",
+    "description": ""
+  },
+  {
+    "id": "6d419ba7-0191-4763-9538-af1902f036c0",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "drogurie",
+    "category": "other",
+    "amount": 50,
+    "date": "2026-04-28",
+    "description": ""
+  },
+  {
+    "id": "6ffa3060-d150-41aa-9f53-fc267d87d1f0",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "yassine",
+    "category": "salary",
+    "amount": 2500,
+    "date": "2026-11-02",
+    "description": ""
+  },
+  {
+    "id": "71bc585b-8a33-456e-b08f-413c77d69d50",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "miroir ",
+    "category": "equipment",
+    "amount": 450,
+    "date": "2026-06-15",
+    "description": ""
+  },
+  {
+    "id": "7297684c-bd7b-4b39-803c-bdd6cb7f4759",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "karosa",
+    "category": "other",
+    "amount": 20,
+    "date": "2026-03-04",
+    "description": ""
+  },
+  {
+    "id": "73141b48-29b5-4f5e-a1ee-f8b3bd46b331",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "Abdeltif",
+    "category": "technician",
+    "amount": 220,
+    "date": "2026-09-23",
+    "description": ""
+  },
+  {
+    "id": "73b5efff-7443-4999-8127-b0f8726a4cc7",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "avoir",
+    "category": "other",
+    "amount": 420,
+    "date": "2026-10-31",
+    "description": ""
+  },
+  {
+    "id": "75f69c21-379a-4fcd-9fba-d937887a1dfd",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "menage",
+    "category": "cleaning",
+    "amount": 46,
+    "date": "2026-10-01",
+    "description": ""
+  },
+  {
+    "id": "7766bee5-4ea2-4f8e-9276-4c5b89208ec7",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "mouchoirs",
+    "category": "cleaning",
+    "amount": 10,
+    "date": "2026-03-04",
+    "description": ""
+  },
+  {
+    "id": "776b288a-d4c6-4cc5-9a34-d5ffc3c3a550",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "wifi",
+    "category": "wifi",
+    "amount": 250,
+    "date": "2026-10-09",
+    "description": ""
+  },
+  {
+    "id": "77876473-2e21-4fac-aea8-2218638d1dfc",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "bouchra",
+    "category": "salary",
+    "amount": 100,
+    "date": "2026-04-20",
+    "description": ""
+  },
+  {
+    "id": "77bae855-bd7e-468a-aac0-6501c566350a",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "bota",
+    "category": "other",
+    "amount": 50,
+    "date": "2026-03-24",
+    "description": ""
+  },
+  {
+    "id": "7833f0bf-0734-49d7-9690-3a925f7e43b8",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "cable",
+    "category": "other",
+    "amount": 50,
+    "date": "2026-03-17",
+    "description": "12dh pour le métre"
+  },
+  {
+    "id": "7d324eda-01b2-4b79-a614-95a6760dd5a6",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "GAZ",
+    "category": "other",
+    "amount": 100,
+    "date": "2026-09-14",
+    "description": ""
+  },
+  {
+    "id": "7db24b15-78ad-4d8f-9031-6efb82127975",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "robinet",
+    "category": "equipment",
+    "amount": 35,
+    "date": "2026-03-23",
+    "description": ""
+  },
+  {
+    "id": "7f0c995e-4352-4b40-8b2e-e7c5c14db7ac",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "gardien",
+    "category": "other",
+    "amount": 150,
+    "date": "2026-07-01",
+    "description": ""
+  },
+  {
+    "id": "7f5d7df0-b270-4cd1-8924-ca1fef01e353",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "abdeltif",
+    "category": "technician",
+    "amount": 400,
+    "date": "2026-09-04",
+    "description": ""
+  },
+  {
+    "id": "818ffe35-8bcc-4543-adae-c27d032efba3",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "menage",
+    "category": "other",
+    "amount": 54,
+    "date": "2026-11-16",
+    "description": ""
+  },
+  {
+    "id": "8262976e-830b-435c-8d7c-a99fcbd368d4",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "droguerie",
+    "category": "equipment",
+    "amount": 200,
+    "date": "2026-09-04",
+    "description": ""
+  },
+  {
+    "id": "8374ef2c-8469-4e49-bfab-800f9dcc9cee",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "saida",
+    "category": "salary",
+    "amount": 1000,
+    "date": "2026-07-20",
+    "description": ""
+  },
+  {
+    "id": "83993cd1-1cb8-4914-a88e-8efb6ed69c61",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "GAZ",
+    "category": "other",
+    "amount": 50,
+    "date": "2026-08-01",
+    "description": ""
+  },
+  {
+    "id": "846594d2-4271-4563-bf23-cebde382d91b",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "bota gaz",
+    "category": "other",
+    "amount": 50,
+    "date": "2026-02-20",
+    "description": ""
+  },
+  {
+    "id": "84e76fb2-e3bf-40a5-9ab0-50883242a0b0",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "machine",
+    "category": "equipment",
+    "amount": 70,
+    "date": "2026-06-25",
+    "description": ""
+  },
+  {
+    "id": "86ede6f7-082c-4557-b268-31abb94d00eb",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "menage",
+    "category": "cleaning",
+    "amount": 15,
+    "date": "2026-10-22",
+    "description": ""
+  },
+  {
+    "id": "87cc5c84-c7b1-4cda-958e-f08e680a6139",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "abdltif",
+    "category": "equipment",
+    "amount": 150,
+    "date": "2026-06-22",
+    "description": ""
+  },
+  {
+    "id": "87e205da-abbd-4baa-aa16-c179ede7a9dd",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "DROGUERIE",
+    "category": "equipment",
+    "amount": 30,
+    "date": "2026-10-29",
+    "description": ""
+  },
+  {
+    "id": "89a9676d-1738-4af9-8283-27fe9e110cf7",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "GAZ",
+    "category": "other",
+    "amount": 50,
+    "date": "2026-11-11",
+    "description": ""
+  },
+  {
+    "id": "8a6d3cdd-d796-4743-99bf-8a074afd3126",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "triporteur",
+    "category": "transport",
+    "amount": 250,
+    "date": "2026-03-26",
+    "description": ""
+  },
+  {
+    "id": "8a9e16bb-75ac-44f9-a895-ec7598f1d95f",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "droguerie",
+    "category": "equipment",
+    "amount": 60,
+    "date": "2026-07-17",
+    "description": ""
+  },
+  {
+    "id": "8b2296b6-e18a-4b07-9e54-d210e8d6be26",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "yassine",
+    "category": "salary",
+    "amount": 2500,
+    "date": "2026-10-02",
+    "description": ""
+  },
+  {
+    "id": "8bea981e-4d11-4465-ab26-944a186e3d4b",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "lorma",
+    "category": "other",
+    "amount": 10,
+    "date": "2026-05-05",
+    "description": ""
+  },
+  {
+    "id": "8c1e0356-4497-4b0b-8b30-682fd81c6f28",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "flyer ( espa )",
+    "category": "equipment",
+    "amount": 40,
+    "date": "2026-06-15",
+    "description": ""
+  },
+  {
+    "id": "8c40b8a3-7422-4c73-a1b4-266f14af2a7e",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "nettoyage paneau",
+    "category": "cleaning",
+    "amount": 210,
+    "date": "2026-06-17",
+    "description": ""
+  },
+  {
+    "id": "8c673b2d-35d2-44cb-a456-4df703660e13",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "cable",
+    "category": "equipment",
+    "amount": 60,
+    "date": "2026-05-19",
+    "description": ""
+  },
+  {
+    "id": "8c97ed36-3f34-4d62-8947-f6b2a52f32bd",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "miroir",
+    "category": "equipment",
+    "amount": 1550,
+    "date": "2026-09-05",
+    "description": ""
+  },
+  {
+    "id": "93bdde45-aec5-404b-90a8-7ca243ce12f6",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "bota",
+    "category": "other",
+    "amount": 50,
+    "date": "2026-04-17",
+    "description": ""
+  },
+  {
+    "id": "952933b1-fd26-49a0-8e8b-e45ac6e51b39",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "gaz",
+    "category": "other",
+    "amount": 50,
+    "date": "2026-05-04",
+    "description": ""
+  },
+  {
+    "id": "95b2fa10-0e27-4a25-bc07-7ba7713dfa17",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "saloum",
+    "category": "equipment",
+    "amount": 20,
+    "date": "2026-09-22",
+    "description": ""
+  },
+  {
+    "id": "9671043f-2748-40b5-850c-eb8c41e46404",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "ESSeNCE + CABLE",
+    "category": "other",
+    "amount": 70,
+    "date": "2026-04-10",
+    "description": ""
+  },
+  {
+    "id": "96b35d69-a7eb-4828-b2e2-d062b67487ae",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "cable",
+    "category": "equipment",
+    "amount": 90,
+    "date": "2026-08-03",
+    "description": ""
+  },
+  {
+    "id": "96e9b4c9-877c-4969-a452-60856cf2335f",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "Menage",
+    "category": "other",
+    "amount": 43,
+    "date": "2026-07-30",
+    "description": ""
+  },
+  {
+    "id": "984ac57c-3424-41e7-9425-991a08f4a0e7",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "bota",
+    "category": "other",
+    "amount": 100,
+    "date": "2026-03-31",
+    "description": ""
+  },
+  {
+    "id": "98c5b514-4c91-4b69-bc8b-70f6a7b9e888",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "Menage",
+    "category": "other",
+    "amount": 55,
+    "date": "2026-08-31",
+    "description": ""
+  },
+  {
+    "id": "99307dc4-aa82-4a45-9d96-72e6d1ddddbe",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "bouchra",
+    "category": "salary",
+    "amount": 2500,
+    "date": "2026-05-18",
+    "description": ""
+  },
+  {
+    "id": "99e8d28f-eb51-4946-b756-df817d1e81b2",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "torchans (jafaf+serviette )",
+    "category": "equipment",
+    "amount": 28,
+    "date": "2026-05-19",
+    "description": ""
+  },
+  {
+    "id": "9bb54271-4ecd-439b-ba8b-487bd632651a",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "GAZ",
+    "category": "other",
+    "amount": 50,
+    "date": "2026-06-25",
+    "description": ""
+  },
+  {
+    "id": "9be2e865-7c15-423a-bb21-88cefcee7857",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "ahmed",
+    "category": "other",
+    "amount": 200,
+    "date": "2026-10-05",
+    "description": ""
+  },
+  {
+    "id": "9c6cfec1-edde-4a5b-86dc-73e716dce797",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "gaz",
+    "category": "other",
+    "amount": 50,
+    "date": "2026-11-02",
+    "description": ""
+  },
+  {
+    "id": "9cb4909e-dd9e-4da7-a923-99b82de4e876",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "ABDELTIF",
+    "category": "technician",
+    "amount": 300,
+    "date": "2026-09-05",
+    "description": ""
+  },
+  {
+    "id": "9d923d09-eed1-46c7-91b1-0068463212ca",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "essence youssef +cable",
+    "category": "other",
+    "amount": 20,
+    "date": "2026-03-17",
+    "description": ""
+  },
+  {
+    "id": "9da6b3ea-dc3a-43e1-a9dc-dd5ef24fe9f4",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "avoir",
+    "category": "other",
+    "amount": 250,
+    "date": "2026-05-07",
+    "description": ""
+  },
+  {
+    "id": "9db23c57-c378-4635-983c-27bb18d139ba",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "menage",
+    "category": "other",
+    "amount": 25,
+    "date": "2026-05-04",
+    "description": ""
+  },
+  {
+    "id": "9eb9b4de-9bb7-43ec-923b-9464d02cfb26",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "tendour",
+    "category": "equipment",
+    "amount": 100,
+    "date": "2026-11-09",
+    "description": ""
+  },
+  {
+    "id": "9f0ea5a6-88b4-444d-84b2-a30ab567e052",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "GAZ",
+    "category": "other",
+    "amount": 50,
+    "date": "2026-10-05",
+    "description": ""
+  },
+  {
+    "id": "a022afae-7fe1-43be-850d-ecc8b2471e94",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "baf",
+    "category": "other",
+    "amount": 40,
+    "date": "2026-07-07",
+    "description": ""
+  },
+  {
+    "id": "a1262859-cd8e-4407-873a-18be7053e332",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "menage",
+    "category": "other",
+    "amount": 20,
+    "date": "2026-11-09",
+    "description": ""
+  },
+  {
+    "id": "a1e4df67-5c40-49f8-9a74-8a6b91210890",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "oussama",
+    "category": "salary",
+    "amount": 400,
+    "date": "2026-04-10",
+    "description": ""
+  },
+  {
+    "id": "a2470bb8-7681-4eec-8064-f3650d4a0cde",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "cable",
+    "category": "equipment",
+    "amount": 70,
+    "date": "2026-09-07",
+    "description": ""
+  },
+  {
+    "id": "a24a80f7-37f1-4bc8-abe1-00afecb75905",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "GAZ",
+    "category": "other",
+    "amount": 50,
+    "date": "2026-10-01",
+    "description": ""
+  },
+  {
+    "id": "a24fa58a-0377-490e-aa40-8f14538ecf72",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "bota",
+    "category": "other",
+    "amount": 50,
+    "date": "2026-03-23",
+    "description": ""
+  },
+  {
+    "id": "a2a591eb-6a04-49cb-ab9f-6a18500f5b93",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "saida",
+    "category": "salary",
+    "amount": 1000,
+    "date": "2026-06-22",
+    "description": ""
+  },
+  {
+    "id": "a30bcb84-fea9-4cac-8fe6-fbcc4aa49424",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "hajratte chauffe-eau",
+    "category": "electricity",
+    "amount": 18,
+    "date": "2026-03-04",
+    "description": ""
+  },
+  {
+    "id": "a47921a0-e7cb-48a9-9451-4879b8f09c03",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "abdltif",
+    "category": "maintenance",
+    "amount": 200,
+    "date": "2026-06-16",
+    "description": ""
+  },
+  {
+    "id": "a5433157-e738-46df-bdb8-5586898db411",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "GARDIEN",
+    "category": "other",
+    "amount": 150,
+    "date": "2026-08-01",
+    "description": ""
+  },
+  {
+    "id": "a57638bb-540a-4ae5-892d-7030ebdf180e",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "youssef",
+    "category": "salary",
+    "amount": 1200,
+    "date": "2026-03-06",
+    "description": ""
+  },
+  {
+    "id": "a5e4a811-84dc-4e31-9261-d61c9f17f0ce",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "youssef",
+    "category": "other",
+    "amount": 2500,
+    "date": "2026-08-07",
+    "description": ""
+  },
+  {
+    "id": "a6a8ff6d-833f-4fb4-9858-db2243b0aa2c",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "abdltif",
+    "category": "other",
+    "amount": 250,
+    "date": "2026-04-28",
+    "description": ""
+  },
+  {
+    "id": "a70bd639-6909-4fd0-8da7-6a203413e496",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "youssef",
+    "category": "salary",
+    "amount": 100,
+    "date": "2026-05-25",
+    "description": ""
+  },
+  {
+    "id": "a80ac93a-29b8-4a83-b9c8-b5d1c6f01ef4",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "GAZ",
+    "category": "other",
+    "amount": 50,
+    "date": "2026-08-10",
+    "description": ""
+  },
+  {
+    "id": "a9525ebc-0125-4853-bc49-8236bafc75e5",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "miroir",
+    "category": "other",
+    "amount": 280,
+    "date": "2026-04-29",
+    "description": ""
+  },
+  {
+    "id": "a98e28d6-5a17-4c74-b9eb-dbc81d488a0c",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "nouvelle installation des robinets",
+    "category": "maintenance",
+    "amount": 422,
+    "date": "2026-04-08",
+    "description": ""
+  },
+  {
+    "id": "aa122351-7c46-4c04-a46a-39d043a9334e",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "rallenge",
+    "category": "other",
+    "amount": 65,
+    "date": "2026-10-15",
+    "description": ""
+  },
+  {
+    "id": "aa1eecd3-dbe3-459e-bfe7-4cd9e4959608",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "prix des travaux de plombier",
+    "category": "plumbing",
+    "amount": 550,
+    "date": "2026-04-08",
+    "description": ""
+  },
+  {
+    "id": "aa4175d5-cb7e-46f5-98a4-f458b951cdc5",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "gaz",
+    "category": "other",
+    "amount": 100,
+    "date": "2026-05-15",
+    "description": ""
+  },
+  {
+    "id": "aa63d08a-82f3-4bf8-872f-a118f6f35e0d",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "drog",
+    "category": "other",
+    "amount": 13,
+    "date": "2026-10-01",
+    "description": ""
+  },
+  {
+    "id": "ab0234e4-9cc8-46a8-8075-f54d5436db44",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "LA MEULE ",
+    "category": "equipment",
+    "amount": 30,
+    "date": "2026-09-08",
+    "description": ""
+  },
+  {
+    "id": "ab38e52b-5991-4f69-b24b-44e1cdc8cc02",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "saida",
+    "category": "salary",
+    "amount": 1000,
+    "date": "2026-04-20",
+    "description": ""
+  },
+  {
+    "id": "ac12a08c-867a-4c47-84fa-5f22bbbb8c17",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "najwa",
+    "category": "salary",
+    "amount": 1100,
+    "date": "2026-08-21",
+    "description": ""
+  },
+  {
+    "id": "ac63abe3-ac0b-4ab2-aa14-9dd4f5871a78",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "javel+savon",
+    "category": "cleaning",
+    "amount": 30,
+    "date": "2026-03-07",
+    "description": ""
+  },
+  {
+    "id": "accff498-389a-4ac4-a4d5-1306a70b442c",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "electricite",
+    "category": "other",
+    "amount": 120,
+    "date": "2026-04-23",
+    "description": ""
+  },
+  {
+    "id": "ad1c0a7d-22c8-441d-95a3-3978e6f79d0b",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "gaz",
+    "category": "other",
+    "amount": 100,
+    "date": "2026-04-27",
+    "description": ""
+  },
+  {
+    "id": "af0be7e4-faea-407d-bec0-8c9afd1ac0d8",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "scotch",
+    "category": "other",
+    "amount": 2.5,
+    "date": "2026-02-17",
+    "description": ""
+  },
+  {
+    "id": "af723184-b6cf-4960-963e-acd96702da19",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "youssef",
+    "category": "salary",
+    "amount": 1500,
+    "date": "2026-04-06",
+    "description": ""
+  },
+  {
+    "id": "b088c00a-832a-4cbd-a84d-16c05cbbe8f8",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "saida",
+    "category": "salary",
+    "amount": 300,
+    "date": "2026-02-21",
+    "description": ""
+  },
+  {
+    "id": "b0893747-6e97-4174-a7ad-020b58533f97",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "T-shirt",
+    "category": "equipment",
+    "amount": 140,
+    "date": "2026-09-21",
+    "description": ""
+  },
+  {
+    "id": "b0b9bd92-5ef7-43d0-9b44-8569e23b3774",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "avoir",
+    "category": "other",
+    "amount": 250,
+    "date": "2026-05-01",
+    "description": ""
+  },
+  {
+    "id": "b2bb98f9-9e34-4d3e-b954-078ae1ab9aae",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "technicien ",
+    "category": "technician",
+    "amount": 30,
+    "date": "2026-09-29",
+    "description": "chauffe eau"
+  },
+  {
+    "id": "b3c81978-03cb-41a1-9b51-f1712195c734",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "bouchra",
+    "category": "salary",
+    "amount": 2500,
+    "date": "2026-03-23",
+    "description": ""
+  },
+  {
+    "id": "b3ce83ec-ce5e-46b6-81db-c9fd63550266",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "menage",
+    "category": "cleaning",
+    "amount": 40,
+    "date": "2026-06-10",
+    "description": ""
+  },
+  {
+    "id": "b5755a55-cf56-4e92-a0fa-7aff3e199b9a",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "GAZ",
+    "category": "other",
+    "amount": 100,
+    "date": "2026-10-26",
+    "description": ""
+  },
+  {
+    "id": "b6054cb4-c3e1-4421-bac3-854213818295",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "GAZ",
+    "category": "other",
+    "amount": 50,
+    "date": "2026-06-19",
+    "description": ""
+  },
+  {
+    "id": "b7d5c11f-b56c-4ff4-91d5-c14b0eb396bd",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "bouchra",
+    "category": "salary",
+    "amount": 2500,
+    "date": "2026-10-19",
+    "description": ""
+  },
+  {
+    "id": "b7ea7f12-c554-4b09-9392-c8224ad334e7",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "La meule",
+    "category": "other",
+    "amount": 20,
+    "date": "2026-06-29",
+    "description": ""
+  },
+  {
+    "id": "b81d05cf-2603-4523-a69d-2ba6cf8f0eb9",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "wifi",
+    "category": "wifi",
+    "amount": 250,
+    "date": "2026-07-03",
+    "description": ""
+  },
+  {
+    "id": "bba84feb-caa9-4736-ac2f-4472c8d088cd",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "Gardien",
+    "category": "other",
+    "amount": 150,
+    "date": "2026-11-02",
+    "description": ""
+  },
+  {
+    "id": "bbf6b9a6-68d5-43ec-bc13-8ededcb160c0",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "bota",
+    "category": "other",
+    "amount": 50,
+    "date": "2026-03-07",
+    "description": ""
+  },
+  {
+    "id": "bc2d8aee-1428-4cd2-bf91-a6eb96e0f74c",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "bague de bota gaz",
+    "category": "other",
+    "amount": 2,
+    "date": "2026-03-04",
+    "description": ""
+  },
+  {
+    "id": "bd135f6f-b90c-45ba-8845-4b52c9ddece4",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "wifi",
+    "category": "wifi",
+    "amount": 250,
+    "date": "2026-03-28",
+    "description": ""
+  },
+  {
+    "id": "bdd51dd4-f308-4987-9eba-23f2291a7691",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "gaz",
+    "category": "other",
+    "amount": 50,
+    "date": "2026-04-21",
+    "description": ""
+  },
+  {
+    "id": "be1b4a82-cbaa-43fb-bb7f-373a7f65a73a",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "lorma",
+    "category": "other",
+    "amount": 40,
+    "date": "2026-04-27",
+    "description": ""
+  },
+  {
+    "id": "bf88dd5d-3994-4b7f-bf7d-28fc2ee4a065",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "oussama",
+    "category": "salary",
+    "amount": 2000,
+    "date": "2026-03-27",
+    "description": ""
+  },
+  {
+    "id": "c053c570-a9c7-4b97-bc1f-cc847c94205d",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "DROGUERIE (chauffe eau )",
+    "category": "other",
+    "amount": 79,
+    "date": "2026-04-14",
+    "description": ""
+  },
+  {
+    "id": "c08976dd-aff6-465b-b277-5ede581df931",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "bouchra",
+    "category": "salary",
+    "amount": 2050,
+    "date": "2026-04-17",
+    "description": ""
+  },
+  {
+    "id": "c095b84b-b24c-498a-8c64-035ef100b3a2",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "GAZ",
+    "category": "other",
+    "amount": 50,
+    "date": "2026-07-08",
+    "description": ""
+  },
+  {
+    "id": "c141b44d-9987-44a0-8e2b-dab4c46cb84e",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "ERIC",
+    "category": "other",
+    "amount": 200,
+    "date": "2026-04-25",
+    "description": ""
+  },
+  {
+    "id": "c2ed3e40-65b1-4746-a1f1-1456fa535ac0",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "travaux",
+    "category": "other",
+    "amount": 700,
+    "date": "2026-03-27",
+    "description": ""
+  },
+  {
+    "id": "c3777850-b474-49d7-92c8-bb11c3ddfdd0",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "la meule",
+    "category": "other",
+    "amount": 15,
+    "date": "2026-05-21",
+    "description": ""
+  },
+  {
+    "id": "c3eb24e9-953d-467d-8265-fb6c5a0ddbac",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "cable",
+    "category": "equipment",
+    "amount": 180,
+    "date": "2026-10-16",
+    "description": ""
+  },
+  {
+    "id": "c42e67e7-7bbf-444c-a200-dce554458fa4",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "ahmed",
+    "category": "other",
+    "amount": 50,
+    "date": "2026-05-23",
+    "description": ""
+  },
+  {
+    "id": "c467161f-a44c-4602-bc97-2eac8db11290",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "robinet",
+    "category": "equipment",
+    "amount": 25,
+    "date": "2026-07-13",
+    "description": ""
+  },
+  {
+    "id": "c47ccd02-cca5-497c-9196-244e95baf6e0",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "hjer chauffe eau",
+    "category": "equipment",
+    "amount": 40,
+    "date": "2026-08-03",
+    "description": ""
+  },
+  {
+    "id": "c6d5b36e-181b-4b34-8ff5-297ea65c6e62",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "ahmed",
+    "category": "electricity",
+    "amount": 250,
+    "date": "2026-09-11",
+    "description": ""
+  },
+  {
+    "id": "c6ecd9c2-c8e9-4127-a0f9-c25b08c5a1dd",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "PANNEAU",
+    "category": "equipment",
+    "amount": 200,
+    "date": "2026-09-04",
+    "description": ""
+  },
+  {
+    "id": "c84b894c-217a-40e4-83df-c277aea4d199",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "horloge",
+    "category": "equipment",
+    "amount": 280,
+    "date": "2026-09-28",
+    "description": ""
+  },
+  {
+    "id": "c8862387-e9fc-403f-934e-55106f899587",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "GAZ",
+    "category": "other",
+    "amount": 50,
+    "date": "2026-11-16",
+    "description": ""
+  },
+  {
+    "id": "c8929652-8dea-4bd3-8c0a-5c1598d373a0",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "GAZ",
+    "category": "other",
+    "amount": 50,
+    "date": "2026-08-04",
+    "description": ""
+  },
+  {
+    "id": "c93807a2-0ea9-4ea0-a1ba-1efcdc9ba011",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "mustapha",
+    "category": "other",
+    "amount": 650,
+    "date": "2026-04-25",
+    "description": ""
+  },
+  {
+    "id": "ca9942e9-c134-455f-b921-b97b642971bd",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "chauffe eau",
+    "category": "plumbing",
+    "amount": 50,
+    "date": "2026-06-23",
+    "description": ""
+  },
+  {
+    "id": "cafece5c-f095-4a05-8b18-842d63c020f3",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "drog",
+    "category": "other",
+    "amount": 15,
+    "date": "2026-06-10",
+    "description": ""
+  },
+  {
+    "id": "cb0dd6e2-c52e-49cd-b632-bb655d9e44ea",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "chauffe eau",
+    "category": "technician",
+    "amount": 70,
+    "date": "2026-03-25",
+    "description": ""
+  },
+  {
+    "id": "cbb0abf8-1a1a-4840-a1bf-f192278e406e",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "GAZ",
+    "category": "other",
+    "amount": 50,
+    "date": "2026-10-21",
+    "description": ""
+  },
+  {
+    "id": "cc204241-05e7-49d9-9b09-1b8d2e32ac20",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "GAZ",
+    "category": "other",
+    "amount": 50,
+    "date": "2026-07-03",
+    "description": ""
+  },
+  {
+    "id": "cd4478cb-4168-4421-bc88-255a3ec49d28",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "gaz",
+    "category": "other",
+    "amount": 50,
+    "date": "2026-06-09",
+    "description": ""
+  },
+  {
+    "id": "ce8a4e61-dece-4498-bae2-29d8f6436926",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "flyer",
+    "category": "other",
+    "amount": 30,
+    "date": "2026-07-11",
+    "description": ""
+  },
+  {
+    "id": "ce98a8bc-921f-499f-9a95-484e9c064fbf",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "BOTA",
+    "category": "other",
+    "amount": 50,
+    "date": "2026-04-06",
+    "description": ""
+  },
+  {
+    "id": "cf7f54fe-2088-4331-98fd-257232b1b044",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "oussama",
+    "category": "salary",
+    "amount": 600,
+    "date": "2026-05-04",
+    "description": ""
+  },
+  {
+    "id": "cfc3088c-3076-4956-9956-1e25de60c769",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "bouchra",
+    "category": "salary",
+    "amount": 500,
+    "date": "2026-08-11",
+    "description": ""
+  },
+  {
+    "id": "d0a360b9-80b7-4c4a-8600-ccd18058409f",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "melangeur douche",
+    "category": "equipment",
+    "amount": 300,
+    "date": "2026-04-06",
+    "description": ""
+  },
+  {
+    "id": "d170fe1a-d951-4d26-ae93-3c6b29c9e447",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "Robinet",
+    "category": "equipment",
+    "amount": 250,
+    "date": "2026-06-02",
+    "description": ""
+  },
+  {
+    "id": "d1c310ae-0dab-4400-954b-3e01e5253a07",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "rideau",
+    "category": "other",
+    "amount": 50,
+    "date": "2026-10-14",
+    "description": ""
+  },
+  {
+    "id": "d1ebe44c-6fb8-4074-a8c9-17d55c6052b3",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "avoir",
+    "category": "other",
+    "amount": 200,
+    "date": "2026-10-22",
+    "description": ""
+  },
+  {
+    "id": "d3a9d189-dba5-4cc9-8117-8adbf41fccdf",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "bota",
+    "category": "other",
+    "amount": 100,
+    "date": "2026-02-26",
+    "description": ""
+  },
+  {
+    "id": "d400eaf7-4657-4d5b-b063-136d302a7b77",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "bouchra",
+    "category": "salary",
+    "amount": 2500,
+    "date": "2026-09-21",
+    "description": ""
+  },
+  {
+    "id": "d4876a7b-b0c6-4279-b4a7-8cd5ff99ae69",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "Krata",
+    "category": "cleaning",
+    "amount": 20,
+    "date": "2026-05-21",
+    "description": ""
+  },
+  {
+    "id": "d58cfd67-554b-40f1-b00f-8cb882619373",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "Mustapha",
+    "category": "other",
+    "amount": 250,
+    "date": "2026-09-30",
+    "description": ""
+  },
+  {
+    "id": "d5c99810-57fb-45b0-b150-b22aad24ace4",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "GAZ",
+    "category": "other",
+    "amount": 50,
+    "date": "2026-10-13",
+    "description": ""
+  },
+  {
+    "id": "d6e3899a-5f64-4e44-bc84-f811bcf877c0",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "drogurie",
+    "category": "other",
+    "amount": 50,
+    "date": "2026-10-12",
+    "description": ""
+  },
+  {
+    "id": "d747ceec-8921-4a67-9edc-e23f71588bad",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "avance oussama",
+    "category": "other",
+    "amount": 200,
+    "date": "2026-02-25",
+    "description": ""
+  },
+  {
+    "id": "d7762608-19f3-49f2-89f0-a5d2b49f04fe",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "GARDIEN",
+    "category": "other",
+    "amount": 150,
+    "date": "2026-05-01",
+    "description": ""
+  },
+  {
+    "id": "d9cd7f24-620e-45a1-be02-32388eb5a5a6",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "droguerie/panneau",
+    "category": "equipment",
+    "amount": 62,
+    "date": "2026-09-07",
+    "description": ""
+  },
+  {
+    "id": "db5eba09-31c8-425a-abb2-b6c32f48b76f",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "hjer chauffe eau",
+    "category": "other",
+    "amount": 24,
+    "date": "2026-06-01",
+    "description": ""
+  },
+  {
+    "id": "dc1c26f3-98c0-4423-9853-d16cba11c1c4",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "rideau",
+    "category": "equipment",
+    "amount": 50,
+    "date": "2026-05-19",
+    "description": ""
+  },
+  {
+    "id": "dc3b68a5-ff65-41a4-91ff-cd5fe80c83c1",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "wifi",
+    "category": "wifi",
+    "amount": 250,
+    "date": "2026-02-23",
+    "description": ""
+  },
+  {
+    "id": "dddaf089-ee41-4cf4-a5e9-02e628f19506",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "saida",
+    "category": "salary",
+    "amount": 1000,
+    "date": "2026-09-21",
+    "description": ""
+  },
+  {
+    "id": "de300ae6-ec5c-420d-b4e5-aaa85c10c25d",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "horloge",
+    "category": "other",
+    "amount": 70,
+    "date": "2026-10-22",
+    "description": ""
+  },
+  {
+    "id": "df416a77-83d8-4fdd-ba40-892ac7461dc6",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "gaz ",
+    "category": "other",
+    "amount": 50,
+    "date": "2026-11-19",
+    "description": ""
+  },
+  {
+    "id": "dff89d08-f117-4751-bda1-82fb62f7adb7",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "materiel pour lampe ",
+    "category": "other",
+    "amount": 94,
+    "date": "2026-04-16",
+    "description": ""
+  },
+  {
+    "id": "e0373603-fea1-423a-8815-cd635ff84868",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "youssef",
+    "category": "salary",
+    "amount": 300,
+    "date": "2026-03-07",
+    "description": ""
+  },
+  {
+    "id": "e0ae6583-441f-4fd2-8035-2624731b4f57",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "youssef",
+    "category": "salary",
+    "amount": 2150,
+    "date": "2026-07-06",
+    "description": ""
+  },
+  {
+    "id": "e38e695f-48ca-44be-98f2-8c4c59f7a0d9",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "flyer",
+    "category": "equipment",
+    "amount": 20,
+    "date": "2026-09-23",
+    "description": ""
+  },
+  {
+    "id": "e64673d7-61f5-4eec-9118-fd76bd1e59a5",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "hjer chauffe eau",
+    "category": "other",
+    "amount": 40,
+    "date": "2026-07-27",
+    "description": ""
+  },
+  {
+    "id": "e66516a4-d8e4-473f-9ec7-18a38ddff640",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "melangeur",
+    "category": "equipment",
+    "amount": 480,
+    "date": "2026-07-14",
+    "description": ""
+  },
+  {
+    "id": "e6faca7d-76ce-4736-a56e-4dce647a5724",
+    "club_id": "901bf700-f57e-48c4-8bb1-9796f470b9f4",
+    "title": "saida",
+    "category": "salary",
+    "amount": 200,
+    "date": "2026-03-03",
+    "description": "kmala dil lkhlass saida"
+  },
+  {
+    "id": "e7dad5c0-39b1-45a5-9b24-5929c5042655",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "velo",
+    "category": "equipment",
+    "amount": 40,
+    "date": "2026-02-17",
+    "description": "ghlaf serj"
+  },
+  {
+    "id": "e80e2f92-6131-4e3d-9ab6-83b0234acb64",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "GAZ",
+    "category": "other",
+    "amount": 100,
+    "date": "2026-09-22",
+    "description": ""
+  },
+  {
+    "id": "e81d4722-40fd-42e3-9bc7-ee54d5637c92",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "saida",
+    "category": "salary",
+    "amount": 1000,
+    "date": "2026-10-16",
+    "description": ""
+  },
+  {
+    "id": "eac834ee-264d-4e26-ab2a-d891da5cf922",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "gardien",
+    "category": "other",
+    "amount": 150,
+    "date": "2026-03-31",
+    "description": ""
+  },
+  {
+    "id": "ec9f259f-d843-425b-a347-d2c919ca5d7e",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "GAZ",
+    "category": "other",
+    "amount": 50,
+    "date": "2026-08-19",
+    "description": ""
+  },
+  {
+    "id": "ecc28ee8-0d61-4b68-94d0-f8368a0e682a",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "lampe",
+    "category": "electricity",
+    "amount": 5,
+    "date": "2026-03-25",
+    "description": ""
+  },
+  {
+    "id": "ed0ac36d-2cab-44c2-b443-98b559ad90a8",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "avoir",
+    "category": "other",
+    "amount": 400,
+    "date": "2026-10-07",
+    "description": ""
+  },
+  {
+    "id": "ed72e808-22c3-4d77-a0ce-cca5a0cbd661",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "GAZ",
+    "category": "other",
+    "amount": 50,
+    "date": "2026-07-20",
+    "description": ""
+  },
+  {
+    "id": "edda6db3-7c45-4c23-9eca-7928bc697cac",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "gaz",
+    "category": "other",
+    "amount": 50,
+    "date": "2026-08-17",
+    "description": ""
+  },
+  {
+    "id": "eea94a37-ed9e-48cc-a8d0-6461c1f84bc6",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "wifi",
+    "category": "wifi",
+    "amount": 250,
+    "date": "2026-04-08",
+    "description": ""
+  },
+  {
+    "id": "ef0959e6-2c4d-404a-a86c-7283b836a2c4",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "gaz",
+    "category": "other",
+    "amount": 50,
+    "date": "2026-11-09",
+    "description": ""
+  },
+  {
+    "id": "f01eaf69-571c-460b-9dcd-bd2674f617fd",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "GAZ",
+    "category": "other",
+    "amount": 50,
+    "date": "2026-07-22",
+    "description": ""
+  },
+  {
+    "id": "f57355f5-0069-407f-8ffe-f69e51be7195",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "oussama",
+    "category": "salary",
+    "amount": 1700,
+    "date": "2026-04-27",
+    "description": ""
+  },
+  {
+    "id": "f5feccf4-a12f-43e1-a402-e049fad23529",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "gaz",
+    "category": "other",
+    "amount": 50,
+    "date": "2026-05-08",
+    "description": ""
+  },
+  {
+    "id": "f6f87baa-c151-4041-9f16-f9c341efb413",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "menage",
+    "category": "cleaning",
+    "amount": 45,
+    "date": "2026-05-19",
+    "description": "savon liquide + mouchoirs +\n eau de javel"
+  },
+  {
+    "id": "f8db1cb7-a12f-4c44-b50f-44eeecc7ab89",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "oussama",
+    "category": "salary",
+    "amount": 600,
+    "date": "2026-05-21",
+    "description": ""
+  },
+  {
+    "id": "fab54e05-5fbc-41e9-ba07-7398d089169a",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "wifi",
+    "category": "wifi",
+    "amount": 250,
+    "date": "2026-05-05",
+    "description": ""
+  },
+  {
+    "id": "fc6edb58-18a9-4fdb-b8d2-76094bd492f8",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "youssef",
+    "category": "salary",
+    "amount": 1500,
+    "date": "2026-11-06",
+    "description": ""
+  },
+  {
+    "id": "fd067f57-47ba-4899-8ea6-f983ba30a830",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "bouchra",
+    "category": "salary",
+    "amount": 1000,
+    "date": "2026-08-14",
+    "description": ""
+  },
+  {
+    "id": "febb6c3f-bf55-478a-bb5b-eb8dcd475c38",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "avoiir",
+    "category": "other",
+    "amount": 200,
+    "date": "2026-04-13",
+    "description": ""
+  },
+  {
+    "id": "fffadeae-fe6b-406a-aeac-9ea4cbd6aad7",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "title": "gardien",
+    "category": "other",
+    "amount": 150,
+    "date": "2026-03-03",
+    "description": ""
+  }
+]

@@ -1,0 +1,13 @@
+[
+  {
+    "id": "4770bd8a-4ba2-4571-a0eb-3c9a2bd2e90a",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "name": "DS-K1T343MFWX",
+    "ip": "192.168.1.28",
+    "port": 80,
+    "username": "admin",
+    "is_active": true,
+    "role": "both",
+    "door_no": 1
+  }
+]

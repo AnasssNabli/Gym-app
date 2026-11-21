@@ -1,0 +1,163 @@
+[
+  {
+    "id": "06e21923-ae5a-40b5-a023-1f908db05bb9",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "name": "1 year",
+    "duration_days": 365,
+    "price": 1500
+  },
+  {
+    "id": "0d459fda-475a-4d0c-941b-5113e0f21432",
+    "club_id": "ece9db3f-09e9-4f1c-98a1-c3ee4599a38e",
+    "name": "3 months",
+    "duration_days": 90,
+    "price": 400
+  },
+  {
+    "id": "24c12799-4974-4086-a069-d743e73652ca",
+    "club_id": "901bf700-f57e-48c4-8bb1-9796f470b9f4",
+    "name": "3 month",
+    "duration_days": 92,
+    "price": 400
+  },
+  {
+    "id": "2df83048-e01b-4a98-984b-d5dd4152c432",
+    "club_id": "901bf700-f57e-48c4-8bb1-9796f470b9f4",
+    "name": "1 Month",
+    "duration_days": 30,
+    "price": 150
+  },
+  {
+    "id": "30b41c66-4c46-4936-b571-0d0be4493a51",
+    "club_id": "4677114d-7705-4652-8029-074f827b3067",
+    "name": "6 mois",
+    "duration_days": 180,
+    "price": 700
+  },
+  {
+    "id": "3fa9a83b-b97e-4be7-871d-8c1d03e6e9aa",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "name": "1 Month",
+    "duration_days": 30,
+    "price": 200
+  },
+  {
+    "id": "47225169-56b9-41f3-b7a4-63c69a7fa62d",
+    "club_id": "901bf700-f57e-48c4-8bb1-9796f470b9f4",
+    "name": "6 month",
+    "duration_days": 183,
+    "price": 700
+  },
+  {
+    "id": "5f5965b3-8552-4ae8-a28e-d52560f7ab4f",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "name": "3 Mounth",
+    "duration_days": 90,
+    "price": 450
+  },
+  {
+    "id": "68f4d49d-bc56-4b87-9f84-c6d60f3321d4",
+    "club_id": "4677114d-7705-4652-8029-074f827b3067",
+    "name": "200 un nouveau abonnement",
+    "duration_days": 30,
+    "price": 200
+  },
+  {
+    "id": "749c1821-b478-464e-af01-9a1fdf2849a2",
+    "club_id": "973a52ab-f4cb-420c-8f76-1fa5b2ab589a",
+    "name": "abonnement 1 ans",
+    "duration_days": 365,
+    "price": 1200
+  },
+  {
+    "id": "94c5c3b1-c525-4925-9cb9-7103ffb45e90",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "name": "6 Month",
+    "duration_days": 180,
+    "price": 850
+  },
+  {
+    "id": "a28f4a82-dbd1-4d50-ad02-c06fb709bbba",
+    "club_id": "973a52ab-f4cb-420c-8f76-1fa5b2ab589a",
+    "name": "abonnement 2 mois",
+    "duration_days": 60,
+    "price": 350
+  },
+  {
+    "id": "aa902b76-8317-4a94-8087-5c67ee09e984",
+    "club_id": "e2e77b2e-91ab-4617-bd43-b29f5a29bf43",
+    "name": "abonnemet un mois",
+    "duration_days": 30,
+    "price": 150
+  },
+  {
+    "id": "ad17eeab-1b07-4e94-8dc3-d3047b02af85",
+    "club_id": "901bf700-f57e-48c4-8bb1-9796f470b9f4",
+    "name": "1 year",
+    "duration_days": 365,
+    "price": 1400
+  },
+  {
+    "id": "b985c68d-8c0d-46ac-aec9-fb7fc347bd08",
+    "club_id": "e2e77b2e-91ab-4617-bd43-b29f5a29bf43",
+    "name": "abonemment 3 òis",
+    "duration_days": 90,
+    "price": 400
+  },
+  {
+    "id": "c0aaa919-c9d7-469e-a8e9-b2b408808277",
+    "club_id": "e2e77b2e-91ab-4617-bd43-b29f5a29bf43",
+    "name": "abonnement 2 mois",
+    "duration_days": 60,
+    "price": 280
+  },
+  {
+    "id": "c2b4b4e7-faea-4371-8148-561f3844126c",
+    "club_id": "973a52ab-f4cb-420c-8f76-1fa5b2ab589a",
+    "name": "abonnement 1 moi",
+    "duration_days": 30,
+    "price": 200
+  },
+  {
+    "id": "d0b3ec54-9c21-4442-8a05-194b75cde79d",
+    "club_id": "e2e77b2e-91ab-4617-bd43-b29f5a29bf43",
+    "name": "abonnemet+assrce",
+    "duration_days": 31,
+    "price": 200
+  },
+  {
+    "id": "e6e1e895-907f-4e6a-ace6-429f28485bf6",
+    "club_id": "ece9db3f-09e9-4f1c-98a1-c3ee4599a38e",
+    "name": "Monthly",
+    "duration_days": 30,
+    "price": 200
+  },
+  {
+    "id": "f10e5932-7e0f-49b1-babc-752fb7dbcafd",
+    "club_id": "973a52ab-f4cb-420c-8f76-1fa5b2ab589a",
+    "name": "abonnement 3 mois",
+    "duration_days": 90,
+    "price": 450
+  },
+  {
+    "id": "f38fffb7-74b3-44ca-86df-a3bbe4a8a197",
+    "club_id": "4677114d-7705-4652-8029-074f827b3067",
+    "name": "un mois",
+    "duration_days": 30,
+    "price": 150
+  },
+  {
+    "id": "fbd2b7c9-b492-4ce0-9ad3-392f587ddb33",
+    "club_id": "973a52ab-f4cb-420c-8f76-1fa5b2ab589a",
+    "name": "abonnement 6 mois",
+    "duration_days": 180,
+    "price": 700
+  },
+  {
+    "id": "fdbb421d-7ac7-4525-a11f-2bb325024baf",
+    "club_id": "4677114d-7705-4652-8029-074f827b3067",
+    "name": "3 mois",
+    "duration_days": 90,
+    "price": 400
+  }
+]

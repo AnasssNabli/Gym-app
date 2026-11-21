@@ -1,0 +1,129 @@
+[
+  {
+    "id": "051e35d7-8449-49bd-a211-0add4e04f9da",
+    "username": "bouchra",
+    "display_name": "bouchra",
+    "role": "agent",
+    "permissions": [
+      "dashboard",
+      "members",
+      "payments",
+      "subscriptions",
+      "expenses",
+      "closures",
+      "credits"
+    ],
+    "created_at": "2026-02-12T23:47:44.070985",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5"
+  },
+  {
+    "id": "2a805808-d6b2-4c60-87b8-8bc6e378999e",
+    "username": "khawla",
+    "display_name": "khawla",
+    "role": "agent",
+    "permissions": [
+      "members",
+      "payments",
+      "subscriptions",
+      "credits"
+    ],
+    "created_at": "2026-07-27T20:08:18.543477",
+    "club_id": "4677114d-7705-4652-8029-074f827b3067"
+  },
+  {
+    "id": "6694a907-241a-481f-9ac1-fbd0fafa5bea",
+    "username": "admin",
+    "display_name": "",
+    "role": "admin",
+    "permissions": [
+      "dashboard",
+      "clubs",
+      "members",
+      "subscriptions",
+      "payments",
+      "credits",
+      "expenses",
+      "agents",
+      "closures"
+    ],
+    "created_at": "2026-02-12T22:45:23.632515",
+    "club_id": "e2e77b2e-91ab-4617-bd43-b29f5a29bf43"
+  },
+  {
+    "id": "948d1ec7-b9c4-41b2-ae56-ddc138172ce0",
+    "username": "oussama",
+    "display_name": "oussama",
+    "role": "agent",
+    "permissions": [
+      "dashboard",
+      "members",
+      "payments",
+      "subscriptions",
+      "expenses"
+    ],
+    "created_at": "2026-02-12T23:30:37.877695",
+    "club_id": "2c749afc-6a56-4de2-b129-972191cd6ac5"
+  },
+  {
+    "id": "a6f79873-9e76-4527-8047-c9d7df87903a",
+    "username": "marwa",
+    "display_name": "marwa",
+    "role": "agent",
+    "permissions": [
+      "payments",
+      "subscriptions",
+      "credits",
+      "members",
+      "expenses",
+      "closures"
+    ],
+    "created_at": "2026-10-15T18:01:14.400782",
+    "club_id": "973a52ab-f4cb-420c-8f76-1fa5b2ab589a"
+  },
+  {
+    "id": "b8b11af6-fd8e-4cac-88b4-f8576e9911bb",
+    "username": "hajar",
+    "display_name": "hajar",
+    "role": "agent",
+    "permissions": [
+      "members",
+      "subscriptions",
+      "payments",
+      "expenses",
+      "closures",
+      "credits"
+    ],
+    "created_at": "2026-02-19T17:36:28.50049",
+    "club_id": "901bf700-f57e-48c4-8bb1-9796f470b9f4"
+  },
+  {
+    "id": "f06bfc65-eaae-429e-a9ad-d1040c61fe69",
+    "username": "Amine",
+    "display_name": "Amine",
+    "role": "agent",
+    "permissions": [
+      "members",
+      "payments",
+      "expenses",
+      "subscriptions",
+      "credits"
+    ],
+    "created_at": "2026-10-27T18:13:47.385925",
+    "club_id": "e2e77b2e-91ab-4617-bd43-b29f5a29bf43"
+  },
+  {
+    "id": "fa56e362-5ba8-41cd-9cf4-d33737f88dd4",
+    "username": "Hasna01",
+    "display_name": "Hasna",
+    "role": "agent",
+    "permissions": [
+      "members",
+      "payments",
+      "subscriptions",
+      "expenses",
+      "closures"
+    ],
+    "created_at": "2026-02-17T20:34:15.506525",
+    "club_id": "ece9db3f-09e9-4f1c-98a1-c3ee4599a38e"
+  }
+]

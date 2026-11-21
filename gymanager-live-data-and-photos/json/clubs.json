@@ -1,0 +1,44 @@
+[
+  {
+    "id": "2c749afc-6a56-4de2-b129-972191cd6ac5",
+    "name": "Club Elhouda",
+    "address": "Elhouda Casablanca",
+    "phone": "+212 522 789 012",
+    "email": "maarif@titangym.ma"
+  },
+  {
+    "id": "4677114d-7705-4652-8029-074f827b3067",
+    "name": "BARAKA",
+    "address": "HAY BARAKA",
+    "phone": "",
+    "email": ""
+  },
+  {
+    "id": "901bf700-f57e-48c4-8bb1-9796f470b9f4",
+    "name": "Club douma",
+    "address": "Club baraka, Casablanca",
+    "phone": "+212 522 123 456",
+    "email": "downtown@titangym.ma"
+  },
+  {
+    "id": "973a52ab-f4cb-420c-8f76-1fa5b2ab589a",
+    "name": "club madyouna",
+    "address": "madyouna",
+    "phone": "",
+    "email": ""
+  },
+  {
+    "id": "e2e77b2e-91ab-4617-bd43-b29f5a29bf43",
+    "name": "event,club",
+    "address": "sidi maarouf",
+    "phone": "0661693371",
+    "email": "clubeventcasa@gmail.com"
+  },
+  {
+    "id": "ece9db3f-09e9-4f1c-98a1-c3ee4599a38e",
+    "name": "Test dev club",
+    "address": "Test",
+    "phone": "06667373737",
+    "email": "Elalouimos@gmail.com"
+  }
+]

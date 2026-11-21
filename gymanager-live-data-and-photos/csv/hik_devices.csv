@@ -1,0 +1,2 @@
+﻿id,club_id,name,ip,port,username,is_active,role,door_no
+4770bd8a-4ba2-4571-a0eb-3c9a2bd2e90a,2c749afc-6a56-4de2-b129-972191cd6ac5,DS-K1T343MFWX,192.168.1.28,80,admin,True,both,1
