@@ -11,6 +11,9 @@ import fs from "fs/promises";
 import crypto from "crypto";
 import express from "express";
 import sharp from "sharp";
+import { db } from "./db";
+import { photos } from "@shared/schema";
+import { eq, sql } from "drizzle-orm";
 
 const JWT_SECRET = process.env.SESSION_SECRET || "gymanager-secret-key";
 
@@ -62,6 +65,50 @@ async function generateAccessCode(clubId: string, storage: IStorage): Promise<st
   return `FC${maxNum}`;
 }
 
+async function ensurePhotosTable() {
+  await db.execute(sql`
+    CREATE TABLE IF NOT EXISTS photos (
+      id varchar PRIMARY KEY,
+      data bytea NOT NULL,
+      content_type text NOT NULL DEFAULT 'image/jpeg',
+      created_at timestamp DEFAULT now()
+    )
+  `);
+}
+
+function photoIdFromFilename(filename: string): string | null {
+  const m = filename.match(/^([0-9a-fA-F-]{36})\.(jpg|jpeg|png|webp)$/);
+  return m ? m[1].toLowerCase() : null;
+}
+
+async function savePhoto(id: string, data: Buffer, contentType: string) {
+  await db.insert(photos).values({ id, data, contentType });
+}
+
+async function getPhoto(id: string) {
+  const [row] = await db.select().from(photos).where(eq(photos.id, id));
+  return row;
+}
+
+// Turn a member.photo value (a "/uploads/<id>.jpg" URL or a legacy base64
+// data URL) into base64 for the Hikvision face API, which needs image bytes.
+async function photoToBase64(photo: string | null | undefined): Promise<string | null> {
+  if (!photo) return null;
+  if (photo.startsWith("data:image")) return photo;
+  const filename = photo.split("/").pop() || "";
+  const id = photoIdFromFilename(filename);
+  if (id) {
+    const row = await getPhoto(id);
+    if (row) return row.data.toString("base64");
+  }
+  try {
+    const buf = await fs.readFile(path.join(process.cwd(), "uploads", path.basename(filename)));
+    return buf.toString("base64");
+  } catch {
+    return null;
+  }
+}
+
 const ALLOWED_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
 const upload = multer({
   storage: multer.memoryStorage(),
@@ -78,34 +125,53 @@ export async function registerRoutes(
 ): Promise<Server> {
 
   // Serve uploaded photos with aggressive long-lived caching. Filenames are
-  // content-hashed (or random uuid) so they're effectively immutable — letting
-  // the browser cache photos for a year removes massive repeat traffic.
+  // random uuids so they're effectively immutable — letting the browser cache
+  // photos for a year removes massive repeat traffic.
+  // Photos live in the `photos` table (see shared/schema.ts). The local
+  // ./uploads folder is still checked as a fallback for files that happen to
+  // exist on this instance, but nothing new is written there.
   const uploadsDir = path.join(process.cwd(), "uploads");
-  await fs.mkdir(uploadsDir, { recursive: true }).catch(() => {});
+  await ensurePhotosTable();
   app.use(
     "/uploads",
     express.static(uploadsDir, {
       maxAge: "365d",
       immutable: true,
       etag: true,
+      fallthrough: true,
     }),
   );
+  app.get("/uploads/:filename", async (req, res) => {
+    try {
+      const id = photoIdFromFilename(req.params.filename);
+      const photo = id ? await getPhoto(id) : undefined;
+      if (!photo) return res.status(404).json({ message: "Photo not found" });
+      res.set("Content-Type", photo.contentType);
+      res.set("Cache-Control", "public, max-age=31536000, immutable");
+      res.send(photo.data);
+    } catch {
+      res.status(500).json({ message: "Failed to load photo" });
+    }
+  });
 
-  app.post("/api/upload", authMiddleware, upload.single("photo"), async (req, res) => {
+  app.post("/api/upload", authMiddleware, (req, res, next) => {
+    upload.single("photo")(req, res, (err: any) => {
+      if (err) return res.status(400).json({ message: err.message || "Invalid upload" });
+      next();
+    });
+  }, async (req, res) => {
     try {
       if (!req.file) return res.status(400).json({ message: "No file uploaded" });
       const compressed = await sharp(req.file.buffer)
+        .rotate() // honour EXIF orientation from phone cameras
         .resize(300, 300, { fit: "cover" })
         .jpeg({ quality: 80 })
         .toBuffer();
-      // Save to disk under /uploads/{uuid}.jpg and return a relative URL.
-      // Storing 30KB base64 strings in PostgreSQL was the single biggest
-      // remaining bandwidth + DB compute cost — every member list query was
-      // hauling all photos through the database. Now the DB stores ~40 bytes.
-      const filename = `${crypto.randomUUID()}.jpg`;
-      await fs.writeFile(path.join(uploadsDir, filename), compressed);
-      res.json({ url: `/uploads/${filename}` });
+      const id = crypto.randomUUID();
+      await savePhoto(id, compressed, "image/jpeg");
+      res.json({ url: `/uploads/${id}.jpg` });
     } catch (err) {
+      console.error("Photo upload failed:", err);
       res.status(500).json({ message: "Failed to process image" });
     }
   });
@@ -909,8 +975,9 @@ export async function registerRoutes(
           );
           if (addRes.ok) {
             added++;
-            if (member.photo) {
-              const faceRes = await client.uploadFace(employeeNo, member.photo);
+            const memberPhoto = await photoToBase64(member.photo);
+            if (memberPhoto) {
+              const faceRes = await client.uploadFace(employeeNo, memberPhoto);
               if (faceRes.ok) faceUploaded++;
             }
           } else {
@@ -954,7 +1021,7 @@ export async function registerRoutes(
       if (!addRes.ok) return res.status(400).json({ message: addRes.message });
 
       // Use provided facePhoto (captured via webcam), then fall back to profile photo
-      const photoToUpload = facePhoto || member.photo;
+      const photoToUpload = facePhoto || (await photoToBase64(member.photo));
       let faceResult = { ok: false, message: "No photo provided" };
       if (photoToUpload) {
         faceResult = await client.uploadFace(employeeNo, photoToUpload);

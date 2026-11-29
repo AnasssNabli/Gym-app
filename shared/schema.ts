@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { pgTable, text, varchar, integer, serial, date, timestamp, numeric, pgEnum, boolean, index } from "drizzle-orm/pg-core";
+import { pgTable, text, varchar, integer, serial, date, timestamp, numeric, pgEnum, boolean, index, customType } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
@@ -11,6 +11,24 @@ export const paymentMethodEnum = pgEnum("payment_method", ["cash", "card", "tran
 export const expenseCategoryEnum = pgEnum("expense_category", ["rent", "salary", "electricity", "equipment", "maintenance", "cleaning", "transport", "plumbing", "technician", "supplies", "wifi", "other"]);
 export const accessStatusEnum = pgEnum("access_status", ["granted", "denied"]);
 export const closureStatusEnum = pgEnum("closure_status", ["pending", "closed"]);
+
+const bytea = customType<{ data: Buffer; driverData: Buffer }>({
+  dataType() {
+    return "bytea";
+  },
+});
+
+// Uploaded images (member photos). Stored in PostgreSQL rather than on local
+// disk because the production deployment (Replit autoscale) has an ephemeral
+// filesystem: files written to ./uploads vanished on every restart/redeploy
+// and were never shared between instances. Kept in a separate table so member
+// list queries stay small — members.photo only holds the "/uploads/<id>.jpg" URL.
+export const photos = pgTable("photos", {
+  id: varchar("id").primaryKey(),
+  data: bytea("data").notNull(),
+  contentType: text("content_type").notNull().default("image/jpeg"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
 
 export const users = pgTable("users", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
