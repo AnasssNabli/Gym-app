@@ -25,7 +25,7 @@ import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from "@/components/ui/table";
 import { useToast } from "@/hooks/use-toast";
-import { Users, Plus, Search, Grid3X3, List, User, Edit, Trash2, AlertCircle, QrCode, Camera, CalendarClock, Hash, Fingerprint, ScanFace } from "lucide-react";
+import { Users, Plus, Search, Grid3X3, List, ArrowUpDown, User, Edit, Trash2, AlertCircle, QrCode, Camera, CalendarClock, Hash, Fingerprint, ScanFace } from "lucide-react";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 
 
@@ -43,6 +43,7 @@ export default function MembersPage() {
   const [viewMode, setViewMode] = useState<"grid" | "table">("grid");
   const [statusFilter, setStatusFilter] = useState("all");
   const [genderFilter, setGenderFilter] = useState("all");
+  const [sortBy, setSortBy] = useState("newest");
 
   const [form, setForm] = useState({
     firstName: "", lastName: "", phone: "", cin: "",
@@ -62,15 +63,16 @@ export default function MembersPage() {
     const id = setTimeout(() => { setDebouncedSearch(search); setPage(1); }, 350);
     return () => clearTimeout(id);
   }, [search]);
-  useEffect(() => { setPage(1); }, [statusFilter, genderFilter, activeClubId]);
+  useEffect(() => { setPage(1); }, [statusFilter, genderFilter, sortBy, activeClubId]);
 
   const { data: pageData, isLoading } = useQuery<{ members: MemberWithExpiry[]; total: number; page: number; totalPages: number }>({
-    queryKey: ["/api/members", activeClubId, page, debouncedSearch, statusFilter, genderFilter],
+    queryKey: ["/api/members", activeClubId, page, debouncedSearch, statusFilter, genderFilter, sortBy],
     queryFn: async () => {
       const params = new URLSearchParams({ clubId: activeClubId!, page: String(page), limit: String(PAGE_SIZE) });
       if (debouncedSearch) params.set("search", debouncedSearch);
       if (statusFilter !== "all") params.set("status", statusFilter);
       if (genderFilter !== "all") params.set("gender", genderFilter);
+      if (sortBy !== "newest") params.set("sort", sortBy);
       const res = await authFetch(`/api/members?${params.toString()}`);
       return res.json();
     },
@@ -269,6 +271,20 @@ export default function MembersPage() {
         </Select>
 
         <div className="flex items-center gap-1 ml-auto">
+          <Select value={sortBy} onValueChange={setSortBy}>
+            <SelectTrigger data-testid="select-sort-members" className="w-[180px] mr-2" aria-label={t("members.sortBy")}>
+              <ArrowUpDown className="w-4 h-4 mr-2 shrink-0 text-muted-foreground" />
+              <SelectValue placeholder={t("members.sortBy")} />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="newest">{t("members.sortNewest")}</SelectItem>
+              <SelectItem value="oldest">{t("members.sortOldest")}</SelectItem>
+              <SelectItem value="name_asc">{t("members.sortNameAsc")}</SelectItem>
+              <SelectItem value="name_desc">{t("members.sortNameDesc")}</SelectItem>
+              <SelectItem value="expiry_asc">{t("members.sortExpirySoon")}</SelectItem>
+              <SelectItem value="expiry_desc">{t("members.sortExpiryLate")}</SelectItem>
+            </SelectContent>
+          </Select>
           <Button
             size="icon"
             variant={viewMode === "grid" ? "default" : "ghost"}

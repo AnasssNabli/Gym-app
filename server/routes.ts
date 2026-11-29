@@ -334,6 +334,7 @@ export async function registerRoutes(
           search: (req.query.search as string) || undefined,
           status: (req.query.status as string) || undefined,
           gender: (req.query.gender as string) || undefined,
+          sort: (req.query.sort as string) || undefined,
         });
         return res.json(data);
       }

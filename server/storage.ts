@@ -1,5 +1,5 @@
 import { db } from "./db";
-import { eq, and, sql, gte, lte, desc, ne, inArray } from "drizzle-orm";
+import { eq, and, sql, gte, lte, desc, asc, ne, inArray } from "drizzle-orm";
 import {
   users, clubs, members, subscriptions, payments, expenses, accessLogs, packs, dailyClosures, fixedExpenses, hikDevices,
   type InsertUser, type User, type InsertClub, type Club,
@@ -24,7 +24,7 @@ export interface IStorage {
   deleteClub(id: string): Promise<void>;
 
   getMembers(clubId: string): Promise<Member[]>;
-  getMembersPaginated(clubId: string, opts: { page: number; limit: number; search?: string; status?: string; gender?: string }): Promise<{ members: any[]; total: number; page: number; totalPages: number }>;
+  getMembersPaginated(clubId: string, opts: { page: number; limit: number; search?: string; status?: string; gender?: string; sort?: string }): Promise<{ members: any[]; total: number; page: number; totalPages: number }>;
   getMember(id: string): Promise<Member | undefined>;
   getMemberByAccessCode(clubId: string, accessCode: string): Promise<Member | undefined>;
   createMember(member: InsertMember): Promise<Member>;
@@ -195,7 +195,7 @@ export class DatabaseStorage implements IStorage {
   // Paginated members list: all filtering/paging happens in SQL, so page 1
   // loads fast even with thousands of members. Status corrections are done
   // as two set-based UPDATEs (fire-and-forget) instead of loading all rows.
-  async getMembersPaginated(clubId: string, opts: { page: number; limit: number; search?: string; status?: string; gender?: string }) {
+  async getMembersPaginated(clubId: string, opts: { page: number; limit: number; search?: string; status?: string; gender?: string; sort?: string }) {
     const today = new Date().toISOString().split("T")[0];
     // Set-based status sync. Awaited so that status filtering below always
     // sees corrected statuses (two cheap set-based UPDATEs, no row fetch).
@@ -242,7 +242,7 @@ export class DatabaseStorage implements IStorage {
 
     const [rows, [{ count }]] = await Promise.all([
       db.select().from(members).where(where)
-        .orderBy(desc(members.memberNumber))
+        .orderBy(...memberSortOrder(opts.sort, today))
         .limit(limit).offset((page - 1) * limit),
       db.select({ count: sql<number>`count(*)::int` }).from(members).where(where),
     ]);
@@ -1343,3 +1343,26 @@ export class DatabaseStorage implements IStorage {
 }
 
 export const storage = new DatabaseStorage();
+
+// ORDER BY for the members list. "newest" (default) keeps the previous
+// behaviour: highest member number first. Expiry sorts use the member's
+// latest active, not-yet-expired subscription; members without one go last.
+function memberSortOrder(sort: string | undefined, today: string) {
+  const expiry = sql`(SELECT MAX(s.end_date) FROM subscriptions s
+    WHERE s.member_id = ${members.id} AND s.status = 'active' AND s.end_date >= ${today})`;
+  const fullName = sql`LOWER(${members.firstName} || ' ' || ${members.lastName})`;
+  switch (sort) {
+    case "oldest":
+      return [asc(members.memberNumber)];
+    case "name_asc":
+      return [sql`${fullName} ASC`, desc(members.memberNumber)];
+    case "name_desc":
+      return [sql`${fullName} DESC`, desc(members.memberNumber)];
+    case "expiry_asc":
+      return [sql`${expiry} ASC NULLS LAST`, desc(members.memberNumber)];
+    case "expiry_desc":
+      return [sql`${expiry} DESC NULLS LAST`, desc(members.memberNumber)];
+    default:
+      return [desc(members.memberNumber)];
+  }
+}
