@@ -14,6 +14,7 @@ import sharp from "sharp";
 import { db } from "./db";
 import { photos } from "@shared/schema";
 import { eq, sql } from "drizzle-orm";
+import * as whatsapp from "./whatsapp";
 
 const JWT_SECRET = process.env.SESSION_SECRET || "gymanager-secret-key";
 
@@ -173,6 +174,109 @@ export async function registerRoutes(
     } catch (err) {
       console.error("Photo upload failed:", err);
       res.status(500).json({ message: "Failed to process image" });
+    }
+  });
+
+  // ---------- WhatsApp notifications (Meta Cloud API) ----------
+  await whatsapp.ensureWhatsappSchema();
+  whatsapp.startScheduler();
+
+  // Meta webhook verification (GET) and events (POST): delivery status + STOP replies.
+  app.get("/api/whatsapp/webhook", (req, res) => {
+    const verify = process.env.WHATSAPP_VERIFY_TOKEN;
+    if (verify && req.query["hub.mode"] === "subscribe" && req.query["hub.verify_token"] === verify) {
+      return res.status(200).send(String(req.query["hub.challenge"] ?? ""));
+    }
+    res.sendStatus(403);
+  });
+  app.post("/api/whatsapp/webhook", async (req, res) => {
+    if (!whatsapp.verifySignature(req.rawBody as Buffer, req.get("x-hub-signature-256"))) {
+      return res.sendStatus(401);
+    }
+    res.sendStatus(200); // acknowledge fast; Meta retries slow webhooks
+    whatsapp.handleWebhook(req.body).catch(err => console.error("WhatsApp webhook:", err));
+  });
+
+  // Daily trigger for an external scheduler, so reminders go out even when the
+  // autoscale deployment is asleep. Call with header "x-cron-secret: <CRON_SECRET>".
+  app.post("/api/whatsapp/cron", async (req, res) => {
+    const secret = process.env.CRON_SECRET;
+    const given = req.get("x-cron-secret") || (req.query.secret as string) || "";
+    if (!secret || given.length !== secret.length ||
+        !crypto.timingSafeEqual(Buffer.from(given), Buffer.from(secret))) {
+      return res.sendStatus(401);
+    }
+    try {
+      res.json({ ok: true, results: await whatsapp.runDaily() });
+    } catch (err: any) {
+      res.status(500).json({ message: err.message });
+    }
+  });
+
+  app.get("/api/whatsapp/settings", authMiddleware, adminMiddleware, async (req, res) => {
+    try {
+      const clubId = req.query.clubId as string;
+      if (!clubId) return res.status(400).json({ message: "clubId required" });
+      res.json({
+        configured: whatsapp.isConfigured(),
+        webhookConfigured: !!process.env.WHATSAPP_VERIFY_TOKEN,
+        cronConfigured: !!process.env.CRON_SECRET,
+        templates: whatsapp.TEMPLATES,
+        settings: await whatsapp.getSettings(clubId),
+      });
+    } catch (err: any) {
+      res.status(500).json({ message: err.message });
+    }
+  });
+
+  app.put("/api/whatsapp/settings", authMiddleware, adminMiddleware, async (req, res) => {
+    try {
+      const { clubId, ...patch } = req.body || {};
+      if (!clubId) return res.status(400).json({ message: "clubId required" });
+      res.json(await whatsapp.updateSettings(clubId, patch));
+    } catch (err: any) {
+      res.status(500).json({ message: err.message });
+    }
+  });
+
+  app.get("/api/whatsapp/messages", authMiddleware, adminMiddleware, async (req, res) => {
+    try {
+      const clubId = req.query.clubId as string;
+      if (!clubId) return res.status(400).json({ message: "clubId required" });
+      res.json(await whatsapp.listMessages(clubId, parseInt(req.query.limit as string, 10) || 100));
+    } catch (err: any) {
+      res.status(500).json({ message: err.message });
+    }
+  });
+
+  app.post("/api/whatsapp/run-now", authMiddleware, adminMiddleware, async (req, res) => {
+    try {
+      const { clubId } = req.body || {};
+      if (!clubId) return res.status(400).json({ message: "clubId required" });
+      if (!whatsapp.isConfigured()) return res.status(400).json({ message: "WhatsApp is not configured" });
+      const results = await whatsapp.runDaily({ force: true, clubId });
+      if (!results.length) return res.status(400).json({ message: "WhatsApp is disabled for this club" });
+      res.json(results[0]);
+    } catch (err: any) {
+      res.status(500).json({ message: err.message });
+    }
+  });
+
+  app.post("/api/whatsapp/test", authMiddleware, adminMiddleware, async (req, res) => {
+    try {
+      const { clubId, phone } = req.body || {};
+      if (!clubId) return res.status(400).json({ message: "clubId required" });
+      if (!whatsapp.isConfigured()) return res.status(400).json({ message: "WhatsApp is not configured" });
+      const to = whatsapp.normalizePhone(phone);
+      if (!to) return res.status(400).json({ message: "Invalid phone number" });
+      const result = await whatsapp.sendTemplate({
+        clubId, type: "test", phone: to, params: ["Test", "GyManager"],
+        dedupeKey: `test:${crypto.randomUUID()}`,
+      });
+      const [last] = await whatsapp.listMessages(clubId, 1);
+      res.status(result === "sent" ? 200 : 502).json({ result, error: last?.error ?? null });
+    } catch (err: any) {
+      res.status(500).json({ message: err.message });
     }
   });
 
@@ -392,6 +496,8 @@ export async function registerRoutes(
       }
       const member = await storage.createMember(data);
       res.json(member);
+      // Automatic WhatsApp welcome message (no-op unless enabled for this club).
+      void whatsapp.onMemberCreated(member);
     } catch (err: any) {
       res.status(500).json({ message: err.message });
     }

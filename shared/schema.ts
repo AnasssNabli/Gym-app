@@ -70,6 +70,8 @@ export const members = pgTable("members", {
   isBeginner: boolean("is_beginner").default(false),
   referredById: varchar("referred_by_id"),
   referralRewardApplied: boolean("referral_reward_applied").default(false),
+  // Set when the member replies STOP to a WhatsApp message: no more automatic messages.
+  waOptOut: boolean("wa_opt_out").default(false),
 }, (t) => ({
   clubIdx: index("members_club_id_idx").on(t.clubId),
   accessCodeIdx: index("members_access_code_idx").on(t.clubId, t.accessCode),
@@ -239,3 +241,40 @@ export type InsertFixedExpense = z.infer<typeof insertFixedExpenseSchema>;
 export type FixedExpense = typeof fixedExpenses.$inferSelect;
 export type InsertHikDevice = z.infer<typeof insertHikDeviceSchema>;
 export type HikDevice = typeof hikDevices.$inferSelect;
+// ---- WhatsApp automatic notifications (Meta WhatsApp Cloud API) ----
+
+export const whatsappSettings = pgTable("whatsapp_settings", {
+  clubId: varchar("club_id").primaryKey().references(() => clubs.id),
+  enabled: boolean("enabled").notNull().default(false),
+  welcomeEnabled: boolean("welcome_enabled").notNull().default(true),
+  expiryEnabled: boolean("expiry_enabled").notNull().default(true),
+  birthdayEnabled: boolean("birthday_enabled").notNull().default(true),
+  creditEnabled: boolean("credit_enabled").notNull().default(true),
+  expiryDaysBefore: integer("expiry_days_before").notNull().default(3),
+  creditIntervalDays: integer("credit_interval_days").notNull().default(7),
+  sendHour: integer("send_hour").notNull().default(10),
+  lastDailyRun: text("last_daily_run"),
+});
+
+export const whatsappMessages = pgTable("whatsapp_messages", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  clubId: varchar("club_id").notNull(),
+  memberId: varchar("member_id"),
+  type: text("type").notNull(), // welcome | expiry | birthday | credit | test
+  phone: text("phone").notNull(),
+  template: text("template").notNull(),
+  // Unique per logical message so a member never gets the same message twice.
+  dedupeKey: text("dedupe_key").notNull().unique(),
+  status: text("status").notNull().default("pending"), // pending | sent | delivered | read | failed
+  waMessageId: text("wa_message_id"),
+  error: text("error"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+}, (t) => ({
+  clubIdx: index("whatsapp_messages_club_idx").on(t.clubId, t.createdAt),
+  memberIdx: index("whatsapp_messages_member_idx").on(t.memberId, t.type),
+  waIdx: index("whatsapp_messages_wa_idx").on(t.waMessageId),
+}));
+
+export type WhatsappSettings = typeof whatsappSettings.$inferSelect;
+export type WhatsappMessage = typeof whatsappMessages.$inferSelect;
