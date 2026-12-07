@@ -125,7 +125,10 @@ export default function WhatsAppReminders() {
           <p className="text-muted-foreground">Bienvenue, expiration, anniversaire et crédit, envoyés via MCPUnified</p>
         </div>
         <div className="flex items-center gap-3">
-          <Label htmlFor="wa-enabled" className="text-sm">Envoi automatique</Label>
+          <Label htmlFor="wa-enabled" className="text-sm text-right">
+            Envoi automatique
+            <span className="block text-xs font-normal text-muted-foreground">pour ce club uniquement</span>
+          </Label>
           <Switch id="wa-enabled" data-testid="switch-wa-enabled" checked={s.enabled}
             onCheckedChange={(v) => save.mutate({ enabled: v })} />
         </div>

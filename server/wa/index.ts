@@ -57,7 +57,11 @@ async function memberRows(where = "", params: unknown[] = []): Promise<MemberRow
              WHERE s.member_id = m.id AND s.status <> 'cancelled' AND s.total_amount > s.paid_amount) AS credit,
            (SELECT MAX(access_time) FROM access_logs a WHERE a.member_id = m.id AND a.status = 'granted') AS last_seen
       FROM members m LEFT JOIN clubs c ON c.id = m.club_id
-     WHERE m.phone IS NOT NULL AND m.phone <> '' ${where}`, params);
+     WHERE m.phone IS NOT NULL AND m.phone <> ''
+       -- Only clubs that use WhatsApp (Envoi automatique on): the number belongs to them, so chats, audiences and
+       -- campaigns never reach members of other clubs.
+       AND m.club_id IN (SELECT club_id FROM whatsapp_settings WHERE enabled)
+       ${where}`, params);
   return rows;
 }
 
