@@ -1,10 +1,10 @@
 // WhatsApp for GyManager, built on mcpunified-whatsapp (github.com/cakephp2/mcpunified-whatsapp) with MCPUnified as the
 // WhatsApp provider.
 //
-// Replit Secrets:
+// Environment variables (the server's .env file, loaded by server/env.ts):
 //   MCPUNIFIED_API_KEY          the MCPUnified API key (none = "not connected": nothing is sent)
 //   MCPUNIFIED_WEBHOOK_SECRET   the webhook signing secret from MCPUnified → Settings (the webhook refuses events without it)
-//   WA_PUBLIC_ORIGIN            the app's public address, e.g. https://gymanager.replit.app
+//   WA_PUBLIC_ORIGIN            the app's public address, e.g. https://gym.example.com
 //   WA_BRAND_NAME               optional, the name in messages (default "Fitness Center")
 //   ANTHROPIC_API_KEY           optional, turns on the library's AI agent screen
 //

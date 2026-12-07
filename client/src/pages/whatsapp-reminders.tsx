@@ -136,7 +136,7 @@ export default function WhatsAppReminders() {
             <AlertTriangle className="w-5 h-5 text-yellow-500 shrink-0 mt-0.5" />
             <div className="text-sm">
               <p className="font-semibold">WhatsApp n'est pas encore connecté</p>
-              <p className="text-muted-foreground">Ajoutez <code>MCPUNIFIED_API_KEY</code> dans les Secrets Replit, puis redéployez. Aucun message n'est envoyé tant que ce n'est pas fait.</p>
+              <p className="text-muted-foreground">Ajoutez <code>MCPUNIFIED_API_KEY</code> dans le fichier <code>.env</code> du serveur (à la racine de l'application), puis redémarrez l'application. Aucun message n'est envoyé tant que ce n'est pas fait.</p>
             </div>
           </CardContent>
         </Card>

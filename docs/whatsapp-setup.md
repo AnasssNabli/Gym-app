@@ -19,13 +19,16 @@ WhatsApp's 24-hour window (otherwise an approved template), nothing is ever sent
 2. Settings → copy the **API key**.
 3. Settings → **Webhook URL**: `https://<your-app-domain>/api/wa/webhook`, and copy the **webhook signing secret**.
 
-## 2. Replit Secrets, then redeploy
+## 2. Server `.env`, then restart
+
+On the server (Contabo), add these lines to the `.env` file at the app's root (next to `package.json`), then restart the app.
+The file is never committed (it's in `.gitignore`).
 
 | Secret | Value |
 |---|---|
 | `MCPUNIFIED_API_KEY` | the API key from step 1.2 |
 | `MCPUNIFIED_WEBHOOK_SECRET` | the signing secret from step 1.3 (without it the webhook refuses every event) |
-| `WA_PUBLIC_ORIGIN` | the app's address, e.g. `https://gymanager.replit.app` |
+| `WA_PUBLIC_ORIGIN` | the app's address, e.g. `https://gym.example.com` |
 | `CRON_SECRET` | any long random text (step 4) |
 | `WA_BRAND_NAME` | optional, the name in messages (default `Fitness Center`) |
 | `ANTHROPIC_API_KEY` | optional, turns on the AI agent that answers members |
@@ -51,7 +54,7 @@ A member who wrote in the last 24 hours gets the same words as a plain message.
 
 ## 4. Daily trigger
 
-The deployment is Replit *autoscale*, which sleeps when nobody uses the app. Create a free daily job (e.g.
+The app checks by itself every 10 minutes, so on an always-on server this step is optional. As a backup, create a daily job (cron on the server, or e.g.
 cron-job.org) shortly after the "Heure d'envoi" set in Rappels automatiques (default 10:00 Africa/Casablanca):
 
 - URL: `https://<your-app-domain>/api/whatsapp/cron`
