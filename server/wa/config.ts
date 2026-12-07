@@ -4,11 +4,12 @@
 import { pool } from "../db";
 import { envFile } from "../env";
 
-type Key = "api_key" | "webhook_secret" | "public_origin";
+type Key = "api_key" | "webhook_secret" | "public_origin" | "club_id";
 const ENV: Record<Key, string> = {
   api_key: "MCPUNIFIED_API_KEY",
   webhook_secret: "MCPUNIFIED_WEBHOOK_SECRET",
   public_origin: "WA_PUBLIC_ORIGIN",
+  club_id: "WA_CLUB_ID",
 };
 
 const saved = new Map<Key, string>();
@@ -26,6 +27,10 @@ const value = (k: Key) => fromEnv(k) || saved.get(k) || "";
 export const waApiKey = () => value("api_key");
 export const waWebhookSecret = () => value("webhook_secret");
 export const waPublicOrigin = () => value("public_origin").replace(/\/$/, "");
+/** The club the WhatsApp number is reserved for ("" = any club with Envoi automatique on). */
+export const waClubId = () => value("club_id");
+/** Whether this club may use the WhatsApp number. */
+export const waClubAllowed = (clubId: string) => !waClubId() || waClubId() === clubId;
 export const waBaseUrl = () => (process.env.MCPUNIFIED_BASE_URL || "https://mcpunified.com").replace(/\/$/, "");
 
 /** What the settings screen shows: never the secrets themselves. */
@@ -39,6 +44,7 @@ export function waConnectionInfo() {
     webhookSecretFromEnv: !!fromEnv("webhook_secret"),
     publicOrigin: waPublicOrigin() || null,
     publicOriginFromEnv: !!fromEnv("public_origin"),
+    clubId: waClubId() || null,
     // Helps find why .env isn't picked up: which file this server process read, and which WhatsApp names it held.
     envFile: { path: envFile.path, found: envFile.found, names: envFile.names.filter((n) => /^(MCPUNIFIED|WA)_/.test(n)), pid: envFile.pid },
   };

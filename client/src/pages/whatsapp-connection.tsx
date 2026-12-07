@@ -16,9 +16,10 @@ export type ConnectionInfo = {
   webhookSecretSet: boolean; webhookSecretFromEnv: boolean;
   publicOrigin: string | null; publicOriginFromEnv: boolean;
   envFile?: { path: string; found: boolean; names: string[]; pid: number };
+  clubId?: string | null;
 };
 
-export default function WhatsAppConnection({ info, clubId }: { info: ConnectionInfo; clubId: string }) {
+export default function WhatsAppConnection({ info, clubId, numberClubName }: { info: ConnectionInfo; clubId: string; numberClubName: string | null }) {
   const { toast } = useToast();
   const [open, setOpen] = useState(!info.apiKeySet || !info.webhookSecretSet);
   const [apiKey, setApiKey] = useState("");
@@ -51,6 +52,17 @@ export default function WhatsAppConnection({ info, clubId }: { info: ConnectionI
     onError: (e: any) => toast({ title: "Erreur", description: e.message, variant: "destructive" }),
   });
 
+  // Reserve the number for the club being viewed, or lift the reservation.
+  const reserve = useMutation({
+    mutationFn: async (club: string) => {
+      const r = await authFetch("/api/whatsapp/connection", { method: "PUT", body: JSON.stringify({ clubId: club }) });
+      return r.json();
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["/api/whatsapp/settings"] }),
+    onError: (e: any) => toast({ title: "Erreur", description: e.message, variant: "destructive" }),
+  });
+  const reservedHere = info.clubId === clubId;
+
   const copy = () => navigator.clipboard?.writeText(webhookUrl).then(() => toast({ title: "Adresse copiée" }));
   const ready = info.apiKeySet;
 
@@ -76,6 +88,25 @@ export default function WhatsAppConnection({ info, clubId }: { info: ConnectionI
           )}
         </div>
       </CardHeader>
+      {ready && (
+        <CardContent className="pt-0 pb-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-border/50 px-3 py-2 text-sm" data-testid="wa-number-club">
+            <span>
+              Numéro réservé à :{" "}
+              <b>{info.clubId ? (numberClubName ?? "un autre club") : "aucun club (tous les clubs où l'envoi est activé)"}</b>
+            </span>
+            {reservedHere ? (
+              <Button variant="ghost" size="sm" onClick={() => reserve.mutate("")} disabled={reserve.isPending} data-testid="button-wa-unreserve">
+                Retirer la réservation
+              </Button>
+            ) : (
+              <Button variant="outline" size="sm" onClick={() => reserve.mutate(clubId)} disabled={reserve.isPending} data-testid="button-wa-reserve">
+                Réserver à ce club
+              </Button>
+            )}
+          </div>
+        </CardContent>
+      )}
       {open && (
         <CardContent>
           <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); save.mutate(); }}>

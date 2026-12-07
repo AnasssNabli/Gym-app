@@ -22,6 +22,7 @@ type Settings = {
 type SettingsResponse = {
   configured: boolean; webhookConfigured: boolean; cronConfigured: boolean; connection: ConnectionInfo;
   templates: Record<string, string>; settings: Settings;
+  clubAllowed?: boolean; numberClubName?: string | null;
 };
 type Msg = {
   id: string; type: string; phone: string; status: string; error: string | null;
@@ -130,12 +131,21 @@ export default function WhatsAppReminders() {
             Envoi automatique
             <span className="block text-xs font-normal text-muted-foreground">pour ce club uniquement</span>
           </Label>
-          <Switch id="wa-enabled" data-testid="switch-wa-enabled" checked={s.enabled}
+          <Switch id="wa-enabled" data-testid="switch-wa-enabled" checked={s.enabled && data.clubAllowed !== false}
+            disabled={data.clubAllowed === false}
             onCheckedChange={(v) => save.mutate({ enabled: v })} />
         </div>
       </div>
 
-      <WhatsAppConnection info={data.connection} clubId={activeClubId} />
+      <WhatsAppConnection info={data.connection} clubId={activeClubId} numberClubName={data.numberClubName ?? null} />
+      {data.clubAllowed === false && (
+        <Card className="border-yellow-500/50" data-testid="wa-reserved-elsewhere">
+          <CardContent className="pt-6 text-sm">
+            <p className="font-semibold">Ce numéro WhatsApp est réservé à {data.numberClubName ?? "un autre club"}</p>
+            <p className="text-muted-foreground">Aucun message n'est envoyé pour ce club, et ses membres n'apparaissent pas dans les discussions ni les campagnes.</p>
+          </CardContent>
+        </Card>
+      )}
       {data.configured && (
         <div className="flex flex-wrap gap-2 text-sm">
           <Badge className="bg-green-600 text-white gap-1"><CheckCircle2 className="w-3.5 h-3.5" /> MCPUnified connecté</Badge>
@@ -185,11 +195,11 @@ export default function WhatsAppReminders() {
         <CardContent className="flex flex-col sm:flex-row gap-3">
           <Input placeholder="06XXXXXXXX" value={testPhone} onChange={(e) => setTestPhone(e.target.value)}
             className="sm:max-w-xs" data-testid="input-wa-test-phone" />
-          <Button onClick={() => sendTest.mutate()} disabled={!data.configured || !testPhone || sendTest.isPending}
+          <Button onClick={() => sendTest.mutate()} disabled={!data.configured || data.clubAllowed === false || !testPhone || sendTest.isPending}
             data-testid="button-wa-test" className="gap-2">
             <Send className="w-4 h-4" /> Envoyer un test
           </Button>
-          <Button variant="outline" onClick={() => runNow.mutate()} disabled={!data.configured || !s.enabled || runNow.isPending}
+          <Button variant="outline" onClick={() => runNow.mutate()} disabled={!data.configured || data.clubAllowed === false || !s.enabled || runNow.isPending}
             data-testid="button-wa-run-now" className="gap-2 sm:ml-auto">
             <Play className="w-4 h-4" /> Envoyer les rappels du jour maintenant
           </Button>

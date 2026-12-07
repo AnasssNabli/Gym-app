@@ -24,7 +24,7 @@ import {
 } from "mcpunified-whatsapp/server";
 import { pool } from "../db";
 import { createMcpUnifiedProvider, recordWebhookEvent, LOCAL_SCHEMA } from "./mcpunifiedProvider";
-import { loadWaConfig, waApiKey, waWebhookSecret, waPublicOrigin, waBaseUrl } from "./config";
+import { loadWaConfig, waApiKey, waWebhookSecret, waPublicOrigin, waBaseUrl, waClubId } from "./config";
 
 const JWT_SECRET = process.env.SESSION_SECRET || "gymanager-secret-key";
 const TIMEZONE = "Africa/Casablanca";
@@ -61,7 +61,9 @@ async function memberRows(where = "", params: unknown[] = []): Promise<MemberRow
        -- Only clubs that use WhatsApp (Envoi automatique on): the number belongs to them, so chats, audiences and
        -- campaigns never reach members of other clubs.
        AND m.club_id IN (SELECT club_id FROM whatsapp_settings WHERE enabled)
-       ${where}`, params);
+       -- The number can be reserved for one club (Connexion WhatsApp): then only its members.
+       AND ($${params.length + 1}::text = '' OR m.club_id = $${params.length + 1})
+       ${where}`, [...params, waClubId()]);
   return rows;
 }
 

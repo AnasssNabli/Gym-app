@@ -14,6 +14,7 @@ import { db } from "./db";
 import { clubs, members, whatsappSettings, whatsappMessages, type WhatsappSettings } from "@shared/schema";
 import { sendNotice } from "mcpunified-whatsapp/server";
 import { withWa, mcpUnifiedConfigured, waDigits } from "./wa";
+import { waClubAllowed } from "./wa/config";
 
 export const TIMEZONE = "Africa/Casablanca";
 
@@ -139,7 +140,7 @@ export async function onSubscriptionCreated(sub: {
   try {
     if (!isConfigured() || sub.isTrialSession) return;
     const s = await getSettings(sub.clubId);
-    if (!s.enabled) return;
+    if (!s.enabled || !waClubAllowed(sub.clubId)) return;
     const [m] = await db.select({ firstName: members.firstName, phone: members.phone, optOut: members.waOptOut })
       .from(members).where(eq(members.id, sub.memberId));
     const phone = normalizePhone(m?.phone);
@@ -274,6 +275,7 @@ export async function runDaily(opts: { force?: boolean; clubId?: string } = {}):
   const results: DailyResult[] = [];
   for (const c of allClubs) {
     if (opts.clubId && c.id !== opts.clubId) continue;
+    if (!waClubAllowed(c.id)) continue; // the number is reserved for another club
     const s = await getSettings(c.id);
     if (!s.enabled) continue;
     if (!opts.force && hour < s.sendHour) continue;
