@@ -1,4 +1,5 @@
-// Automatic WhatsApp reminders for members: welcome, subscription expiring, birthday, credit.
+// Automatic WhatsApp messages for members: welcome with the club rules (first subscription), renewal (later
+// subscriptions), subscription expiring, birthday, credit, win-back. Arabic + French in one message, except birthday.
 //
 // Sent through mcpunified-whatsapp's sendNotice() with MCPUnified as provider (see server/wa/index.ts), so every
 // message obeys the library's safeguards: a number that wrote STOP gets nothing, and outside WhatsApp's 24-hour
@@ -16,16 +17,22 @@ import { withWa, mcpUnifiedConfigured, waDigits } from "./wa";
 
 export const TIMEZONE = "Africa/Casablanca";
 
-export type MessageType = "welcome" | "expiry" | "birthday" | "credit" | "winback" | "test";
+export type MessageType = "welcome" | "renewal" | "expiry" | "birthday" | "credit" | "winback" | "test";
 
+// The bilingual templates hold the Arabic part then the French part, each with the same values: the variables are
+// sent twice (see bilingual()). Variables listed for one language.
 export const TEMPLATES: Record<MessageType, string> = {
-  welcome: "gym_welcome",                 // {{1}} first name, {{2}} club name
-  expiry: "gym_subscription_expiring",    // {{1}} first name, {{2}} end date, {{3}} club name
-  birthday: "gym_birthday",               // {{1}} first name, {{2}} club name
-  credit: "gym_credit_reminder",          // {{1}} first name, {{2}} amount (MAD), {{3}} club name
-  winback: "gym_member_winback",          // {{1}} first name, {{2}} club name, {{3}} date the subscription ended
-  test: "gym_welcome",
+  welcome: "gym_welcome_rules",           // first subscription: first name, club, start date, end date + club rules
+  renewal: "gym_subscription_renewed",    // later subscriptions: first name, club, start date, end date
+  expiry: "gym_expiring_ar_fr",           // first name, club, end date
+  birthday: "gym_birthday",               // French only: {{1}} first name, {{2}} club
+  credit: "gym_credit_ar_fr",             // first name, amount (MAD), club
+  winback: "gym_winback_ar_fr",           // first name, club, date the subscription ended
+  test: "gym_subscription_renewed",
 };
+
+/** Arabic part then French part, same values. */
+const bilingual = (...v: string[]) => [...v, ...v];
 
 export function isConfigured(): boolean {
   return mcpUnifiedConfigured();
@@ -102,7 +109,7 @@ export async function updateSettings(clubId: string, patch: Partial<WhatsappSett
     birthdayEnabled: patch.birthdayEnabled, creditEnabled: patch.creditEnabled,
     expiryDaysBefore: clamp(patch.expiryDaysBefore, 0, 30),
     creditIntervalDays: clamp(patch.creditIntervalDays, 1, 90),
-    winbackEnabled: patch.winbackEnabled,
+    winbackEnabled: patch.winbackEnabled, renewalEnabled: patch.renewalEnabled,
     winbackDays: clamp(patch.winbackDays, 7, 365),
     sendHour: clamp(patch.sendHour, 0, 23),
   };
@@ -121,21 +128,35 @@ async function clubName(clubId: string) {
 
 // ---------- events ----------
 
-/** Called right after a member is created. Never throws. */
-export async function onMemberCreated(member: { id: string; clubId: string; firstName: string; phone: string | null }) {
+/**
+ * Called right after a subscription is created (payment activated). The member's first subscription gets the welcome
+ * with the club rules, later ones the renewal message; both with the start and end dates. Trial sessions get nothing.
+ * Never throws.
+ */
+export async function onSubscriptionCreated(sub: {
+  id: string; clubId: string; memberId: string; startDate: string; endDate: string; isTrialSession?: boolean | null;
+}) {
   try {
-    if (!isConfigured()) return;
-    const s = await getSettings(member.clubId);
-    if (!s.enabled || !s.welcomeEnabled) return;
-    const phone = normalizePhone(member.phone);
-    if (!phone) return;
+    if (!isConfigured() || sub.isTrialSession) return;
+    const s = await getSettings(sub.clubId);
+    if (!s.enabled) return;
+    const [m] = await db.select({ firstName: members.firstName, phone: members.phone, optOut: members.waOptOut })
+      .from(members).where(eq(members.id, sub.memberId));
+    const phone = normalizePhone(m?.phone);
+    if (!m || !phone || m.optOut) return;
+    const earlier = await db.execute(sql`
+      SELECT 1 FROM subscriptions WHERE member_id = ${sub.memberId} AND id <> ${sub.id}
+        AND status <> 'cancelled' AND COALESCE(is_trial_session, false) = false LIMIT 1`);
+    const first = earlier.rows.length === 0;
+    if (first ? !s.welcomeEnabled : !s.renewalEnabled) return;
+    const dates = [frDate(sub.startDate.slice(0, 10)), frDate(sub.endDate.slice(0, 10))];
     await sendTemplate({
-      clubId: member.clubId, memberId: member.id, type: "welcome", phone,
-      params: [member.firstName.trim(), await clubName(member.clubId)],
-      dedupeKey: `welcome:${member.id}`,
+      clubId: sub.clubId, memberId: sub.memberId, type: first ? "welcome" : "renewal", phone,
+      params: bilingual(m.firstName.trim(), await clubName(sub.clubId), ...dates),
+      dedupeKey: first ? `welcome:${sub.memberId}` : `renewal:${sub.id}`,
     });
   } catch (err) {
-    console.error("WhatsApp welcome failed:", err);
+    console.error("WhatsApp subscription message failed:", err);
   }
 }
 
@@ -163,7 +184,7 @@ async function runDailyForClub(clubId: string, today: string): Promise<DailyResu
       if (!phone) continue;
       count(await sendTemplate({
         clubId, memberId: r.id, type: "expiry", phone,
-        params: [r.first_name.trim(), frDate(r.end_date), name],
+        params: bilingual(r.first_name.trim(), name, frDate(r.end_date)),
         dedupeKey: `expiry:${r.id}:${r.end_date}`,
       }));
       await sleep(150);
@@ -210,7 +231,7 @@ async function runDailyForClub(clubId: string, today: string): Promise<DailyResu
       const amount = Number(r.credit).toFixed(2).replace(/\.00$/, "");
       count(await sendTemplate({
         clubId, memberId: r.id, type: "credit", phone,
-        params: [r.first_name.trim(), `${amount} MAD`, name],
+        params: bilingual(r.first_name.trim(), `${amount} MAD`, name),
         dedupeKey: `credit:${r.id}:${today}`,
       }));
       await sleep(150);
@@ -232,7 +253,7 @@ async function runDailyForClub(clubId: string, today: string): Promise<DailyResu
       if (!phone) continue;
       count(await sendTemplate({
         clubId, memberId: r.id, type: "winback", phone,
-        params: [r.first_name.trim(), name, frDate(r.end_date)],
+        params: bilingual(r.first_name.trim(), name, frDate(r.end_date)),
         dedupeKey: `winback:${r.id}:${r.end_date}`,
       }));
       await sleep(150);
@@ -317,6 +338,7 @@ export async function ensureWhatsappSchema() {
   await db.execute(sql`CREATE INDEX IF NOT EXISTS whatsapp_messages_member_idx ON whatsapp_messages (member_id, type)`);
   await db.execute(sql`CREATE INDEX IF NOT EXISTS whatsapp_messages_wa_idx ON whatsapp_messages (wa_message_id)`);
   await db.execute(sql`ALTER TABLE whatsapp_settings ADD COLUMN IF NOT EXISTS winback_enabled boolean NOT NULL DEFAULT true`);
+  await db.execute(sql`ALTER TABLE whatsapp_settings ADD COLUMN IF NOT EXISTS renewal_enabled boolean NOT NULL DEFAULT true`);
   await db.execute(sql`ALTER TABLE whatsapp_settings ADD COLUMN IF NOT EXISTS winback_days integer NOT NULL DEFAULT 30`);
 }
 

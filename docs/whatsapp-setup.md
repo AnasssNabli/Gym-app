@@ -46,13 +46,19 @@ WhatsApp only lets a business write first with a template it approved. In **What
 Templates → New template**, create these (already submitted on the MCPUnified account; language French, names exactly as below). `{{1}}`, `{{2}}`… are
 filled in by the app.
 
-| Name | Category | Text | Variables |
+| Name | When | Language | Variables (Arabic part, then the same for French) |
 |---|---|---|---|
-| `gym_welcome` | Utility | `Bonjour {{1}} 👋 Bienvenue chez {{2}} ! Nous sommes ravis de vous compter parmi nos membres. À très vite à la salle 💪` | first name, club |
-| `gym_subscription_expiring` | Utility | `Bonjour {{1}}, votre abonnement se termine le {{2}}. Pensez à le renouveler à l'accueil de {{3}} pour continuer à vous entraîner. Merci !` | first name, end date, club |
-| `gym_birthday` | Marketing | `🎂 Joyeux anniversaire {{1}} ! Toute l'équipe de {{2}} vous souhaite une excellente journée 🎉` | first name, club |
-| `gym_member_winback` | Utility (Meta may reclassify as Marketing) | `Bonjour {{1}}, Votre abonnement chez {{2}} est terminé depuis le {{3}} et vous nous manquez ! 💪 Votre place vous attend toujours : passez à l'accueil pour reprendre l'entraînement quand vous le souhaitez. …` | first name, club, end date |
-| `gym_credit_reminder` | Utility | `Bonjour {{1}}, il reste {{2}} à régler pour votre abonnement chez {{3}}. Merci de régulariser à l'accueil.` | first name, amount, club |
+| `gym_welcome_rules` | first paid subscription: welcome, dates, club rules | Arabic + French | first name, club, start date, end date |
+| `gym_subscription_renewed` | every later subscription: new dates | Arabic + French | first name, club, start date, end date |
+| `gym_expiring_ar_fr` | N days before the end date | Arabic + French | first name, club, end date |
+| `gym_credit_ar_fr` | every N days while money is owed | Arabic + French | first name, amount, club |
+| `gym_winback_ar_fr` | once, 30+ days after the end, if not renewed | Arabic + French | first name, club, end date |
+| `gym_birthday` | on the birthday | French | first name, club |
+
+All are already submitted on the MCPUnified account (category Utility, except `gym_birthday`: Marketing). The
+bilingual templates repeat their variables for the French part; the app sends each value twice. The older
+French-only templates (`gym_welcome`, `gym_subscription_expiring`, `gym_credit_reminder`, `gym_member_winback`)
+are no longer used.
 
 Until a template is approved, its reminders wait (status "Modèle non approuvé") and are tried again on the next run.
 A member who wrote in the last 24 hours gets the same words as a plain message.
@@ -71,7 +77,7 @@ While the app is awake it also checks by itself every 10 minutes, and the librar
 
 ## 5. Test
 
-Rappels automatiques → *Tester* → your own number → **Envoyer un test** (uses `gym_welcome`, so it must be
+Rappels automatiques → *Tester* → your own number → **Envoyer un test** (uses `gym_subscription_renewed`, so it must be
 approved). Then switch **Envoi automatique** on.
 
 ## How it fits together

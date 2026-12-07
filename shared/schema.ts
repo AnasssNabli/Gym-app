@@ -255,6 +255,8 @@ export const whatsappSettings = pgTable("whatsapp_settings", {
   // Win-back: members whose last subscription ended winbackDays ago and who haven't renewed.
   winbackEnabled: boolean("winback_enabled").notNull().default(true),
   winbackDays: integer("winback_days").notNull().default(30),
+  // Message with the new dates when a member takes another subscription (the first one gets the welcome).
+  renewalEnabled: boolean("renewal_enabled").notNull().default(true),
   sendHour: integer("send_hour").notNull().default(10),
   lastDailyRun: text("last_daily_run"),
 });

@@ -290,7 +290,7 @@ export async function registerRoutes(
       const to = whatsapp.normalizePhone(phone);
       if (!to) return res.status(400).json({ message: "Invalid phone number" });
       const result = await whatsapp.sendTemplate({
-        clubId, type: "test", phone: to, params: ["Test", "GyManager"],
+        clubId, type: "test", phone: to, params: ["Test", "GyManager", "01/01/2027", "01/02/2027", "Test", "GyManager", "01/01/2027", "01/02/2027"],
         dedupeKey: `test:${crypto.randomUUID()}`,
       });
       const [last] = await whatsapp.listMessages(clubId, 1);
@@ -516,8 +516,6 @@ export async function registerRoutes(
       }
       const member = await storage.createMember(data);
       res.json(member);
-      // Automatic WhatsApp welcome message (no-op unless enabled for this club).
-      void whatsapp.onMemberCreated(member);
     } catch (err: any) {
       res.status(500).json({ message: err.message });
     }
@@ -699,6 +697,8 @@ export async function registerRoutes(
         }
       }
       res.json({ ...sub, referralReward });
+      // WhatsApp: welcome with the club rules (first subscription) or renewal, with the dates. No-op unless enabled.
+      if (sub.memberId) void whatsapp.onSubscriptionCreated({ ...sub, memberId: sub.memberId });
     } catch (err: any) {
       res.status(500).json({ message: err.message });
     }

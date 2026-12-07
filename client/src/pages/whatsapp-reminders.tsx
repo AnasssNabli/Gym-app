@@ -17,7 +17,7 @@ import WhatsAppConnection, { type ConnectionInfo } from "./whatsapp-connection";
 type Settings = {
   clubId: string; enabled: boolean; welcomeEnabled: boolean; expiryEnabled: boolean;
   birthdayEnabled: boolean; creditEnabled: boolean; expiryDaysBefore: number;
-  creditIntervalDays: number; winbackEnabled: boolean; winbackDays: number; sendHour: number; lastDailyRun: string | null;
+  creditIntervalDays: number; winbackEnabled: boolean; winbackDays: number; renewalEnabled: boolean; sendHour: number; lastDailyRun: string | null;
 };
 type SettingsResponse = {
   configured: boolean; webhookConfigured: boolean; cronConfigured: boolean; connection: ConnectionInfo;
@@ -29,7 +29,7 @@ type Msg = {
 };
 
 const TYPE_LABEL: Record<string, string> = {
-  welcome: "Bienvenue", expiry: "Expiration", birthday: "Anniversaire", credit: "Crédit", winback: "Relance", test: "Test",
+  welcome: "Bienvenue", renewal: "Renouvellement", expiry: "Expiration", birthday: "Anniversaire", credit: "Crédit", winback: "Relance", test: "Test",
 };
 const STATUS_STYLE: Record<string, string> = {
   pending: "bg-muted text-muted-foreground",
@@ -110,7 +110,8 @@ export default function WhatsAppReminders() {
 
   const s = data.settings;
   const toggles: { key: keyof Settings; title: string; desc: string; template: string }[] = [
-    { key: "welcomeEnabled", title: "Bienvenue", desc: "Dès qu'un nouveau membre est créé", template: data.templates.welcome },
+    { key: "welcomeEnabled", title: "Bienvenue + règlement intérieur", desc: "Au premier abonnement payé : dates d'inscription et d'expiration, règlement du club", template: data.templates.welcome },
+    { key: "renewalEnabled", title: "Nouvel abonnement", desc: "À chaque abonnement suivant : nouvelles dates", template: data.templates.renewal },
     { key: "expiryEnabled", title: "Abonnement bientôt expiré", desc: `${s.expiryDaysBefore} jour(s) avant la date de fin`, template: data.templates.expiry },
     { key: "birthdayEnabled", title: "Joyeux anniversaire", desc: "Le jour de l'anniversaire du membre", template: data.templates.birthday },
     { key: "creditEnabled", title: "Rappel de crédit", desc: `Tous les ${s.creditIntervalDays} jours tant qu'un montant reste à payer`, template: data.templates.credit },
@@ -122,7 +123,7 @@ export default function WhatsAppReminders() {
       <div className="flex items-start justify-between gap-4 flex-wrap">
         <div>
           <h2 className="text-2xl font-bold">Rappels automatiques</h2>
-          <p className="text-muted-foreground">Bienvenue, expiration, anniversaire et crédit, envoyés via MCPUnified</p>
+          <p className="text-muted-foreground">Messages en arabe et en français, envoyés via MCPUnified</p>
         </div>
         <div className="flex items-center gap-3">
           <Label htmlFor="wa-enabled" className="text-sm text-right">
