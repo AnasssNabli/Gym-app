@@ -6,7 +6,7 @@ GyManager's WhatsApp page (sidebar → WhatsApp, admins only) has two tabs:
   chats like WhatsApp Web, templates (write, check against Meta's rules, submit for review), AI agent, campaigns,
   limits. Members appear beside their chats with their club.
 - **Rappels automatiques**: the gym's automatic messages: welcome, subscription expiring, birthday, credit
-  reminder. Switched on per club.
+  reminder, and win-back (members expired 30+ days who haven't renewed, sent once per lapse). Switched on per club.
 
 Messages go through **MCPUnified** (mcpunified.com), which connects the gym's WhatsApp Business number.
 Safeguards from the library apply to everything: a number that wrote STOP gets nothing, free text only inside
@@ -35,7 +35,7 @@ The tables are created when the app starts; no migration to run.
 ## 3. Templates
 
 WhatsApp only lets a business write first with a template it approved. In **WhatsApp → Discussions →
-Templates → New template**, create these four (language French, names exactly as below). `{{1}}`, `{{2}}`… are
+Templates → New template**, create these (already submitted on the MCPUnified account; language French, names exactly as below). `{{1}}`, `{{2}}`… are
 filled in by the app.
 
 | Name | Category | Text | Variables |
@@ -43,6 +43,7 @@ filled in by the app.
 | `gym_welcome` | Utility | `Bonjour {{1}} 👋 Bienvenue chez {{2}} ! Nous sommes ravis de vous compter parmi nos membres. À très vite à la salle 💪` | first name, club |
 | `gym_subscription_expiring` | Utility | `Bonjour {{1}}, votre abonnement se termine le {{2}}. Pensez à le renouveler à l'accueil de {{3}} pour continuer à vous entraîner. Merci !` | first name, end date, club |
 | `gym_birthday` | Marketing | `🎂 Joyeux anniversaire {{1}} ! Toute l'équipe de {{2}} vous souhaite une excellente journée 🎉` | first name, club |
+| `gym_member_winback` | Utility (Meta may reclassify as Marketing) | `Bonjour {{1}}, Votre abonnement chez {{2}} est terminé depuis le {{3}} et vous nous manquez ! 💪 Votre place vous attend toujours : passez à l'accueil pour reprendre l'entraînement quand vous le souhaitez. …` | first name, club, end date |
 | `gym_credit_reminder` | Utility | `Bonjour {{1}}, il reste {{2}} à régler pour votre abonnement chez {{3}}. Merci de régulariser à l'accueil.` | first name, amount, club |
 
 Until a template is approved, its reminders wait (status "Modèle non approuvé") and are tried again on the next run.

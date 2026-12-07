@@ -16,7 +16,7 @@ import { Send, Play, CheckCircle2, AlertTriangle } from "lucide-react";
 type Settings = {
   clubId: string; enabled: boolean; welcomeEnabled: boolean; expiryEnabled: boolean;
   birthdayEnabled: boolean; creditEnabled: boolean; expiryDaysBefore: number;
-  creditIntervalDays: number; sendHour: number; lastDailyRun: string | null;
+  creditIntervalDays: number; winbackEnabled: boolean; winbackDays: number; sendHour: number; lastDailyRun: string | null;
 };
 type SettingsResponse = {
   configured: boolean; webhookConfigured: boolean; cronConfigured: boolean;
@@ -28,7 +28,7 @@ type Msg = {
 };
 
 const TYPE_LABEL: Record<string, string> = {
-  welcome: "Bienvenue", expiry: "Expiration", birthday: "Anniversaire", credit: "Crédit", test: "Test",
+  welcome: "Bienvenue", expiry: "Expiration", birthday: "Anniversaire", credit: "Crédit", winback: "Relance", test: "Test",
 };
 const STATUS_STYLE: Record<string, string> = {
   pending: "bg-muted text-muted-foreground",
@@ -113,6 +113,7 @@ export default function WhatsAppReminders() {
     { key: "expiryEnabled", title: "Abonnement bientôt expiré", desc: `${s.expiryDaysBefore} jour(s) avant la date de fin`, template: data.templates.expiry },
     { key: "birthdayEnabled", title: "Joyeux anniversaire", desc: "Le jour de l'anniversaire du membre", template: data.templates.birthday },
     { key: "creditEnabled", title: "Rappel de crédit", desc: `Tous les ${s.creditIntervalDays} jours tant qu'un montant reste à payer`, template: data.templates.credit },
+    { key: "winbackEnabled", title: "Relance des anciens membres", desc: `Une fois, ${s.winbackDays} jours après la fin de l'abonnement, s'ils n'ont pas renouvelé`, template: data.templates.winback },
   ];
 
   return (
@@ -168,11 +169,13 @@ export default function WhatsAppReminders() {
             </div>
           ))}
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 pt-2">
             <NumberSetting label="Jours avant expiration" value={s.expiryDaysBefore} min={0} max={30}
               onSave={(v) => save.mutate({ expiryDaysBefore: v })} />
             <NumberSetting label="Intervalle rappel crédit (jours)" value={s.creditIntervalDays} min={1} max={90}
               onSave={(v) => save.mutate({ creditIntervalDays: v })} />
+            <NumberSetting label="Relance après (jours d'expiration)" value={s.winbackDays} min={7} max={365}
+              onSave={(v) => save.mutate({ winbackDays: v })} />
             <NumberSetting label="Heure d'envoi (Maroc)" value={s.sendHour} min={0} max={23}
               onSave={(v) => save.mutate({ sendHour: v })} />
           </div>

@@ -16,13 +16,14 @@ import { withWa, mcpUnifiedConfigured, waDigits } from "./wa";
 
 export const TIMEZONE = "Africa/Casablanca";
 
-export type MessageType = "welcome" | "expiry" | "birthday" | "credit" | "test";
+export type MessageType = "welcome" | "expiry" | "birthday" | "credit" | "winback" | "test";
 
 export const TEMPLATES: Record<MessageType, string> = {
   welcome: "gym_welcome",                 // {{1}} first name, {{2}} club name
   expiry: "gym_subscription_expiring",    // {{1}} first name, {{2}} end date, {{3}} club name
   birthday: "gym_birthday",               // {{1}} first name, {{2}} club name
   credit: "gym_credit_reminder",          // {{1}} first name, {{2}} amount (MAD), {{3}} club name
+  winback: "gym_member_winback",          // {{1}} first name, {{2}} club name, {{3}} date the subscription ended
   test: "gym_welcome",
 };
 
@@ -101,6 +102,8 @@ export async function updateSettings(clubId: string, patch: Partial<WhatsappSett
     birthdayEnabled: patch.birthdayEnabled, creditEnabled: patch.creditEnabled,
     expiryDaysBefore: clamp(patch.expiryDaysBefore, 0, 30),
     creditIntervalDays: clamp(patch.creditIntervalDays, 1, 90),
+    winbackEnabled: patch.winbackEnabled,
+    winbackDays: clamp(patch.winbackDays, 7, 365),
     sendHour: clamp(patch.sendHour, 0, 23),
   };
   for (const k of Object.keys(allowed) as (keyof WhatsappSettings)[]) {
@@ -213,6 +216,28 @@ async function runDailyForClub(clubId: string, today: string): Promise<DailyResu
       await sleep(150);
     }
   }
+  // 4. Win-back: the member's last subscription ended winbackDays ago (or up to 60 days more, so nobody is missed
+  //    if a day is skipped) and they haven't renewed. Sent once per lapse (the dedupe key holds that end date).
+  if (s.winbackEnabled) {
+    const from = addDays(today, -(s.winbackDays + 60));
+    const to = addDays(today, -s.winbackDays);
+    const rows = await db.execute(sql`
+      SELECT m.id, m.first_name, m.phone, x.end_date FROM members m
+      JOIN (SELECT member_id, MAX(end_date) AS end_date FROM subscriptions
+            WHERE club_id = ${clubId} AND status <> 'cancelled' AND COALESCE(is_trial_session, false) = false
+            GROUP BY member_id) x ON x.member_id = m.id
+      WHERE m.club_id = ${clubId} AND x.end_date > ${from} AND x.end_date <= ${to} AND ${optedIn}`);
+    for (const r of rows.rows as any[]) {
+      const phone = normalizePhone(r.phone);
+      if (!phone) continue;
+      count(await sendTemplate({
+        clubId, memberId: r.id, type: "winback", phone,
+        params: [r.first_name.trim(), name, frDate(r.end_date)],
+        dedupeKey: `winback:${r.id}:${r.end_date}`,
+      }));
+      await sleep(150);
+    }
+  }
   return result;
 }
 
@@ -291,6 +316,8 @@ export async function ensureWhatsappSchema() {
   await db.execute(sql`CREATE INDEX IF NOT EXISTS whatsapp_messages_club_idx ON whatsapp_messages (club_id, created_at)`);
   await db.execute(sql`CREATE INDEX IF NOT EXISTS whatsapp_messages_member_idx ON whatsapp_messages (member_id, type)`);
   await db.execute(sql`CREATE INDEX IF NOT EXISTS whatsapp_messages_wa_idx ON whatsapp_messages (wa_message_id)`);
+  await db.execute(sql`ALTER TABLE whatsapp_settings ADD COLUMN IF NOT EXISTS winback_enabled boolean NOT NULL DEFAULT true`);
+  await db.execute(sql`ALTER TABLE whatsapp_settings ADD COLUMN IF NOT EXISTS winback_days integer NOT NULL DEFAULT 30`);
 }
 
 export async function listMessages(clubId: string, limit = 100) {

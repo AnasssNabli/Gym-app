@@ -252,6 +252,9 @@ export const whatsappSettings = pgTable("whatsapp_settings", {
   creditEnabled: boolean("credit_enabled").notNull().default(true),
   expiryDaysBefore: integer("expiry_days_before").notNull().default(3),
   creditIntervalDays: integer("credit_interval_days").notNull().default(7),
+  // Win-back: members whose last subscription ended winbackDays ago and who haven't renewed.
+  winbackEnabled: boolean("winback_enabled").notNull().default(true),
+  winbackDays: integer("winback_days").notNull().default(30),
   sendHour: integer("send_hour").notNull().default(10),
   lastDailyRun: text("last_daily_run"),
 });
@@ -260,7 +263,7 @@ export const whatsappMessages = pgTable("whatsapp_messages", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   clubId: varchar("club_id").notNull(),
   memberId: varchar("member_id"),
-  type: text("type").notNull(), // welcome | expiry | birthday | credit | test
+  type: text("type").notNull(), // welcome | expiry | birthday | credit | winback | test
   phone: text("phone").notNull(),
   template: text("template").notNull(),
   // Unique per logical message so a member never gets the same message twice.
