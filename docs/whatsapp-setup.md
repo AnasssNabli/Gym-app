@@ -1,101 +1,76 @@
-# WhatsApp automatic messages — setup
+# WhatsApp — setup
 
-GyManager sends 4 automatic messages through Meta's official WhatsApp Cloud API:
-welcome, subscription expiring soon, happy birthday, and credit reminder.
-Nothing is sent until the steps below are done **and** "Envoi automatique" is
-switched on in the app (sidebar → WhatsApp, admin only, per club).
+GyManager's WhatsApp page (sidebar → WhatsApp, admins only) has two tabs:
 
-## 1. Meta account (business.facebook.com / developers.facebook.com)
+- **Discussions**: the WhatsApp admin from [mcpunified-whatsapp](https://github.com/cakephp2/mcpunified-whatsapp):
+  chats like WhatsApp Web, templates (write, check against Meta's rules, submit for review), AI agent, campaigns,
+  limits. Members appear beside their chats with their club.
+- **Rappels automatiques**: the gym's automatic messages: welcome, subscription expiring, birthday, credit
+  reminder. Switched on per club.
 
-1. Create (or pick) the gym's **Business portfolio** and start **Business verification**.
-2. At developers.facebook.com → **Create app** → type **Business** → add the **WhatsApp** product, linked to that portfolio.
-3. WhatsApp → **API Setup**: add the gym's phone number (it must not be active in the WhatsApp / WhatsApp Business app) and get the display name approved.
-4. Add a **payment method** in WhatsApp Manager.
-5. Business Settings → **System users** → create an Admin system user → **Assign assets**: the app and the WhatsApp account (full control) → **Generate token** with permissions `whatsapp_business_messaging` and `whatsapp_business_management`, expiry **Never**.
+Messages go through **MCPUnified** (mcpunified.com), which connects the gym's WhatsApp Business number.
+Safeguards from the library apply to everything: a number that wrote STOP gets nothing, free text only inside
+WhatsApp's 24-hour window (otherwise an approved template), nothing is ever sent twice.
 
-## 2. Templates (WhatsApp Manager → Message templates → Create)
+## 1. MCPUnified
 
-Create these 4 templates, language **French (fr)**, names exactly as below.
-Variables `{{1}}`, `{{2}}`… are filled in by the app.
+1. In the MCPUnified dashboard, open WhatsApp → **Connect with Facebook** and connect the gym's own number
+   (a `+1 555…` number is Meta's test number: it can only write to a few allowed numbers).
+2. Settings → copy the **API key**.
+3. Settings → **Webhook URL**: `https://<your-app-domain>/api/wa/webhook`, and copy the **webhook signing secret**.
 
-### `gym_welcome` — category Utility
-```
-Bonjour {{1}} 👋
-
-Bienvenue chez {{2}} ! Nous sommes ravis de vous compter parmi nos membres.
-Pour toute question, répondez simplement à ce message.
-
-À très vite à la salle 💪
-```
-Sample values: `Youssef`, `Fitness Center`
-
-### `gym_subscription_expiring` — category Utility
-```
-Bonjour {{1}},
-
-Votre abonnement se termine le {{2}}. Pensez à le renouveler à l'accueil de {{3}} pour continuer à vous entraîner sans interruption.
-
-Merci et à bientôt !
-```
-Sample values: `Youssef`, `02/12/2026`, `Fitness Center`
-
-### `gym_birthday` — category Marketing
-```
-🎂 Joyeux anniversaire {{1}} !
-
-Toute l'équipe de {{2}} vous souhaite une excellente journée. Continuez à dépasser vos limites, on est fiers de vous 💪
-
-🎉 Bonne fête !
-```
-Sample values: `Youssef`, `Fitness Center`
-
-### `gym_credit_reminder` — category Utility
-```
-Bonjour {{1}},
-
-Il reste un montant de {{2}} à régler pour votre abonnement chez {{3}}. Merci de régulariser votre paiement à l'accueil.
-
-Cordialement.
-```
-Sample values: `Youssef`, `300 MAD`, `Fitness Center`
-
-Members can reply **STOP** to any message to stop receiving automatic messages.
-
-## 3. Replit Secrets (Tools → Secrets), then redeploy
+## 2. Replit Secrets, then redeploy
 
 | Secret | Value |
 |---|---|
-| `WHATSAPP_TOKEN` | the system user token from step 1.5 |
-| `WHATSAPP_PHONE_NUMBER_ID` | WhatsApp → API Setup → Phone number ID |
-| `WHATSAPP_VERIFY_TOKEN` | any long random text you choose (used in step 4) |
-| `WHATSAPP_APP_SECRET` | App settings → Basic → App secret (verifies webhooks) |
-| `CRON_SECRET` | any long random text you choose (used in step 5) |
+| `MCPUNIFIED_API_KEY` | the API key from step 1.2 |
+| `MCPUNIFIED_WEBHOOK_SECRET` | the signing secret from step 1.3 (without it the webhook refuses every event) |
+| `WA_PUBLIC_ORIGIN` | the app's address, e.g. `https://gymanager.replit.app` |
+| `CRON_SECRET` | any long random text (step 4) |
+| `WA_BRAND_NAME` | optional, the name in messages (default `Fitness Center`) |
+| `ANTHROPIC_API_KEY` | optional, turns on the AI agent that answers members |
 
-Optional: `WHATSAPP_TEMPLATE_LANG` (default `fr`), `WHATSAPP_API_VERSION` (default `v23.0`).
+The tables are created when the app starts; no migration to run.
 
-## 4. Webhook (delivery status + STOP replies)
+## 3. Templates
 
-Developer app → WhatsApp → **Configuration** → Webhook:
-- Callback URL: `https://<your-app-domain>/api/whatsapp/webhook`
-- Verify token: the same text as `WHATSAPP_VERIFY_TOKEN`
-- Subscribe to the **messages** field.
+WhatsApp only lets a business write first with a template it approved. In **WhatsApp → Discussions →
+Templates → New template**, create these four (language French, names exactly as below). `{{1}}`, `{{2}}`… are
+filled in by the app.
 
-## 5. Daily trigger
+| Name | Category | Text | Variables |
+|---|---|---|---|
+| `gym_welcome` | Utility | `Bonjour {{1}} 👋 Bienvenue chez {{2}} ! Nous sommes ravis de vous compter parmi nos membres. À très vite à la salle 💪` | first name, club |
+| `gym_subscription_expiring` | Utility | `Bonjour {{1}}, votre abonnement se termine le {{2}}. Pensez à le renouveler à l'accueil de {{3}} pour continuer à vous entraîner. Merci !` | first name, end date, club |
+| `gym_birthday` | Marketing | `🎂 Joyeux anniversaire {{1}} ! Toute l'équipe de {{2}} vous souhaite une excellente journée 🎉` | first name, club |
+| `gym_credit_reminder` | Utility | `Bonjour {{1}}, il reste {{2}} à régler pour votre abonnement chez {{3}}. Merci de régulariser à l'accueil.` | first name, amount, club |
 
-The deployment is Replit *autoscale*, which sleeps when nobody uses the app, so
-an external scheduler wakes it once a day. Create a free job at e.g.
-cron-job.org (every day at 10:00 Africa/Casablanca, or a bit after the "Heure
-d'envoi" set in the app):
+Until a template is approved, its reminders wait (status "Modèle non approuvé") and are tried again on the next run.
+A member who wrote in the last 24 hours gets the same words as a plain message.
+
+## 4. Daily trigger
+
+The deployment is Replit *autoscale*, which sleeps when nobody uses the app. Create a free daily job (e.g.
+cron-job.org) shortly after the "Heure d'envoi" set in Rappels automatiques (default 10:00 Africa/Casablanca):
 
 - URL: `https://<your-app-domain>/api/whatsapp/cron`
 - Method: `POST`
 - Header: `x-cron-secret: <CRON_SECRET>`
 
-While the app is awake it also checks by itself every 10 minutes. Each club's
-daily run happens once per day, and each message is recorded so it is never
-sent twice.
+While the app is awake it also checks by itself every 10 minutes, and the library's engine runs its own timers
+(scheduled campaigns, delivery tracking, AI replies).
 
-## 6. Test
+## 5. Test
 
-In the app: sidebar → **WhatsApp** → enter your own number under *Tester* →
-**Envoyer un test**. Then switch **Envoi automatique** on.
+Rappels automatiques → *Tester* → your own number → **Envoyer un test** (uses `gym_welcome`, so it must be
+approved). Then switch **Envoi automatique** on.
+
+## How it fits together
+
+- `server/wa/index.ts`: mounts the library's handlers on Express at `/api/wa/*`, the MCPUnified webhook, and the
+  member directory (gym members → library contacts).
+- `server/wa/mcpunifiedProvider.ts`: MCPUnified doesn't store messages, so chat history is kept in
+  `wa_local_messages` (fed by the webhook and by our own sends) and served to the library from there.
+- `server/whatsapp.ts`: the gym reminders, sent with the library's `sendNotice`.
+- The library is installed from GitHub, pinned to a commit in `package.json`. `.npmrc` sets `legacy-peer-deps`
+  because the library declares React 19 and the app runs React 18 (tested: it works).

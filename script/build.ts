@@ -16,6 +16,7 @@ const allowlist = [
   "express-rate-limit",
   "express-session",
   "jsonwebtoken",
+  "mcpunified-whatsapp",
   "memorystore",
   "multer",
   "nanoid",
@@ -44,7 +45,12 @@ async function buildAll() {
     ...Object.keys(pkg.dependencies || {}),
     ...Object.keys(pkg.devDependencies || {}),
   ];
-  const externals = allDeps.filter((dep) => !allowlist.includes(dep));
+  const externals = [
+    ...allDeps.filter((dep) => !allowlist.includes(dep)),
+    // optional packages that mcpunified-whatsapp loads only when used (AI agent, alert push)
+    "@anthropic-ai/sdk",
+    "web-push",
+  ];
 
   await esbuild({
     entryPoints: ["server/index.ts"],

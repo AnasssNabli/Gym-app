@@ -1,0 +1,247 @@
+import { useState } from "react";
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { authFetch, useAuth } from "@/lib/auth";
+import { queryClient } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
+import { Badge } from "@/components/ui/badge";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Send, Play, CheckCircle2, AlertTriangle } from "lucide-react";
+
+type Settings = {
+  clubId: string; enabled: boolean; welcomeEnabled: boolean; expiryEnabled: boolean;
+  birthdayEnabled: boolean; creditEnabled: boolean; expiryDaysBefore: number;
+  creditIntervalDays: number; sendHour: number; lastDailyRun: string | null;
+};
+type SettingsResponse = {
+  configured: boolean; webhookConfigured: boolean; cronConfigured: boolean;
+  templates: Record<string, string>; settings: Settings;
+};
+type Msg = {
+  id: string; type: string; phone: string; status: string; error: string | null;
+  createdAt: string; firstName: string | null; lastName: string | null;
+};
+
+const TYPE_LABEL: Record<string, string> = {
+  welcome: "Bienvenue", expiry: "Expiration", birthday: "Anniversaire", credit: "Crédit", test: "Test",
+};
+const STATUS_STYLE: Record<string, string> = {
+  pending: "bg-muted text-muted-foreground",
+  no_template: "bg-yellow-600 text-white",
+  stopped: "bg-muted text-muted-foreground",
+  sent: "bg-blue-600 text-white",
+  delivered: "bg-green-600 text-white",
+  read: "bg-green-700 text-white",
+  failed: "bg-red-600 text-white",
+};
+const STATUS_LABEL: Record<string, string> = {
+  pending: "En attente", no_template: "Modèle non approuvé", stopped: "STOP", sent: "Envoyé", delivered: "Reçu", read: "Lu", failed: "Échec",
+};
+
+export default function WhatsAppReminders() {
+  const { activeClubId } = useAuth();
+  const { toast } = useToast();
+  const [testPhone, setTestPhone] = useState("");
+
+  const { data, isLoading } = useQuery<SettingsResponse>({
+    queryKey: ["/api/whatsapp/settings", activeClubId],
+    queryFn: async () => (await authFetch(`/api/whatsapp/settings?clubId=${activeClubId}`)).json(),
+    enabled: !!activeClubId,
+  });
+  const { data: messages } = useQuery<Msg[]>({
+    queryKey: ["/api/whatsapp/messages", activeClubId],
+    queryFn: async () => (await authFetch(`/api/whatsapp/messages?clubId=${activeClubId}`)).json(),
+    enabled: !!activeClubId,
+    refetchInterval: 30_000,
+  });
+
+  const save = useMutation({
+    mutationFn: async (patch: Partial<Settings>) => {
+      const res = await authFetch("/api/whatsapp/settings", {
+        method: "PUT", body: JSON.stringify({ clubId: activeClubId, ...patch }),
+      });
+      if (!res.ok) throw new Error((await res.json()).message);
+      return res.json();
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["/api/whatsapp/settings", activeClubId] }),
+    onError: (e: any) => toast({ title: "Erreur", description: e.message, variant: "destructive" }),
+  });
+
+  const runNow = useMutation({
+    mutationFn: async () => {
+      const res = await authFetch("/api/whatsapp/run-now", { method: "POST", body: JSON.stringify({ clubId: activeClubId }) });
+      const body = await res.json();
+      if (!res.ok) throw new Error(body.message);
+      return body;
+    },
+    onSuccess: (r: any) => {
+      toast({ title: "Rappels envoyés", description: `${r.sent} envoyé(s), ${r.failed} échec(s), ${r.skipped} déjà envoyé(s)` });
+      queryClient.invalidateQueries({ queryKey: ["/api/whatsapp/messages", activeClubId] });
+    },
+    onError: (e: any) => toast({ title: "Erreur", description: e.message, variant: "destructive" }),
+  });
+
+  const sendTest = useMutation({
+    mutationFn: async () => {
+      const res = await authFetch("/api/whatsapp/test", { method: "POST", body: JSON.stringify({ clubId: activeClubId, phone: testPhone }) });
+      const body = await res.json();
+      if (!res.ok) throw new Error(body.error || body.message || "Échec");
+      return body;
+    },
+    onSuccess: () => {
+      toast({ title: "Message de test envoyé" });
+      queryClient.invalidateQueries({ queryKey: ["/api/whatsapp/messages", activeClubId] });
+    },
+    onError: (e: any) => toast({ title: "Échec de l'envoi", description: e.message, variant: "destructive" }),
+  });
+
+  if (!activeClubId) {
+    return <div className="p-6 text-muted-foreground">Sélectionnez un club.</div>;
+  }
+  if (isLoading || !data) {
+    return <div className="p-6 space-y-4"><Skeleton className="h-40" /><Skeleton className="h-64" /></div>;
+  }
+
+  const s = data.settings;
+  const toggles: { key: keyof Settings; title: string; desc: string; template: string }[] = [
+    { key: "welcomeEnabled", title: "Bienvenue", desc: "Dès qu'un nouveau membre est créé", template: data.templates.welcome },
+    { key: "expiryEnabled", title: "Abonnement bientôt expiré", desc: `${s.expiryDaysBefore} jour(s) avant la date de fin`, template: data.templates.expiry },
+    { key: "birthdayEnabled", title: "Joyeux anniversaire", desc: "Le jour de l'anniversaire du membre", template: data.templates.birthday },
+    { key: "creditEnabled", title: "Rappel de crédit", desc: `Tous les ${s.creditIntervalDays} jours tant qu'un montant reste à payer`, template: data.templates.credit },
+  ];
+
+  return (
+    <div className="space-y-6 max-w-5xl">
+      <div className="flex items-start justify-between gap-4 flex-wrap">
+        <div>
+          <h2 className="text-2xl font-bold">Rappels automatiques</h2>
+          <p className="text-muted-foreground">Bienvenue, expiration, anniversaire et crédit, envoyés via MCPUnified</p>
+        </div>
+        <div className="flex items-center gap-3">
+          <Label htmlFor="wa-enabled" className="text-sm">Envoi automatique</Label>
+          <Switch id="wa-enabled" data-testid="switch-wa-enabled" checked={s.enabled}
+            onCheckedChange={(v) => save.mutate({ enabled: v })} />
+        </div>
+      </div>
+
+      {!data.configured && (
+        <Card className="border-yellow-500/50">
+          <CardContent className="pt-6 flex gap-3">
+            <AlertTriangle className="w-5 h-5 text-yellow-500 shrink-0 mt-0.5" />
+            <div className="text-sm">
+              <p className="font-semibold">WhatsApp n'est pas encore connecté</p>
+              <p className="text-muted-foreground">Ajoutez <code>MCPUNIFIED_API_KEY</code> dans les Secrets Replit, puis redéployez. Aucun message n'est envoyé tant que ce n'est pas fait.</p>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+      {data.configured && (
+        <div className="flex flex-wrap gap-2 text-sm">
+          <Badge className="bg-green-600 text-white gap-1"><CheckCircle2 className="w-3.5 h-3.5" /> MCPUnified connecté</Badge>
+          <Badge variant={data.webhookConfigured ? "default" : "outline"}>Webhook {data.webhookConfigured ? "configuré" : "non configuré"}</Badge>
+          <Badge variant={data.cronConfigured ? "default" : "outline"}>Déclencheur quotidien {data.cronConfigured ? "configuré" : "non configuré"}</Badge>
+        </div>
+      )}
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Messages</CardTitle>
+          <CardDescription>Chaque message utilise un modèle WhatsApp approuvé (nom indiqué à droite), créé dans l'onglet Discussions → Templates.</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          {toggles.map((tg) => (
+            <div key={tg.key} className="flex items-center justify-between gap-4 border-b border-border/40 pb-3 last:border-0 last:pb-0">
+              <div className="min-w-0">
+                <p className="font-medium">{tg.title}</p>
+                <p className="text-sm text-muted-foreground">{tg.desc}</p>
+              </div>
+              <div className="flex items-center gap-3 shrink-0">
+                <code className="text-xs text-muted-foreground hidden sm:inline">{tg.template}</code>
+                <Switch data-testid={`switch-${tg.key}`} checked={!!s[tg.key]}
+                  onCheckedChange={(v) => save.mutate({ [tg.key]: v } as Partial<Settings>)} />
+              </div>
+            </div>
+          ))}
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2">
+            <NumberSetting label="Jours avant expiration" value={s.expiryDaysBefore} min={0} max={30}
+              onSave={(v) => save.mutate({ expiryDaysBefore: v })} />
+            <NumberSetting label="Intervalle rappel crédit (jours)" value={s.creditIntervalDays} min={1} max={90}
+              onSave={(v) => save.mutate({ creditIntervalDays: v })} />
+            <NumberSetting label="Heure d'envoi (Maroc)" value={s.sendHour} min={0} max={23}
+              onSave={(v) => save.mutate({ sendHour: v })} />
+          </div>
+          <p className="text-xs text-muted-foreground">
+            Dernier envoi quotidien : {s.lastDailyRun ?? "jamais"}. Un membre ne reçoit jamais deux fois le même message, et ceux qui répondent STOP ne reçoivent plus rien.
+          </p>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader><CardTitle>Tester</CardTitle></CardHeader>
+        <CardContent className="flex flex-col sm:flex-row gap-3">
+          <Input placeholder="06XXXXXXXX" value={testPhone} onChange={(e) => setTestPhone(e.target.value)}
+            className="sm:max-w-xs" data-testid="input-wa-test-phone" />
+          <Button onClick={() => sendTest.mutate()} disabled={!data.configured || !testPhone || sendTest.isPending}
+            data-testid="button-wa-test" className="gap-2">
+            <Send className="w-4 h-4" /> Envoyer un test
+          </Button>
+          <Button variant="outline" onClick={() => runNow.mutate()} disabled={!data.configured || !s.enabled || runNow.isPending}
+            data-testid="button-wa-run-now" className="gap-2 sm:ml-auto">
+            <Play className="w-4 h-4" /> Envoyer les rappels du jour maintenant
+          </Button>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader><CardTitle>Historique</CardTitle></CardHeader>
+        <CardContent className="overflow-x-auto">
+          {!messages?.length ? (
+            <p className="text-sm text-muted-foreground">Aucun message envoyé pour l'instant.</p>
+          ) : (
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Date</TableHead><TableHead>Membre</TableHead><TableHead>Type</TableHead>
+                  <TableHead>Téléphone</TableHead><TableHead>Statut</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {messages.map((m) => (
+                  <TableRow key={m.id}>
+                    <TableCell className="whitespace-nowrap text-sm">{new Date(m.createdAt).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" })}</TableCell>
+                    <TableCell>{m.firstName ? `${m.firstName} ${m.lastName ?? ""}` : "—"}</TableCell>
+                    <TableCell>{TYPE_LABEL[m.type] ?? m.type}</TableCell>
+                    <TableCell className="text-sm">+{m.phone}</TableCell>
+                    <TableCell>
+                      <Badge className={STATUS_STYLE[m.status] ?? ""} title={m.error ?? undefined}>{STATUS_LABEL[m.status] ?? m.status}</Badge>
+                      {["failed", "no_template"].includes(m.status) && m.error && <p className="text-xs text-red-400 mt-1 max-w-xs truncate" title={m.error}>{m.error}</p>}
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          )}
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
+
+function NumberSetting({ label, value, min, max, onSave }: {
+  label: string; value: number; min: number; max: number; onSave: (v: number) => void;
+}) {
+  const [v, setV] = useState(String(value));
+  return (
+    <div className="space-y-1.5">
+      <Label className="text-sm">{label}</Label>
+      <Input type="number" min={min} max={max} value={v} onChange={(e) => setV(e.target.value)}
+        onBlur={() => { const n = parseInt(v, 10); if (!isNaN(n) && n !== value) onSave(Math.min(max, Math.max(min, n))); else setV(String(value)); }} />
+    </div>
+  );
+}

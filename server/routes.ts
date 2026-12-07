@@ -15,6 +15,7 @@ import { db } from "./db";
 import { photos } from "@shared/schema";
 import { eq, sql } from "drizzle-orm";
 import * as whatsapp from "./whatsapp";
+import { registerWhatsApp } from "./wa";
 
 const JWT_SECRET = process.env.SESSION_SECRET || "gymanager-secret-key";
 
@@ -181,21 +182,8 @@ export async function registerRoutes(
   await whatsapp.ensureWhatsappSchema();
   whatsapp.startScheduler();
 
-  // Meta webhook verification (GET) and events (POST): delivery status + STOP replies.
-  app.get("/api/whatsapp/webhook", (req, res) => {
-    const verify = process.env.WHATSAPP_VERIFY_TOKEN;
-    if (verify && req.query["hub.mode"] === "subscribe" && req.query["hub.verify_token"] === verify) {
-      return res.status(200).send(String(req.query["hub.challenge"] ?? ""));
-    }
-    res.sendStatus(403);
-  });
-  app.post("/api/whatsapp/webhook", async (req, res) => {
-    if (!whatsapp.verifySignature(req.rawBody as Buffer, req.get("x-hub-signature-256"))) {
-      return res.sendStatus(401);
-    }
-    res.sendStatus(200); // acknowledge fast; Meta retries slow webhooks
-    whatsapp.handleWebhook(req.body).catch(err => console.error("WhatsApp webhook:", err));
-  });
+  // WhatsApp admin (chats, templates, AI agent, campaigns) from mcpunified-whatsapp, with MCPUnified as provider.
+  await registerWhatsApp(app);
 
   // Daily trigger for an external scheduler, so reminders go out even when the
   // autoscale deployment is asleep. Call with header "x-cron-secret: <CRON_SECRET>".
@@ -219,7 +207,7 @@ export async function registerRoutes(
       if (!clubId) return res.status(400).json({ message: "clubId required" });
       res.json({
         configured: whatsapp.isConfigured(),
-        webhookConfigured: !!process.env.WHATSAPP_VERIFY_TOKEN,
+        webhookConfigured: !!process.env.MCPUNIFIED_WEBHOOK_SECRET,
         cronConfigured: !!process.env.CRON_SECRET,
         templates: whatsapp.TEMPLATES,
         settings: await whatsapp.getSettings(clubId),
@@ -253,7 +241,7 @@ export async function registerRoutes(
     try {
       const { clubId } = req.body || {};
       if (!clubId) return res.status(400).json({ message: "clubId required" });
-      if (!whatsapp.isConfigured()) return res.status(400).json({ message: "WhatsApp is not configured" });
+      if (!whatsapp.isConfigured()) return res.status(400).json({ message: "MCPUnified is not connected (MCPUNIFIED_API_KEY)" });
       const results = await whatsapp.runDaily({ force: true, clubId });
       if (!results.length) return res.status(400).json({ message: "WhatsApp is disabled for this club" });
       res.json(results[0]);
@@ -266,7 +254,7 @@ export async function registerRoutes(
     try {
       const { clubId, phone } = req.body || {};
       if (!clubId) return res.status(400).json({ message: "clubId required" });
-      if (!whatsapp.isConfigured()) return res.status(400).json({ message: "WhatsApp is not configured" });
+      if (!whatsapp.isConfigured()) return res.status(400).json({ message: "MCPUnified is not connected (MCPUNIFIED_API_KEY)" });
       const to = whatsapp.normalizePhone(phone);
       if (!to) return res.status(400).json({ message: "Invalid phone number" });
       const result = await whatsapp.sendTemplate({

@@ -1,22 +1,18 @@
-// Automatic WhatsApp notifications through Meta's official WhatsApp Cloud API.
+// Automatic WhatsApp reminders for members: welcome, subscription expiring, birthday, credit.
 //
-// Configuration (Replit → Secrets):
-//   WHATSAPP_TOKEN            permanent System User access token (secret)
-//   WHATSAPP_PHONE_NUMBER_ID  the sending number's Phone Number ID
-//   WHATSAPP_VERIFY_TOKEN     any string you choose; typed again in Meta's webhook settings
-//   WHATSAPP_APP_SECRET       (optional) Meta app secret, to verify webhook signatures
-//   WHATSAPP_TEMPLATE_LANG    (optional) template language code, default "fr"
-//   WHATSAPP_API_VERSION      (optional) Graph API version, default "v23.0"
-//   CRON_SECRET               secret for the external daily trigger (POST /api/whatsapp/cron)
+// Sent through mcpunified-whatsapp's sendNotice() with MCPUnified as provider (see server/wa/index.ts), so every
+// message obeys the library's safeguards: a number that wrote STOP gets nothing, and outside WhatsApp's 24-hour
+// window only an approved template leaves. Templates are created and approved in the WhatsApp page → Templates.
 //
-// Business-initiated messages must use templates approved in WhatsApp Manager.
-// Template names and their {{n}} parameters are listed in TEMPLATES below and
-// in docs/whatsapp-templates.md.
+// Template names and their {{n}} variables are in TEMPLATES below (and docs/whatsapp-setup.md).
+//
+// CRON_SECRET: secret for the external daily trigger (POST /api/whatsapp/cron).
 
-import crypto from "crypto";
 import { sql, eq, and, desc } from "drizzle-orm";
 import { db } from "./db";
 import { clubs, members, whatsappSettings, whatsappMessages, type WhatsappSettings } from "@shared/schema";
+import { sendNotice } from "mcpunified-whatsapp/server";
+import { withWa, mcpUnifiedConfigured, waDigits } from "./wa";
 
 export const TIMEZONE = "Africa/Casablanca";
 
@@ -31,21 +27,10 @@ export const TEMPLATES: Record<MessageType, string> = {
 };
 
 export function isConfigured(): boolean {
-  return !!(process.env.WHATSAPP_TOKEN && process.env.WHATSAPP_PHONE_NUMBER_ID);
+  return mcpUnifiedConfigured();
 }
 
-// ---------- helpers ----------
-
-/** Moroccan-friendly normalisation to the digits-only international format Meta expects. */
-export function normalizePhone(raw: string | null | undefined): string | null {
-  if (!raw) return null;
-  let d = raw.replace(/\D/g, "");
-  if (d.startsWith("00")) d = d.slice(2);
-  if (d.startsWith("0") && d.length === 10) d = "212" + d.slice(1);   // 06XXXXXXXX → 2126XXXXXXXX
-  else if (d.length === 9 && /^[5-7]/.test(d)) d = "212" + d;         // 6XXXXXXXX → 2126XXXXXXXX
-  if (d.length < 10 || d.length > 15) return null;
-  return d;
-}
+export const normalizePhone = waDigits;
 
 /** Date and hour "now" in Morocco, independent of the server's timezone. */
 export function localNow(date = new Date()) {
@@ -69,64 +54,32 @@ function frDate(isoDate: string): string {
 
 const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
 
-// ---------- Meta API ----------
-
-async function callMeta(to: string, template: string, params: string[]) {
-  const version = process.env.WHATSAPP_API_VERSION || "v23.0";
-  const base = process.env.WHATSAPP_API_BASE || "https://graph.facebook.com"; // override only for testing
-  const url = `${base}/${version}/${process.env.WHATSAPP_PHONE_NUMBER_ID}/messages`;
-  const body = {
-    messaging_product: "whatsapp",
-    to,
-    type: "template",
-    template: {
-      name: template,
-      language: { code: process.env.WHATSAPP_TEMPLATE_LANG || "fr" },
-      components: params.length
-        ? [{ type: "body", parameters: params.map(text => ({ type: "text", text })) }]
-        : [],
-    },
-  };
-  const res = await fetch(url, {
-    method: "POST",
-    headers: { Authorization: `Bearer ${process.env.WHATSAPP_TOKEN}`, "Content-Type": "application/json" },
-    body: JSON.stringify(body),
-  });
-  const json: any = await res.json().catch(() => ({}));
-  if (!res.ok) {
-    const e = json?.error;
-    throw new Error(e ? `${e.code ?? res.status}: ${e.error_user_msg || e.message}` : `HTTP ${res.status}`);
-  }
-  return json?.messages?.[0]?.id as string | undefined;
-}
+// ---------- sending ----------
 
 /**
- * Send one template message, recorded in whatsapp_messages.
- * Returns "skipped" when this dedupeKey was already sent (never sends twice).
+ * Send one reminder through the library's sendNotice, recorded in whatsapp_messages.
+ * Returns "skipped" when this dedupeKey was already sent (never sends twice). A failed or not-yet-possible send
+ * (template still in review, number stopped) can be tried again by a later run.
  */
 export async function sendTemplate(opts: {
   clubId: string; memberId?: string | null; type: MessageType; phone: string;
   params: string[]; dedupeKey: string;
 }): Promise<"sent" | "failed" | "skipped"> {
   const template = TEMPLATES[opts.type];
-  const inserted = await db.insert(whatsappMessages).values({
-    clubId: opts.clubId, memberId: opts.memberId ?? null, type: opts.type,
-    phone: opts.phone, template, dedupeKey: opts.dedupeKey, status: "pending",
-  }).onConflictDoNothing({ target: whatsappMessages.dedupeKey }).returning({ id: whatsappMessages.id });
-  if (!inserted.length) return "skipped";
-  const id = inserted[0].id;
-  try {
-    const waMessageId = await callMeta(opts.phone, template, opts.params);
-    await db.update(whatsappMessages)
-      .set({ status: "sent", waMessageId: waMessageId ?? null, updatedAt: new Date() })
-      .where(eq(whatsappMessages.id, id));
-    return "sent";
-  } catch (err: any) {
-    await db.update(whatsappMessages)
-      .set({ status: "failed", error: String(err?.message || err).slice(0, 500), updatedAt: new Date() })
-      .where(eq(whatsappMessages.id, id));
-    return "failed";
-  }
+  const claimed = await db.execute(sql`
+    INSERT INTO whatsapp_messages (club_id, member_id, type, phone, template, dedupe_key, status)
+    VALUES (${opts.clubId}, ${opts.memberId ?? null}, ${opts.type}, ${opts.phone}, ${template}, ${opts.dedupeKey}, 'pending')
+    ON CONFLICT (dedupe_key) DO UPDATE SET status = 'pending', error = NULL, updated_at = now()
+      WHERE whatsapp_messages.status IN ('failed', 'no_template')
+    RETURNING id`);
+  const id = (claimed.rows[0] as any)?.id as string | undefined;
+  if (!id) return "skipped";
+  const r = await withWa(() => sendNotice({ phone: opts.phone, template: { name: template, variables: opts.params } }));
+  const status = r.sent ? "sent" : r.why === "no_template" ? "no_template" : r.why === "stopped" ? "stopped" : "failed";
+  await db.update(whatsappMessages)
+    .set({ status, error: r.sent ? null : r.note.slice(0, 500), updatedAt: new Date() })
+    .where(eq(whatsappMessages.id, id));
+  return r.sent ? "sent" : status === "stopped" ? "skipped" : "failed";
 }
 
 // ---------- settings ----------
@@ -246,7 +199,7 @@ async function runDailyForClub(clubId: string, today: string): Promise<DailyResu
       WHERE m.club_id = ${clubId} AND c.credit > 0 AND ${optedIn}
         AND NOT EXISTS (
           SELECT 1 FROM whatsapp_messages w
-          WHERE w.member_id = m.id AND w.type = 'credit' AND w.status <> 'failed'
+          WHERE w.member_id = m.id AND w.type = 'credit' AND w.status = 'sent'
             AND w.created_at > now() - make_interval(days => ${s.creditIntervalDays}))`);
     for (const r of rows.rows as any[]) {
       const phone = normalizePhone(r.phone);
@@ -300,49 +253,6 @@ export function startScheduler() {
   const tick = () => runDaily().catch(err => console.error("WhatsApp scheduler:", err));
   setTimeout(tick, 30_000);
   setInterval(tick, 10 * 60_000).unref();
-}
-
-// ---------- webhook (delivery status + STOP) ----------
-
-export function verifySignature(rawBody: Buffer | undefined, header: string | undefined): boolean {
-  const secret = process.env.WHATSAPP_APP_SECRET;
-  if (!secret) return true; // optional
-  if (!rawBody || !header?.startsWith("sha256=")) return false;
-  const expected = crypto.createHmac("sha256", secret).update(rawBody).digest("hex");
-  const a = Buffer.from(header.slice(7)), b = Buffer.from(expected);
-  return a.length === b.length && crypto.timingSafeEqual(a, b);
-}
-
-const STATUS_RANK: Record<string, number> = { pending: 0, failed: 1, sent: 2, delivered: 3, read: 4 };
-const STOP_WORDS = ["stop", "arret", "arrêt", "arreter", "arrêter", "unsubscribe", "توقف", "ستوب"];
-
-export async function handleWebhook(body: any) {
-  for (const entry of body?.entry ?? []) {
-    for (const change of entry?.changes ?? []) {
-      const value = change?.value ?? {};
-      for (const st of value.statuses ?? []) {
-        const [row] = await db.select().from(whatsappMessages).where(eq(whatsappMessages.waMessageId, st.id));
-        if (!row) continue;
-        const next = st.status === "failed" ? "failed" : st.status;
-        if (!(next in STATUS_RANK)) continue;
-        if (next !== "failed" && STATUS_RANK[next] <= STATUS_RANK[row.status]) continue;
-        await db.update(whatsappMessages).set({
-          status: next, updatedAt: new Date(),
-          error: next === "failed" ? JSON.stringify(st.errors?.[0] ?? {}).slice(0, 500) : row.error,
-        }).where(eq(whatsappMessages.id, row.id));
-      }
-      for (const msg of value.messages ?? []) {
-        const text = String(msg?.text?.body ?? msg?.button?.text ?? "").trim().toLowerCase();
-        if (!STOP_WORDS.includes(text)) continue;
-        const from = normalizePhone(msg.from);
-        if (!from) continue;
-        // Members are stored in local format (06...), so compare on the last 9 digits.
-        await db.execute(sql`
-          UPDATE members SET wa_opt_out = true
-          WHERE RIGHT(REGEXP_REPLACE(COALESCE(phone, ''), '\\D', '', 'g'), 9) = ${from.slice(-9)}`);
-      }
-    }
-  }
 }
 
 // ---------- startup migration ----------
