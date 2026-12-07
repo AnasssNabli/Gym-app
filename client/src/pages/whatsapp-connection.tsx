@@ -31,14 +31,20 @@ export default function WhatsAppConnection({ info, clubId }: { info: ConnectionI
       if (apiKey.trim()) body.apiKey = apiKey.trim();
       if (webhookSecret.trim()) body.webhookSecret = webhookSecret.trim();
       if (!info.publicOriginFromEnv && origin.trim() !== (info.publicOrigin ?? "")) body.publicOrigin = origin.trim();
-      const res = await authFetch("/api/whatsapp/connection", { method: "PUT", body: JSON.stringify(body) });
-      const r = await res.json();
-      if (!res.ok) throw new Error(r.message);
-      return r;
+      try {
+        return await (await authFetch("/api/whatsapp/connection", { method: "PUT", body: JSON.stringify(body) })).json();
+      } catch (e: any) {
+        // authFetch throws "<status>: <body>": keep only the server's message.
+        const m = /^\d+: (.*)$/s.exec(e?.message ?? "");
+        let msg = e?.message ?? "Erreur";
+        try { if (m) msg = JSON.parse(m[1]).message ?? msg; } catch { if (m) msg = m[1]; }
+        throw new Error(msg);
+      }
     },
-    onSuccess: () => {
-      setApiKey(""); setWebhookSecret(""); setOpen(false);
-      toast({ title: "Connexion enregistrée" });
+    onSuccess: (r: { warning?: string }) => {
+      setApiKey(""); setWebhookSecret("");
+      if (r.warning) toast({ title: "Attention", description: r.warning, variant: "destructive" });
+      else { setOpen(false); toast({ title: "Connexion enregistrée" }); }
       queryClient.invalidateQueries({ queryKey: ["/api/whatsapp/settings", clubId] });
     },
     onError: (e: any) => toast({ title: "Erreur", description: e.message, variant: "destructive" }),

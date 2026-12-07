@@ -227,11 +227,13 @@ export async function registerRoutes(
       const str = (v: unknown) => (typeof v === "string" ? v : undefined);
       const apiKey = str(body.apiKey), webhookSecret = str(body.webhookSecret);
       let publicOrigin = str(body.publicOrigin);
+      // Only a key MCPUnified clearly refuses is rejected; if the check can't be done, the key is saved anyway
+      // and the reason is shown (sends would hit the same problem, so it's worth knowing).
+      let warning: string | undefined;
       if (apiKey?.trim()) {
-        let ok: boolean;
-        try { ok = await waConfig.checkApiKey(apiKey.trim()); }
-        catch { return res.status(502).json({ message: "Impossible de joindre MCPUnified pour vérifier la clé. Réessayez." }); }
-        if (!ok) return res.status(400).json({ message: "Clé API refusée par MCPUnified. Vérifiez-la dans MCPUnified → Settings." });
+        const check = await waConfig.checkApiKey(apiKey.trim());
+        if (check.result === "refused") return res.status(400).json({ message: "Clé API refusée par MCPUnified. Vérifiez-la dans MCPUnified → Settings." });
+        if (check.result === "unreachable") warning = `Enregistrée, mais le serveur n'arrive pas à joindre mcpunified.com : ${check.detail}`;
       }
       if (publicOrigin?.trim()) {
         try {
@@ -241,7 +243,7 @@ export async function registerRoutes(
         } catch { return res.status(400).json({ message: "Adresse de l'application invalide (ex. https://gym.exemple.com)" }); }
       }
       await waConfig.saveWaConfig({ api_key: apiKey, webhook_secret: webhookSecret, public_origin: publicOrigin });
-      res.json(waConfig.waConnectionInfo());
+      res.json({ ...waConfig.waConnectionInfo(), warning });
     } catch (err: any) {
       res.status(500).json({ message: err.message });
     }

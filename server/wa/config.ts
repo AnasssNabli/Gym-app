@@ -41,12 +41,26 @@ export function waConnectionInfo() {
   };
 }
 
-/** Checks a key against MCPUnified: true if accepted, false if refused, throws if MCPUnified can't be reached. */
-export async function checkApiKey(key: string): Promise<boolean> {
-  const r = await fetch(`${waBaseUrl()}/api/templates`, { headers: { Authorization: `Bearer ${key}` }, signal: AbortSignal.timeout(15000) });
-  if (r.status === 401 || r.status === 403) return false;
-  if (!r.ok) throw new Error(`MCPUnified answered ${r.status}`);
-  return true;
+/**
+ * Checks a key against MCPUnified. "ok": accepted; "refused": MCPUnified says the key is wrong;
+ * "unreachable": the check couldn't be done (network, firewall, MCPUnified down), with the reason.
+ */
+export async function checkApiKey(key: string): Promise<{ result: "ok" | "refused" | "unreachable"; detail?: string }> {
+  try {
+    const r = await fetch(`${waBaseUrl()}/api/templates`, {
+      headers: { Authorization: `Bearer ${key}`, Accept: "application/json", "User-Agent": "GyManager/1.0" },
+      signal: AbortSignal.timeout(15000),
+    });
+    const text = await r.text().catch(() => "");
+    if (r.ok) return { result: "ok" };
+    if (r.status === 401) return { result: "refused" };
+    return { result: "unreachable", detail: `MCPUnified a répondu ${r.status} ${text.replace(/\s+/g, " ").slice(0, 160)}` };
+  } catch (e: any) {
+    const c = e?.cause;
+    const detail = [e?.name === "TimeoutError" ? "délai dépassé (15 s)" : e?.message, c?.code, c?.message].filter(Boolean).join(" · ");
+    console.error("[wa] MCPUnified check failed:", e, c ?? "");
+    return { result: "unreachable", detail };
+  }
 }
 
 /** Saves the given values ("" removes one). Undefined fields are left as they are. */
