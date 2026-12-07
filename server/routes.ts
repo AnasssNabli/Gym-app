@@ -16,6 +16,7 @@ import { photos } from "@shared/schema";
 import { eq, sql } from "drizzle-orm";
 import * as whatsapp from "./whatsapp";
 import { registerWhatsApp } from "./wa";
+import * as waConfig from "./wa/config";
 
 const JWT_SECRET = process.env.SESSION_SECRET || "gymanager-secret-key";
 
@@ -178,8 +179,9 @@ export async function registerRoutes(
     }
   });
 
-  // ---------- WhatsApp notifications (Meta Cloud API) ----------
+  // ---------- WhatsApp notifications (MCPUnified) ----------
   await whatsapp.ensureWhatsappSchema();
+  await waConfig.loadWaConfig();
   whatsapp.startScheduler();
 
   // WhatsApp admin (chats, templates, AI agent, campaigns) from mcpunified-whatsapp, with MCPUnified as provider.
@@ -207,11 +209,39 @@ export async function registerRoutes(
       if (!clubId) return res.status(400).json({ message: "clubId required" });
       res.json({
         configured: whatsapp.isConfigured(),
-        webhookConfigured: !!process.env.MCPUNIFIED_WEBHOOK_SECRET,
+        webhookConfigured: !!waConfig.waWebhookSecret(),
+        connection: waConfig.waConnectionInfo(),
         cronConfigured: !!process.env.CRON_SECRET,
         templates: whatsapp.TEMPLATES,
         settings: await whatsapp.getSettings(clubId),
       });
+    } catch (err: any) {
+      res.status(500).json({ message: err.message });
+    }
+  });
+
+  // Connection to MCPUnified, set from the app. Secrets are write-only: the answer only says whether they're set.
+  app.put("/api/whatsapp/connection", authMiddleware, adminMiddleware, async (req, res) => {
+    try {
+      const body = req.body || {};
+      const str = (v: unknown) => (typeof v === "string" ? v : undefined);
+      const apiKey = str(body.apiKey), webhookSecret = str(body.webhookSecret);
+      let publicOrigin = str(body.publicOrigin);
+      if (apiKey?.trim()) {
+        let ok: boolean;
+        try { ok = await waConfig.checkApiKey(apiKey.trim()); }
+        catch { return res.status(502).json({ message: "Impossible de joindre MCPUnified pour vérifier la clé. Réessayez." }); }
+        if (!ok) return res.status(400).json({ message: "Clé API refusée par MCPUnified. Vérifiez-la dans MCPUnified → Settings." });
+      }
+      if (publicOrigin?.trim()) {
+        try {
+          const u = new URL(publicOrigin.trim());
+          if (u.protocol !== "https:" && u.protocol !== "http:") throw new Error();
+          publicOrigin = u.origin;
+        } catch { return res.status(400).json({ message: "Adresse de l'application invalide (ex. https://gym.exemple.com)" }); }
+      }
+      await waConfig.saveWaConfig({ api_key: apiKey, webhook_secret: webhookSecret, public_origin: publicOrigin });
+      res.json(waConfig.waConnectionInfo());
     } catch (err: any) {
       res.status(500).json({ message: err.message });
     }
@@ -241,7 +271,7 @@ export async function registerRoutes(
     try {
       const { clubId } = req.body || {};
       if (!clubId) return res.status(400).json({ message: "clubId required" });
-      if (!whatsapp.isConfigured()) return res.status(400).json({ message: "MCPUnified is not connected (MCPUNIFIED_API_KEY)" });
+      if (!whatsapp.isConfigured()) return res.status(400).json({ message: "WhatsApp n'est pas connecté : ajoutez la clé API MCPUnified dans Connexion WhatsApp." });
       const results = await whatsapp.runDaily({ force: true, clubId });
       if (!results.length) return res.status(400).json({ message: "WhatsApp is disabled for this club" });
       res.json(results[0]);
@@ -254,7 +284,7 @@ export async function registerRoutes(
     try {
       const { clubId, phone } = req.body || {};
       if (!clubId) return res.status(400).json({ message: "clubId required" });
-      if (!whatsapp.isConfigured()) return res.status(400).json({ message: "MCPUnified is not connected (MCPUNIFIED_API_KEY)" });
+      if (!whatsapp.isConfigured()) return res.status(400).json({ message: "WhatsApp n'est pas connecté : ajoutez la clé API MCPUnified dans Connexion WhatsApp." });
       const to = whatsapp.normalizePhone(phone);
       if (!to) return res.status(400).json({ message: "Invalid phone number" });
       const result = await whatsapp.sendTemplate({

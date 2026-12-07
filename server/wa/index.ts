@@ -1,10 +1,11 @@
 // WhatsApp for GyManager, built on mcpunified-whatsapp (github.com/cakephp2/mcpunified-whatsapp) with MCPUnified as the
 // WhatsApp provider.
 //
-// Environment variables (the server's .env file, loaded by server/env.ts):
+// Connection (set in the app: WhatsApp → Rappels automatiques → Connexion WhatsApp; or in the server's .env, which wins):
 //   MCPUNIFIED_API_KEY          the MCPUnified API key (none = "not connected": nothing is sent)
 //   MCPUNIFIED_WEBHOOK_SECRET   the webhook signing secret from MCPUnified → Settings (the webhook refuses events without it)
 //   WA_PUBLIC_ORIGIN            the app's public address, e.g. https://gym.example.com
+// Other environment variables:
 //   WA_BRAND_NAME               optional, the name in messages (default "Fitness Center")
 //   ANTHROPIC_API_KEY           optional, turns on the library's AI agent screen
 //
@@ -23,12 +24,13 @@ import {
 } from "mcpunified-whatsapp/server";
 import { pool } from "../db";
 import { createMcpUnifiedProvider, recordWebhookEvent, LOCAL_SCHEMA } from "./mcpunifiedProvider";
+import { loadWaConfig, waApiKey, waWebhookSecret, waPublicOrigin, waBaseUrl } from "./config";
 
 const JWT_SECRET = process.env.SESSION_SECRET || "gymanager-secret-key";
 const TIMEZONE = "Africa/Casablanca";
 
 export const waDb = createPostgresDatabase(pool);
-export const mcpUnifiedConfigured = () => !!process.env.MCPUNIFIED_API_KEY;
+export const mcpUnifiedConfigured = () => !!waApiKey();
 
 /** Moroccan-friendly normalisation to digits with country code (0612345678 → 212612345678). */
 export function waDigits(raw: string | null | undefined): string | null {
@@ -85,7 +87,7 @@ const gymContacts: WaContacts = {
     // Members are stored in local format, so match on the last 9 digits, then confirm.
     const tails = [...want].map((p) => p.slice(-9));
     const rows = await memberRows(`AND RIGHT(REGEXP_REPLACE(m.phone, '\\D', '', 'g'), 9) = ANY($1::text[])`, [tails]);
-    const origin = (process.env.WA_PUBLIC_ORIGIN ?? "").replace(/\/$/, "");
+    const origin = waPublicOrigin();
     for (const r of rows.sort((a, b) => a.registration_date.localeCompare(b.registration_date))) {
       const d = waDigits(r.phone);
       if (!d || !want.has(d) || out.has(d)) continue;
@@ -117,12 +119,12 @@ async function adminOf(req: Request) {
 export const waHost: WaHost = {
   db: waDb,
   storage: postgresStorage(waDb),
-  provider: createMcpUnifiedProvider({ db: waDb, apiKey: () => process.env.MCPUNIFIED_API_KEY ?? "", baseUrl: process.env.MCPUNIFIED_BASE_URL }),
+  provider: createMcpUnifiedProvider({ db: waDb, apiKey: waApiKey, baseUrl: waBaseUrl() }),
   contacts: gymContacts,
   auth: { admin: adminOf },
   brand: {
     name: process.env.WA_BRAND_NAME || "Fitness Center",
-    origin: (process.env.WA_PUBLIC_ORIGIN ?? "").replace(/\/$/, ""),
+    get origin() { return waPublicOrigin(); }, // read on each use: it can be changed from the app
     mediaPath: "/api/wa/file",
     timezone: TIMEZONE,
     adminPath: "/whatsapp",
@@ -163,13 +165,14 @@ async function sendFetchResponse(res: ExpressResponse, r: Response) {
 }
 
 function signatureOk(raw: Buffer | undefined, header: string | undefined): boolean {
-  const secret = process.env.MCPUNIFIED_WEBHOOK_SECRET;
+  const secret = waWebhookSecret();
   if (!secret || !raw || !header) return false;
   const expected = "sha256=" + crypto.createHmac("sha256", secret).update(raw).digest("hex");
   return header.length === expected.length && crypto.timingSafeEqual(Buffer.from(header), Buffer.from(expected));
 }
 
 export async function registerWhatsApp(app: Express) {
+  await loadWaConfig();
   // The library locates schema.sql with import.meta.url, which a CommonJS bundle doesn't have: read it ourselves.
   const schemaSql = await readFile(path.join(process.cwd(), "node_modules/mcpunified-whatsapp/schema/schema.sql"), "utf8");
   await applySchema(waDb, { sql: schemaSql });
@@ -179,7 +182,7 @@ export async function registerWhatsApp(app: Express) {
 
   // MCPUnified webhook: customers' messages, reactions, delivery statuses.
   app.post("/api/wa/webhook", async (req, res) => {
-    if (!process.env.MCPUNIFIED_WEBHOOK_SECRET) return res.status(503).json({ message: "MCPUNIFIED_WEBHOOK_SECRET is not set" });
+    if (!waWebhookSecret()) return res.status(503).json({ message: "The webhook secret is not set (WhatsApp → Connexion WhatsApp)" });
     if (!signatureOk((req as any).rawBody, req.get("x-mcpunified-signature"))) return res.sendStatus(401);
     try {
       const inbound = await recordWebhookEvent(waDb, req.body);

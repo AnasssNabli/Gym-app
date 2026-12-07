@@ -11,7 +11,8 @@ import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Send, Play, CheckCircle2, AlertTriangle } from "lucide-react";
+import { Send, Play, CheckCircle2 } from "lucide-react";
+import WhatsAppConnection, { type ConnectionInfo } from "./whatsapp-connection";
 
 type Settings = {
   clubId: string; enabled: boolean; welcomeEnabled: boolean; expiryEnabled: boolean;
@@ -19,7 +20,7 @@ type Settings = {
   creditIntervalDays: number; winbackEnabled: boolean; winbackDays: number; sendHour: number; lastDailyRun: string | null;
 };
 type SettingsResponse = {
-  configured: boolean; webhookConfigured: boolean; cronConfigured: boolean;
+  configured: boolean; webhookConfigured: boolean; cronConfigured: boolean; connection: ConnectionInfo;
   templates: Record<string, string>; settings: Settings;
 };
 type Msg = {
@@ -130,17 +131,7 @@ export default function WhatsAppReminders() {
         </div>
       </div>
 
-      {!data.configured && (
-        <Card className="border-yellow-500/50">
-          <CardContent className="pt-6 flex gap-3">
-            <AlertTriangle className="w-5 h-5 text-yellow-500 shrink-0 mt-0.5" />
-            <div className="text-sm">
-              <p className="font-semibold">WhatsApp n'est pas encore connecté</p>
-              <p className="text-muted-foreground">Ajoutez <code>MCPUNIFIED_API_KEY</code> dans le fichier <code>.env</code> du serveur (à la racine de l'application), puis redémarrez l'application. Aucun message n'est envoyé tant que ce n'est pas fait.</p>
-            </div>
-          </CardContent>
-        </Card>
-      )}
+      <WhatsAppConnection info={data.connection} clubId={activeClubId} />
       {data.configured && (
         <div className="flex flex-wrap gap-2 text-sm">
           <Badge className="bg-green-600 text-white gap-1"><CheckCircle2 className="w-3.5 h-3.5" /> MCPUnified connecté</Badge>
