@@ -2,6 +2,7 @@
 // the server. Stored in the database; a value in the server's .env, if any, takes precedence.
 // The secrets are never sent back to the browser: only whether they are set, and the last 4 characters of the key.
 import { pool } from "../db";
+import { envFile } from "../env";
 
 type Key = "api_key" | "webhook_secret" | "public_origin";
 const ENV: Record<Key, string> = {
@@ -38,6 +39,8 @@ export function waConnectionInfo() {
     webhookSecretFromEnv: !!fromEnv("webhook_secret"),
     publicOrigin: waPublicOrigin() || null,
     publicOriginFromEnv: !!fromEnv("public_origin"),
+    // Helps find why .env isn't picked up: which file this server process read, and which WhatsApp names it held.
+    envFile: { path: envFile.path, found: envFile.found, names: envFile.names.filter((n) => /^(MCPUNIFIED|WA)_/.test(n)), pid: envFile.pid },
   };
 }
 

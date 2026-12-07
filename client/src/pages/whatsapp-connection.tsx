@@ -15,6 +15,7 @@ export type ConnectionInfo = {
   apiKeySet: boolean; apiKeyTail: string | null; apiKeyFromEnv: boolean;
   webhookSecretSet: boolean; webhookSecretFromEnv: boolean;
   publicOrigin: string | null; publicOriginFromEnv: boolean;
+  envFile?: { path: string; found: boolean; names: string[]; pid: number };
 };
 
 export default function WhatsAppConnection({ info, clubId }: { info: ConnectionInfo; clubId: string }) {
@@ -110,6 +111,17 @@ export default function WhatsAppConnection({ info, clubId }: { info: ConnectionI
                 <Button type="button" variant="ghost" size="icon" onClick={copy} aria-label="Copier"><Copy className="w-4 h-4" /></Button>
               </div>
             </div>
+            {info.envFile && (
+              <p className="text-xs text-muted-foreground" data-testid="text-wa-envfile">
+                Fichier <code>.env</code> du serveur : <code>{info.envFile.path}</code>{" "}
+                {info.envFile.found
+                  ? info.envFile.names.length
+                    ? <>trouvé, avec {info.envFile.names.map((n) => <code key={n} className="mx-0.5">{n}</code>)}</>
+                    : <>trouvé, mais sans variable MCPUNIFIED_… (vérifiez les noms)</>
+                  : <>introuvable : le serveur n'a pas lu de fichier .env</>}
+                {" "}· processus {info.envFile.pid}
+              </p>
+            )}
             <Button type="submit" disabled={save.isPending} className="gap-2" data-testid="button-wa-connection-save">
               <KeyRound className="w-4 h-4" /> {save.isPending ? "Vérification…" : "Enregistrer"}
             </Button>
