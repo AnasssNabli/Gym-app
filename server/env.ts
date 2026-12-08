@@ -17,3 +17,24 @@ if (fs.existsSync(file)) {
     if (process.env[m[1]] === undefined) process.env[m[1]] = v;
   }
 }
+
+// Node's fetch reports any network problem as a bare "fetch failed" (the reason is hidden in error.cause). Put the
+// reason in the message, so the WhatsApp history shows e.g. "fetch failed: ECONNREFUSED 161.97.138.95:443".
+const nativeFetch = globalThis.fetch;
+if (nativeFetch) {
+  globalThis.fetch = (async (input: any, init?: any) => {
+    try {
+      return await nativeFetch(input, init);
+    } catch (e: any) {
+      const c = e?.cause;
+      if (e?.message === "fetch failed" && c) {
+        const where = c.address ? ` ${c.address}${c.port ? ":" + c.port : ""}` : "";
+        const host = (() => { try { return new URL(typeof input === "string" ? input : input.url ?? String(input)).host; } catch { return ""; } })();
+        const err = new Error(`fetch failed (${host}): ${c.code ?? c.message ?? c}${where}`);
+        (err as any).cause = c;
+        throw err;
+      }
+      throw e;
+    }
+  }) as typeof fetch;
+}
