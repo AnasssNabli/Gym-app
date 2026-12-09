@@ -311,7 +311,11 @@ export async function registerRoutes(
     try {
       const clubId = req.query.clubId as string;
       if (!clubId) return res.status(400).json({ message: "clubId required" });
-      res.json(await whatsapp.listMessages(clubId, parseInt(req.query.limit as string, 10) || 100));
+      res.json(await whatsapp.listMessages(clubId, {
+        limit: parseInt(req.query.limit as string, 10) || 100,
+        from: (req.query.from as string) || undefined,
+        to: (req.query.to as string) || undefined,
+      }));
     } catch (err: any) {
       res.status(500).json({ message: err.message });
     }
@@ -346,7 +350,7 @@ export async function registerRoutes(
         clubId, type: "test", phone: to, params: ["Test", "GyManager", "01/01/2027", "01/02/2027", "Test", "GyManager", "01/01/2027", "01/02/2027"],
         dedupeKey: `test:${crypto.randomUUID()}`,
       });
-      const [last] = await whatsapp.listMessages(clubId, 1);
+      const [last] = await whatsapp.listMessages(clubId, { limit: 1 });
       res.status(result === "sent" ? 200 : 502).json({ result, error: last?.error ?? null });
     } catch (err: any) {
       res.status(500).json({ message: err.message });

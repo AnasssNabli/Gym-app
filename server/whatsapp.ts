@@ -390,14 +390,21 @@ export async function ensureWhatsappSchema() {
   await db.execute(sql`ALTER TABLE whatsapp_settings ADD COLUMN IF NOT EXISTS winback_days integer NOT NULL DEFAULT 30`);
 }
 
-export async function listMessages(clubId: string, limit = 100) {
+export async function listMessages(clubId: string, opts: { limit?: number; from?: string; to?: string } = {}) {
+  const day = /^\d{4}-\d{2}-\d{2}$/;
+  const conds = [eq(whatsappMessages.clubId, clubId)];
+  // Dates are Morocco calendar days (Africa/Casablanca), both ends included.
+  if (opts.from && day.test(opts.from))
+    conds.push(sql`${whatsappMessages.createdAt} >= (${opts.from}::date::timestamp AT TIME ZONE 'Africa/Casablanca')`);
+  if (opts.to && day.test(opts.to))
+    conds.push(sql`${whatsappMessages.createdAt} < ((${opts.to}::date + 1)::timestamp AT TIME ZONE 'Africa/Casablanca')`);
   return db.select({
     id: whatsappMessages.id, type: whatsappMessages.type, phone: whatsappMessages.phone,
     status: whatsappMessages.status, error: whatsappMessages.error, createdAt: whatsappMessages.createdAt,
     memberId: whatsappMessages.memberId, firstName: members.firstName, lastName: members.lastName,
   }).from(whatsappMessages)
     .leftJoin(members, eq(members.id, whatsappMessages.memberId))
-    .where(eq(whatsappMessages.clubId, clubId))
+    .where(and(...conds))
     .orderBy(desc(whatsappMessages.createdAt))
-    .limit(Math.min(Math.max(limit, 1), 500));
+    .limit(Math.min(Math.max(opts.limit ?? 100, 1), 2000));
 }

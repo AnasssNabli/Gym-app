@@ -49,6 +49,7 @@ export default function WhatsAppReminders() {
   const { activeClubId } = useAuth();
   const { toast } = useToast();
   const [testPhone, setTestPhone] = useState("");
+  const [range, setRange] = useState(() => presetRange(7));
 
   const { data, isLoading } = useQuery<SettingsResponse>({
     queryKey: ["/api/whatsapp/settings", activeClubId],
@@ -56,8 +57,11 @@ export default function WhatsAppReminders() {
     enabled: !!activeClubId,
   });
   const { data: messages } = useQuery<Msg[]>({
-    queryKey: ["/api/whatsapp/messages", activeClubId],
-    queryFn: async () => (await authFetch(`/api/whatsapp/messages?clubId=${activeClubId}`)).json(),
+    queryKey: ["/api/whatsapp/messages", activeClubId, range.from, range.to],
+    queryFn: async () => {
+      const q = new URLSearchParams({ clubId: activeClubId!, from: range.from, to: range.to, limit: "2000" });
+      return (await authFetch(`/api/whatsapp/messages?${q}`)).json();
+    },
     enabled: !!activeClubId,
     refetchInterval: 30_000,
   });
@@ -207,10 +211,41 @@ export default function WhatsAppReminders() {
       </Card>
 
       <Card>
-        <CardHeader><CardTitle>Historique</CardTitle></CardHeader>
+        <CardHeader className="space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <CardTitle>Historique</CardTitle>
+            {messages && (
+              <span className="text-sm text-muted-foreground">
+                {messages.length} message{messages.length > 1 ? "s" : ""}
+                {messages.length > 0 && ` · ${messages.filter((m) => ["sent", "delivered", "read"].includes(m.status)).length} envoyés · ${messages.filter((m) => m.status === "failed").length} échecs`}
+              </span>
+            )}
+          </div>
+          <div className="flex flex-wrap items-end gap-2">
+            <div className="space-y-1">
+              <Label htmlFor="wa-from" className="text-xs">Du</Label>
+              <Input id="wa-from" type="date" className="h-9 w-40" value={range.from} max={range.to || undefined}
+                onChange={(e) => setRange((r) => ({ ...r, from: e.target.value }))} />
+            </div>
+            <div className="space-y-1">
+              <Label htmlFor="wa-to" className="text-xs">Au</Label>
+              <Input id="wa-to" type="date" className="h-9 w-40" value={range.to} min={range.from || undefined}
+                onChange={(e) => setRange((r) => ({ ...r, to: e.target.value }))} />
+            </div>
+            {([["Aujourd'hui", 1], ["7 jours", 7], ["30 jours", 30], ["Tout", 0]] as const).map(([label, days]) => {
+              const p = presetRange(days);
+              const active = p.from === range.from && p.to === range.to;
+              return (
+                <Button key={label} size="sm" variant={active ? "default" : "outline"} className="h-9" onClick={() => setRange(p)}>
+                  {label}
+                </Button>
+              );
+            })}
+          </div>
+        </CardHeader>
         <CardContent className="overflow-x-auto">
           {!messages?.length ? (
-            <p className="text-sm text-muted-foreground">Aucun message envoyé pour l'instant.</p>
+            <p className="text-sm text-muted-foreground">Aucun message sur cette période.</p>
           ) : (
             <Table>
               <TableHeader>
@@ -252,4 +287,12 @@ function NumberSetting({ label, value, min, max, onSave }: {
         onBlur={() => { const n = parseInt(v, 10); if (!isNaN(n) && n !== value) onSave(Math.min(max, Math.max(min, n))); else setV(String(value)); }} />
     </div>
   );
+}
+
+/** Morocco-local YYYY-MM-DD for `days` back (1 = today only, 0 = no limit). */
+function presetRange(days: number): { from: string; to: string } {
+  if (!days) return { from: "", to: "" };
+  const fmt = (d: Date) => d.toLocaleDateString("en-CA", { timeZone: "Africa/Casablanca" });
+  const now = new Date();
+  return { from: fmt(new Date(now.getTime() - (days - 1) * 86_400_000)), to: fmt(now) };
 }
