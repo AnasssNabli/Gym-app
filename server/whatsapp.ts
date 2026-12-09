@@ -214,14 +214,15 @@ async function runDailyForClub(clubId: string, today: string): Promise<DailyResu
   const count = (r: "sent" | "failed" | "skipped") => { result[r]++; };
   const optedIn = sql`COALESCE(m.wa_opt_out, false) = false AND m.phone IS NOT NULL AND m.phone <> ''`;
 
-  // 1. Subscription expiring in N days (member's latest active subscription only).
+  // 1. Subscription expiring within N days (member's latest active subscription only). Sent once per end date (the
+  //    dedupe key); every day until then it's tried again if it failed, so a bad day doesn't lose the reminder.
   if (s.expiryEnabled) {
     const target = addDays(today, s.expiryDaysBefore);
     const rows = await db.execute(sql`
       SELECT m.id, m.first_name, m.phone, x.end_date FROM members m
       JOIN (SELECT member_id, MAX(end_date) AS end_date FROM subscriptions
             WHERE club_id = ${clubId} AND status = 'active' GROUP BY member_id) x ON x.member_id = m.id
-      WHERE m.club_id = ${clubId} AND x.end_date = ${target} AND ${optedIn}`);
+      WHERE m.club_id = ${clubId} AND x.end_date >= ${today} AND x.end_date <= ${target} AND ${optedIn}`);
     for (const r of rows.rows as any[]) {
       const phone = normalizePhone(r.phone);
       if (!phone) continue;
