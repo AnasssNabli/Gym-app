@@ -15,6 +15,7 @@ import { clubs, members, whatsappSettings, whatsappMessages, type WhatsappSettin
 import { sendNotice } from "mcpunified-whatsapp/server";
 import { withWa, mcpUnifiedConfigured, waDigits } from "./wa";
 import { waClubAllowed } from "./wa/config";
+import { checkAndAlert } from "./wa/alerts";
 
 export const TIMEZONE = "Africa/Casablanca";
 
@@ -342,8 +343,10 @@ export async function runDaily(opts: { force?: boolean; clubId?: string } = {}):
 /** In-process scheduler: checks every 10 minutes while the app is awake. */
 export function startScheduler() {
   const tick = () => {
-    runDaily().catch(err => console.error("WhatsApp scheduler:", err));
-    retrySubscriptionMessages().catch(err => console.error("WhatsApp retry:", err));
+    Promise.allSettled([
+      runDaily().catch(err => console.error("WhatsApp scheduler:", err)),
+      retrySubscriptionMessages().catch(err => console.error("WhatsApp retry:", err)),
+    ]).then(() => checkAndAlert()).catch(err => console.error("WhatsApp alert email:", err));
   };
   setTimeout(tick, 30_000);
   setInterval(tick, 10 * 60_000).unref();

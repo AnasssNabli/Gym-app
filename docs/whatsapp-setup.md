@@ -89,3 +89,23 @@ approved). Then switch **Envoi automatique** on.
 - `server/whatsapp.ts`: the gym reminders, sent with the library's `sendNotice`.
 - The library is installed from GitHub, pinned to a commit in `package.json`. `.npmrc` sets `legacy-peer-deps`
   because the library declares React 19 and the app runs React 18 (tested: it works).
+
+## Email alerts when messages can't be sent
+
+Every 10 minutes the server looks for automatic messages that failed: refused right away, or accepted and then
+not delivered (WhatsApp's answer comes later through the webhook; a Meta payment problem, error 131042, shows up there).
+If there are any, it emails a summary: what happened, what to do, and which members were affected. The same kind of
+problem is emailed again only if it continues: after 6 h for account problems (payment, account blocked, API key), 24 h otherwise.
+
+1. Recipient: WhatsApp → Rappels automatiques → Connexion WhatsApp → **Email d'alerte** (or `WA_ALERT_EMAIL` in `.env`).
+2. Sending: add to the server's `.env` and restart it:
+
+| Variable | Example | |
+|---|---|---|
+| `SMTP_HOST` | `smtp.gmail.com` | |
+| `SMTP_PORT` | `465` | 465 = SSL, 587 = STARTTLS |
+| `SMTP_USER` | `you@gmail.com` | |
+| `SMTP_PASS` | Gmail *app password* (16 letters) | myaccount.google.com → Security → 2-Step Verification → App passwords. Not your normal password. |
+| `SMTP_FROM` | `GyManager <you@gmail.com>` | optional |
+
+3. Click **Envoyer un test** next to the email field to check.

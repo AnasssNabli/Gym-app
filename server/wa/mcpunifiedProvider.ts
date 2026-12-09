@@ -26,6 +26,8 @@ CREATE TABLE IF NOT EXISTS wa_local_messages (
   at            timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS wa_local_messages_phone_at ON wa_local_messages (phone, at DESC);
+ALTER TABLE wa_local_messages ADD COLUMN IF NOT EXISTS error text;
+ALTER TABLE wa_local_messages ADD COLUMN IF NOT EXISTS failed_at timestamptz;
 CREATE TABLE IF NOT EXISTS wa_local_events (
   id          text PRIMARY KEY,
   received_at timestamptz NOT NULL DEFAULT now()
@@ -143,6 +145,16 @@ async function setReaction(db: WaDatabase, messageId: string, from: "you" | "cus
   );
 }
 
+/** WhatsApp's reason for a failed delivery, whatever shape the event gives it in (text, object, Meta's errors[]). */
+function statusError(d: any): string {
+  const one = (e: any): string =>
+    typeof e === "string" ? e
+      : e && typeof e === "object" ? [e.code, e.title ?? e.message, e.error_data?.details ?? e.details].filter(Boolean).join(" · ")
+      : "";
+  const text = one(d.error) || (Array.isArray(d.errors) ? d.errors.map(one).filter(Boolean).join(" | ") : "") || one(d.reason);
+  return (text || "Échec de livraison (sans détail de WhatsApp)").slice(0, 500);
+}
+
 /** Stores one MCPUnified webhook event. Returns the inbound message (for onInbound) or null. Idempotent on the event id. */
 export async function recordWebhookEvent(db: WaDatabase, evt: any): Promise<{ phone: string; text: string | null; buttonId: string | null } | null> {
   if (evt?.id) {
@@ -165,11 +177,14 @@ export async function recordWebhookEvent(db: WaDatabase, evt: any): Promise<{ ph
     case "message.status": {
       if (!d.wa_message_id && !d.id) return null;
       const rank = { sent: 1, delivered: 2, read: 3 } as Record<string, number>;
+      const failed = d.status === "failed";
       await db.query(
-        `UPDATE wa_local_messages SET status = $3
+        `UPDATE wa_local_messages SET status = $3,
+                error = CASE WHEN $3 = 'failed' THEN $5 ELSE error END,
+                failed_at = CASE WHEN $3 = 'failed' AND failed_at IS NULL THEN now() ELSE failed_at END
           WHERE (wa_message_id = $1 OR provider_id = $2)
             AND ($3 = 'failed' OR COALESCE((CASE status WHEN 'sent' THEN 1 WHEN 'delivered' THEN 2 WHEN 'read' THEN 3 ELSE 0 END), 0) < $4)`,
-        [d.wa_message_id ?? null, d.id ?? null, String(d.status ?? ""), rank[d.status] ?? 0],
+        [d.wa_message_id ?? null, d.id ?? null, String(d.status ?? ""), rank[d.status] ?? 0, failed ? statusError(d) : null],
       );
       return null;
     }

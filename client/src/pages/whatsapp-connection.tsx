@@ -9,7 +9,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { AlertTriangle, CheckCircle2, Copy, KeyRound } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Copy, KeyRound, Mail } from "lucide-react";
 
 export type ConnectionInfo = {
   apiKeySet: boolean; apiKeyTail: string | null; apiKeyFromEnv: boolean;
@@ -17,7 +17,16 @@ export type ConnectionInfo = {
   publicOrigin: string | null; publicOriginFromEnv: boolean;
   envFile?: { path: string; found: boolean; names: string[]; pid: number };
   clubId?: string | null;
+  alertEmail?: string | null; alertEmailFromEnv?: boolean; smtpConfigured?: boolean;
 };
+
+/** authFetch throws "<status>: <body>": keep only the server's message. */
+function serverMessage(e: any): string {
+  const m = /^\d+: (.*)$/s.exec(e?.message ?? "");
+  let msg = e?.message ?? "Erreur";
+  try { if (m) msg = JSON.parse(m[1]).message ?? msg; } catch { if (m) msg = m[1]; }
+  return msg;
+}
 
 export default function WhatsAppConnection({ info, clubId, numberClubName }: { info: ConnectionInfo; clubId: string; numberClubName: string | null }) {
   const { toast } = useToast();
@@ -35,13 +44,7 @@ export default function WhatsAppConnection({ info, clubId, numberClubName }: { i
       if (!info.publicOriginFromEnv && origin.trim() !== (info.publicOrigin ?? "")) body.publicOrigin = origin.trim();
       try {
         return await (await authFetch("/api/whatsapp/connection", { method: "PUT", body: JSON.stringify(body) })).json();
-      } catch (e: any) {
-        // authFetch throws "<status>: <body>": keep only the server's message.
-        const m = /^\d+: (.*)$/s.exec(e?.message ?? "");
-        let msg = e?.message ?? "Erreur";
-        try { if (m) msg = JSON.parse(m[1]).message ?? msg; } catch { if (m) msg = m[1]; }
-        throw new Error(msg);
-      }
+      } catch (e: any) { throw new Error(serverMessage(e)); }
     },
     onSuccess: (r: { warning?: string }) => {
       setApiKey(""); setWebhookSecret("");
@@ -62,6 +65,29 @@ export default function WhatsAppConnection({ info, clubId, numberClubName }: { i
     onError: (e: any) => toast({ title: "Erreur", description: e.message, variant: "destructive" }),
   });
   const reservedHere = info.clubId === clubId;
+
+  // Email alerts when messages can't be sent (Meta payment problem, account blocked…).
+  const [alertEmail, setAlertEmail] = useState(info.alertEmail ?? "");
+  const saveAlert = useMutation({
+    mutationFn: async () => {
+      try {
+        return await (await authFetch("/api/whatsapp/connection", { method: "PUT", body: JSON.stringify({ alertEmail: alertEmail.trim() }) })).json();
+      } catch (e: any) { throw new Error(serverMessage(e)); }
+    },
+    onSuccess: () => {
+      toast({ title: alertEmail.trim() ? "Email d'alerte enregistré" : "Alertes par email désactivées" });
+      queryClient.invalidateQueries({ queryKey: ["/api/whatsapp/settings"] });
+    },
+    onError: (e: any) => toast({ title: "Erreur", description: e.message, variant: "destructive" }),
+  });
+  const testAlert = useMutation({
+    mutationFn: async () => {
+      try { return await (await authFetch("/api/whatsapp/alert-test", { method: "POST" })).json(); }
+      catch (e: any) { throw new Error(serverMessage(e)); }
+    },
+    onSuccess: (r: { to: string }) => toast({ title: "Email de test envoyé", description: `Vérifiez la boîte ${r.to} (et les spams).` }),
+    onError: (e: any) => toast({ title: "Email non envoyé", description: e.message, variant: "destructive" }),
+  });
 
   const copy = () => navigator.clipboard?.writeText(webhookUrl).then(() => toast({ title: "Adresse copiée" }));
   const ready = info.apiKeySet;
@@ -105,6 +131,31 @@ export default function WhatsAppConnection({ info, clubId, numberClubName }: { i
               </Button>
             )}
           </div>
+          <form className="mt-3 rounded-md border border-border/50 px-3 py-3 space-y-2" data-testid="wa-alert-email"
+            onSubmit={(e) => { e.preventDefault(); saveAlert.mutate(); }}>
+            <Label htmlFor="wa-alert-email" className="flex items-center gap-2"><Mail className="w-4 h-4" /> Email d'alerte</Label>
+            <p className="text-xs text-muted-foreground">
+              Un email est envoyé à cette adresse si des messages ne partent pas : problème de paiement Meta, compte bloqué, modèle refusé…
+            </p>
+            <div className="flex flex-wrap gap-2">
+              <Input id="wa-alert-email" type="email" className="flex-1 min-w-[220px]" value={alertEmail} placeholder="vous@exemple.com"
+                onChange={(e) => setAlertEmail(e.target.value)} disabled={info.alertEmailFromEnv} data-testid="input-wa-alert-email" />
+              {!info.alertEmailFromEnv && (
+                <Button type="submit" variant="outline" disabled={saveAlert.isPending || alertEmail.trim() === (info.alertEmail ?? "")} data-testid="button-wa-alert-save">
+                  Enregistrer
+                </Button>
+              )}
+              <Button type="button" variant="ghost" onClick={() => testAlert.mutate()} disabled={testAlert.isPending || !info.alertEmail} data-testid="button-wa-alert-test">
+                {testAlert.isPending ? "Envoi…" : "Envoyer un test"}
+              </Button>
+            </div>
+            {info.alertEmailFromEnv && <p className="text-xs text-muted-foreground">Définie dans le fichier .env du serveur (WA_ALERT_EMAIL).</p>}
+            {info.alertEmail && !info.smtpConfigured && (
+              <p className="text-xs text-yellow-500">
+                Le serveur ne peut pas encore envoyer d'emails : ajoutez SMTP_HOST, SMTP_PORT, SMTP_USER et SMTP_PASS dans son fichier .env, puis redémarrez-le.
+              </p>
+            )}
+          </form>
         </CardContent>
       )}
       {open && (

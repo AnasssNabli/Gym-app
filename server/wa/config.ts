@@ -4,12 +4,13 @@
 import { pool } from "../db";
 import { envFile } from "../env";
 
-type Key = "api_key" | "webhook_secret" | "public_origin" | "club_id";
+type Key = "api_key" | "webhook_secret" | "public_origin" | "club_id" | "alert_email";
 const ENV: Record<Key, string> = {
   api_key: "MCPUNIFIED_API_KEY",
   webhook_secret: "MCPUNIFIED_WEBHOOK_SECRET",
   public_origin: "WA_PUBLIC_ORIGIN",
   club_id: "WA_CLUB_ID",
+  alert_email: "WA_ALERT_EMAIL",
 };
 
 const saved = new Map<Key, string>();
@@ -31,6 +32,9 @@ export const waPublicOrigin = () => value("public_origin").replace(/\/$/, "");
 export const waClubId = () => value("club_id");
 /** Whether this club may use the WhatsApp number. */
 export const waClubAllowed = (clubId: string) => !waClubId() || waClubId() === clubId;
+/** Where to email WhatsApp sending problems (Meta payment, account blocked, failures). */
+export const waAlertEmail = () => value("alert_email");
+export const smtpConfigured = () => !!(process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS);
 export const waBaseUrl = () => (process.env.MCPUNIFIED_BASE_URL || "https://mcpunified.com").replace(/\/$/, "");
 
 /** What the settings screen shows: never the secrets themselves. */
@@ -45,8 +49,11 @@ export function waConnectionInfo() {
     publicOrigin: waPublicOrigin() || null,
     publicOriginFromEnv: !!fromEnv("public_origin"),
     clubId: waClubId() || null,
+    alertEmail: waAlertEmail() || null,
+    alertEmailFromEnv: !!fromEnv("alert_email"),
+    smtpConfigured: smtpConfigured(),
     // Helps find why .env isn't picked up: which file this server process read, and which WhatsApp names it held.
-    envFile: { path: envFile.path, found: envFile.found, names: envFile.names.filter((n) => /^(MCPUNIFIED|WA)_/.test(n)), pid: envFile.pid },
+    envFile: { path: envFile.path, found: envFile.found, names: envFile.names.filter((n) => /^(MCPUNIFIED|WA|SMTP)_/.test(n)), pid: envFile.pid },
   };
 }
 
