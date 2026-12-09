@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { authFetch, useAuth } from "@/lib/auth";
+import { useWaApiStats, WaApiBadge, type WaApiStat } from "@/components/wa-api-badge";
 import { queryClient } from "@/lib/queryClient";
 import { useI18n } from "@/lib/i18n";
 import type { Member } from "@shared/schema";
@@ -44,10 +45,12 @@ function MemberBirthdayCard({
   member,
   filter,
   onSent,
+  apiStat,
 }: {
   member: Member;
   filter: Filter;
   onSent: (id: string, newCount: number) => void;
+  apiStat?: WaApiStat;
 }) {
   const age = getAge(member.birthDate!);
   const daysUntil = getDaysUntilBirthday(member.birthDate!);
@@ -127,7 +130,8 @@ function MemberBirthdayCard({
             )}
           </div>
 
-          {/* WA Button */}
+          {/* Automatic messages sent through the API, then the manual WA button */}
+          <WaApiBadge stat={apiStat} memberId={member.id} />
           {member.phone && (
             <Button
               size="sm"
@@ -147,6 +151,7 @@ function MemberBirthdayCard({
 
 export default function BirthdaysPage() {
   const { activeClubId } = useAuth();
+  const { data: apiStats } = useWaApiStats(activeClubId);
   const { t } = useI18n();
   const [filter, setFilter] = useState<Filter>("today");
 
@@ -289,6 +294,7 @@ export default function BirthdaysPage() {
               member={m}
               filter={filter}
               onSent={handleSent}
+              apiStat={apiStats?.[m.id]}
             />
           ))}
         </div>

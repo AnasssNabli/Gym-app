@@ -10,6 +10,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { AlertCircle, Clock, UserX, Phone } from "lucide-react";
 import { SiWhatsapp } from "react-icons/si";
+import { useWaApiStats, WaApiBadge } from "@/components/wa-api-badge";
 
 interface ExpiredMember {
   id: string;
@@ -25,6 +26,7 @@ interface ExpiredMember {
 export default function ExpiredMembersPage() {
   const { t, language } = useI18n();
   const { activeClubId } = useAuth();
+  const { data: apiStats } = useWaApiStats(activeClubId);
   const [, navigate] = useLocation();
 
   const [localCounts, setLocalCounts] = useState<Record<string, number>>({});
@@ -197,6 +199,7 @@ export default function ExpiredMembersPage() {
                       )}
                     </button>
                   )}
+                  <WaApiBadge stat={apiStats?.[m.id]} memberId={m.id} />
                 </div>
               </div>
             </div>

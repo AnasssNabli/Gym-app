@@ -269,6 +269,44 @@ export async function registerRoutes(
     }
   });
 
+  // Per member: the automatic messages sent through the WhatsApp API (count, last one, its delivery status), for the
+  // API icon next to the manual wa.me icon on the Credits / Expired / Birthdays pages.
+  app.get("/api/whatsapp/member-stats", authMiddleware, async (req, res) => {
+    try {
+      const clubId = req.query.clubId as string;
+      if (!clubId) return res.status(400).json({ message: "clubId required" });
+      const { rows } = await pool.query(`
+        SELECT x.*, d.status AS delivery
+          FROM (
+            SELECT member_id,
+                   COUNT(*) FILTER (WHERE status IN ('sent', 'delivered', 'read'))::int AS sent,
+                   COUNT(*) FILTER (WHERE status IN ('failed', 'no_template'))::int AS failed,
+                   (ARRAY_AGG(type ORDER BY updated_at DESC))[1] AS last_type,
+                   (ARRAY_AGG(status ORDER BY updated_at DESC))[1] AS last_status,
+                   (ARRAY_AGG(phone ORDER BY updated_at DESC))[1] AS last_phone,
+                   MAX(updated_at) AS last_at
+              FROM whatsapp_messages
+             WHERE club_id = $1 AND member_id IS NOT NULL AND type <> 'test'
+             GROUP BY member_id) x
+          -- Delivery / read receipts arrive through the webhook into wa_local_messages (same phone, sent just then).
+          LEFT JOIN LATERAL (
+            SELECT status FROM wa_local_messages l
+             WHERE l.direction = 'out' AND l.phone = x.last_phone AND x.last_status = 'sent'
+               AND l.at BETWEEN x.last_at - interval '2 minutes' AND x.last_at + interval '2 minutes'
+             ORDER BY l.at DESC LIMIT 1) d ON true`, [clubId]);
+      const out: Record<string, unknown> = {};
+      for (const r of rows) {
+        out[r.member_id] = {
+          sent: r.sent, failed: r.failed, lastType: r.last_type, lastAt: r.last_at,
+          lastStatus: r.last_status === "sent" && ["delivered", "read", "failed"].includes(r.delivery) ? r.delivery : r.last_status,
+        };
+      }
+      res.json(out);
+    } catch (err: any) {
+      res.status(500).json({ message: err.message });
+    }
+  });
+
   app.get("/api/whatsapp/messages", authMiddleware, adminMiddleware, async (req, res) => {
     try {
       const clubId = req.query.clubId as string;

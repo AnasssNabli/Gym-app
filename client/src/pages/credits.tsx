@@ -12,6 +12,7 @@ import {
 import { ArrowLeft, CreditCard, AlertCircle } from "lucide-react";
 import { SiWhatsapp } from "react-icons/si";
 import { useLocation, Link } from "wouter";
+import { useWaApiStats, WaApiBadge } from "@/components/wa-api-badge";
 
 type CreditMember = {
   id: string;
@@ -32,6 +33,7 @@ export default function CreditsPage() {
   const [, navigate] = useLocation();
 
   const [localCounts, setLocalCounts] = useState<Record<string, number>>({});
+  const { data: apiStats } = useWaApiStats(activeClubId);
 
   const { data: dashData, isLoading } = useQuery<any>({
     queryKey: ["/api/dashboard", activeClubId],
@@ -186,6 +188,7 @@ export default function CreditsPage() {
                         </TableCell>
                         <TableCell className="text-sm text-muted-foreground">{m.endDate}</TableCell>
                         <TableCell>
+                          <div className="flex items-center gap-2">
                           {m.phone ? (
                             <button
                               onClick={() => handleWaClick(m.memberId, count, waUrl)}
@@ -205,6 +208,8 @@ export default function CreditsPage() {
                           ) : (
                             <span className="text-xs text-muted-foreground">—</span>
                           )}
+                          <WaApiBadge stat={apiStats?.[m.memberId]} memberId={m.memberId} />
+                          </div>
                         </TableCell>
                       </TableRow>
                     );
