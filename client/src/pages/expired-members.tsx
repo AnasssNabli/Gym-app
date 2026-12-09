@@ -168,16 +168,16 @@ export default function ExpiredMembersPage() {
                   {formatDate(m.endDate)}
                 </span>
               </div>
-              <div className="flex items-center justify-between mt-1.5 gap-2">
-                <span className={`text-xs font-medium ${type === "expired" ? "text-destructive" : "text-yellow-500"}`}>
+              <div className="flex flex-wrap items-center justify-between mt-1.5 gap-x-2 gap-y-1.5">
+                <span className={`text-xs font-medium whitespace-nowrap ${type === "expired" ? "text-destructive" : "text-yellow-500"}`}>
                   {type === "expired"
                     ? `${t("expired.expiredAgo")} ${daysAgo} ${t("expired.days")}`
                     : `${daysLeft} ${t("expired.daysLeft")}`
                   }
                 </span>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2 min-w-0">
                   {m.phone && (
-                    <span className="text-xs text-muted-foreground flex items-center gap-1">
+                    <span className="text-xs text-muted-foreground flex items-center gap-1 whitespace-nowrap">
                       <Phone className="w-3 h-3" />
                       {m.phone}
                     </span>
