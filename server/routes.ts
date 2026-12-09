@@ -287,7 +287,10 @@ export async function registerRoutes(
       if (!waConfig.waClubAllowed(clubId)) return res.status(403).json({ message: "Ce numéro WhatsApp est réservé à un autre club." });
       const results = await whatsapp.runDaily({ force: true, clubId });
       if (!results.length) return res.status(400).json({ message: "WhatsApp is disabled for this club" });
-      res.json(results[0]);
+      // Also send again the welcome / renewal messages that failed.
+      const retried = await whatsapp.retrySubscriptionMessages({ clubId, force: true });
+      const r = results[0];
+      res.json({ ...r, sent: r.sent + retried.sent, failed: r.failed + retried.failed, skipped: r.skipped + retried.skipped });
     } catch (err: any) {
       res.status(500).json({ message: err.message });
     }

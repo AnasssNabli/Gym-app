@@ -161,6 +161,48 @@ export async function onSubscriptionCreated(sub: {
   }
 }
 
+/**
+ * Sends again the welcome / renewal messages that failed (server offline, MCPUnified unreachable, template not yet
+ * approved). They're sent once when the subscription is created, so without this a failure would be final.
+ * Messages from the last 7 days; each one waits 15 minutes between tries unless `force` (the "maintenant" button).
+ */
+export async function retrySubscriptionMessages(opts: { clubId?: string; force?: boolean } = {}) {
+  const out = { sent: 0, failed: 0, skipped: 0 };
+  if (!isConfigured()) return out;
+  const rows = await db.execute(sql`
+    SELECT w.club_id, w.member_id, w.type, w.dedupe_key FROM whatsapp_messages w
+     JOIN whatsapp_settings s ON s.club_id = w.club_id AND s.enabled
+     WHERE w.type IN ('welcome', 'renewal') AND w.status IN ('failed', 'no_template')
+       AND w.created_at > now() - interval '7 days'
+       AND (${!!opts.force} OR w.updated_at < now() - interval '15 minutes')
+       AND (${opts.clubId ?? null}::text IS NULL OR w.club_id = ${opts.clubId ?? null})
+     ORDER BY w.created_at LIMIT 200`);
+  for (const r of rows.rows as any[]) {
+    if (!waClubAllowed(r.club_id) || !r.member_id) continue;
+    const s = await getSettings(r.club_id);
+    if (r.type === "welcome" ? !s.welcomeEnabled : !s.renewalEnabled) continue;
+    // The subscription the message was about: named in the renewal key, the member's first one for the welcome.
+    const subId = r.type === "renewal" ? String(r.dedupe_key).split(":")[1] : null;
+    const sub = (await db.execute(sql`
+      SELECT s.start_date, s.end_date, m.first_name, m.phone, COALESCE(m.wa_opt_out, false) AS opt_out
+        FROM subscriptions s JOIN members m ON m.id = s.member_id
+       WHERE s.member_id = ${r.member_id} AND (${subId}::text IS NULL OR s.id = ${subId})
+         AND s.status <> 'cancelled' AND COALESCE(s.is_trial_session, false) = false
+       ORDER BY s.start_date, s.created_at LIMIT 1`)).rows[0] as any;
+    const phone = normalizePhone(sub?.phone);
+    if (!sub || !phone || sub.opt_out) continue;
+    const res = await sendTemplate({
+      clubId: r.club_id, memberId: r.member_id, type: r.type, phone,
+      params: bilingual(sub.first_name.trim(), await clubName(r.club_id),
+        frDate(String(sub.start_date).slice(0, 10)), frDate(String(sub.end_date).slice(0, 10))),
+      dedupeKey: r.dedupe_key,
+    });
+    out[res]++;
+    await sleep(150);
+  }
+  return out;
+}
+
 // ---------- daily job ----------
 
 export type DailyResult = { clubId: string; sent: number; failed: number; skipped: number; ran: boolean; reason?: string };
@@ -298,7 +340,10 @@ export async function runDaily(opts: { force?: boolean; clubId?: string } = {}):
 
 /** In-process scheduler: checks every 10 minutes while the app is awake. */
 export function startScheduler() {
-  const tick = () => runDaily().catch(err => console.error("WhatsApp scheduler:", err));
+  const tick = () => {
+    runDaily().catch(err => console.error("WhatsApp scheduler:", err));
+    retrySubscriptionMessages().catch(err => console.error("WhatsApp retry:", err));
+  };
   setTimeout(tick, 30_000);
   setInterval(tick, 10 * 60_000).unref();
 }
