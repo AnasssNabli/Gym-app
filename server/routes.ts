@@ -237,9 +237,11 @@ export async function registerRoutes(
         return res.status(400).json({ message: "Club introuvable" });
       }
       let publicOrigin = str(body.publicOrigin);
-      const alertEmail = str(body.alertEmail);
-      if (alertEmail?.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(alertEmail.trim())) {
-        return res.status(400).json({ message: "Adresse email invalide" });
+      let alertPhone = str(body.alertPhone);
+      if (alertPhone?.trim()) {
+        alertPhone = alertPhone.replace(/\D/g, "");
+        if (alertPhone.startsWith("0") && alertPhone.length === 10) alertPhone = "212" + alertPhone.slice(1); // 06… → 2126…
+        if (!/^\d{10,15}$/.test(alertPhone)) return res.status(400).json({ message: "Numéro invalide (ex. 212612345678)" });
       }
       // Only a key MCPUnified clearly refuses is rejected; if the check can't be done, the key is saved anyway
       // and the reason is shown (sends would hit the same problem, so it's worth knowing).
@@ -256,18 +258,18 @@ export async function registerRoutes(
           publicOrigin = u.origin;
         } catch { return res.status(400).json({ message: "Adresse de l'application invalide (ex. https://gym.exemple.com)" }); }
       }
-      await waConfig.saveWaConfig({ api_key: apiKey, webhook_secret: webhookSecret, public_origin: publicOrigin, club_id: clubId, alert_email: alertEmail });
+      await waConfig.saveWaConfig({ api_key: apiKey, webhook_secret: webhookSecret, public_origin: publicOrigin, club_id: clubId, alert_phone: alertPhone });
       res.json({ ...waConfig.waConnectionInfo(), warning });
     } catch (err: any) {
       res.status(500).json({ message: err.message });
     }
   });
 
-  // Sends a test email to the alert address, so the SMTP settings can be checked from the app.
+  // Sends a test alert to the owner's WhatsApp number.
   app.post("/api/whatsapp/alert-test", authMiddleware, adminMiddleware, async (_req, res) => {
     try {
-      const to = waConfig.waAlertEmail();
-      if (!to) return res.status(400).json({ message: "Enregistrez d'abord une adresse email d'alerte." });
+      const to = waConfig.waAlertPhone();
+      if (!to) return res.status(400).json({ message: "Enregistrez d'abord votre numéro WhatsApp d'alerte." });
       await waAlerts.sendTestAlert(to);
       res.json({ ok: true, to });
     } catch (err: any) {

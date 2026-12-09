@@ -1,13 +1,17 @@
-// Email alerts when WhatsApp messages can't be sent: Meta payment problem, account blocked, wrong API key, template
-// refused, number not on WhatsApp… Checked every 10 minutes (whatsapp.ts scheduler). Each kind of problem is emailed once,
-// then again only if it is still happening later (6 h for account problems that block everything, 24 h for the rest).
+// WhatsApp alerts to the owner when automatic messages can't be sent: Meta payment problem, account blocked, wrong API key,
+// template refused, number not on WhatsApp… Checked every 10 minutes (whatsapp.ts scheduler). Each kind of problem is
+// reported once, then again only if it is still happening later (6 h for account problems that block everything, 24 h else).
 //
-// Needs, in the server's .env:  SMTP_HOST, SMTP_PORT (465 or 587), SMTP_USER, SMTP_PASS, optionally SMTP_FROM.
-// The recipient is set in the app (WhatsApp → Connexion WhatsApp → Email d'alerte) or WA_ALERT_EMAIL in .env.
-import nodemailer from "nodemailer";
+// The owner's number is set in the app (WhatsApp → Connexion WhatsApp → Alertes WhatsApp) or WA_ALERT_PHONE in .env.
+// Sent with the template gym_admin_alert, or as plain text when the owner wrote to the number in the last 24 h.
+// Note: when Meta blocks the number (payment), this alert may be blocked too; the problem also shows in the app.
 import { classifyError } from "mcpunified-whatsapp/core";
+import { sendNotice } from "mcpunified-whatsapp/server";
 import { pool } from "../db";
-import { waAlertEmail, waPublicOrigin, smtpConfigured } from "./config";
+import { waAlertPhone } from "./config";
+import { withWa } from "./index";
+
+export const ALERT_TEMPLATE = "gym_admin_alert"; // {{1}} count, {{2}} cause, {{3}} what to do
 
 const STATE_KEY = "alert_state";
 const HOUR = 3600_000;
@@ -97,85 +101,80 @@ function group(failures: Failure[]): Group[] {
   return Array.from(groups.values()).sort((a, b) => Number(b.level === "account") - Number(a.level === "account") || b.failures.length - a.failures.length);
 }
 
-const esc = (s: string) => s.replace(/[&<>"]/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch]!));
 const when = (d: Date) => new Date(d).toLocaleString("fr-FR", { timeZone: "Africa/Casablanca", dateStyle: "short", timeStyle: "short" });
 
-function render(groups: Group[]): { subject: string; html: string; text: string } {
-  const blocking = groups.find((g) => g.level === "account");
+/** The alert: template variables (main cause) and the fuller plain text (all causes, some members). */
+function render(groups: Group[]): { variables: string[]; text: string } {
   const total = groups.reduce((n, g) => n + g.failures.length, 0);
-  const subject = blocking
-    ? `⚠️ WhatsApp GyManager : ${explain(blocking.failures[0].error, blocking.reason).title}`
-    : `⚠️ WhatsApp GyManager : ${total} message${total > 1 ? "s" : ""} non envoyé${total > 1 ? "s" : ""}`;
-  const link = waPublicOrigin() ? `${waPublicOrigin()}/whatsapp` : "";
-  const parts: string[] = [];
-  const lines: string[] = [];
+  const main = explain(groups[0].failures[0].error, groups[0].reason);
+  const others = groups.length > 1 ? ` (+ ${groups.length - 1} autre(s) cause(s))` : "";
+  const variables = [String(total), `${main.title}${others}`, main.fix];
+  const lines = [`⚠️ Alerte GyManager : ${total} message(s) WhatsApp automatique(s) non envoyé(s).`];
   for (const g of groups) {
     const e = explain(g.failures[0].error, g.reason);
-    const rows = g.failures.slice(0, 15).map((f) =>
-      `<tr><td>${when(f.at)}</td><td>${esc(f.member ?? "—")}</td><td>${esc(TYPE_LABEL[f.type ?? ""] ?? f.type ?? "—")}</td><td>+${esc(f.phone)}</td><td>${esc(f.club ?? "")}</td></tr>`).join("");
-    parts.push(`
-      <h3 style="margin:20px 0 4px;color:${g.level === "account" ? "#b91c1c" : "#92400e"}">${esc(e.title)} — ${g.failures.length} message${g.failures.length > 1 ? "s" : ""}</h3>
-      <p style="margin:4px 0"><b>Que faire :</b> ${esc(e.fix)}</p>
-      <p style="margin:4px 0;color:#555;font-size:13px"><b>Erreur WhatsApp :</b> ${esc(g.failures[0].error)}</p>
-      <table cellpadding="4" style="border-collapse:collapse;font-size:13px;margin-top:6px" border="1">
-        <tr style="background:#f3f4f6"><th>Date</th><th>Membre</th><th>Type</th><th>Téléphone</th><th>Club</th></tr>${rows}
-      </table>${g.failures.length > 15 ? `<p style="font-size:13px">… et ${g.failures.length - 15} autre(s).</p>` : ""}`);
-    lines.push(`${e.title} (${g.failures.length})\nQue faire : ${e.fix}\nErreur : ${g.failures[0].error}\n`);
+    lines.push("", `*${e.title}* (${g.failures.length})`, `À faire : ${e.fix}`, `Erreur : ${g.failures[0].error.slice(0, 160)}`);
+    for (const f of g.failures.slice(0, 4)) {
+      lines.push(`• ${when(f.at)} · ${f.member ?? "+" + f.phone} · ${TYPE_LABEL[f.type ?? ""] ?? f.type ?? "—"}${f.club ? " · " + f.club : ""}`);
+    }
+    if (g.failures.length > 4) lines.push(`… et ${g.failures.length - 4} autre(s)`);
   }
-  const html = `<div style="font-family:Arial,sans-serif;max-width:720px">
-    <p>Des messages WhatsApp automatiques de GyManager n'ont pas pu être envoyés.</p>${parts.join("")}
-    ${link ? `<p style="margin-top:20px"><a href="${esc(link)}">Ouvrir WhatsApp → Rappels automatiques</a></p>` : ""}
-    <p style="color:#888;font-size:12px;margin-top:20px">Le même problème n'est signalé à nouveau que s'il continue (6 h pour un blocage du compte, 24 h sinon).</p></div>`;
-  return { subject, html, text: `Des messages WhatsApp de GyManager n'ont pas pu être envoyés.\n\n${lines.join("\n")}${link ? `\n${link}` : ""}` };
+  let text = lines.join("\n");
+  if (text.length > 1000) text = text.slice(0, 990) + "\n…";
+  return { variables, text };
 }
 
-export async function sendMail(to: string, subject: string, html: string, text: string) {
-  if (!smtpConfigured()) throw new Error("Envoi d'emails non configuré : ajoutez SMTP_HOST, SMTP_PORT, SMTP_USER et SMTP_PASS dans le fichier .env du serveur.");
-  const port = Number(process.env.SMTP_PORT || 587);
-  const transport = nodemailer.createTransport({
-    host: process.env.SMTP_HOST, port, secure: port === 465,
-    auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS },
-  });
-  await transport.sendMail({ from: process.env.SMTP_FROM || `GyManager <${process.env.SMTP_USER}>`, to, subject, html, text });
+/** Sends one alert to the owner's number. Throws with the reason if it couldn't leave. */
+async function sendAlert(phone: string, variables: string[], text: string) {
+  const r = await withWa(() => sendNotice({ phone, template: { name: ALERT_TEMPLATE, variables }, text }));
+  if (r.sent) return;
+  const why: Record<string, string> = {
+    not_connected: "WhatsApp n'est pas connecté (clé API MCPUnified).",
+    bad_number: "Numéro d'alerte invalide.",
+    stopped: "Ce numéro a envoyé STOP : il ne reçoit plus de messages.",
+    no_template: `Le modèle ${ALERT_TEMPLATE} n'est pas encore approuvé par Meta. En attendant, envoyez un message (ex. « bonjour ») à votre numéro WhatsApp Business depuis ce téléphone : les alertes passeront pendant 24 h.`,
+  };
+  throw new Error(why[r.why] ?? `Refusé par WhatsApp : ${r.note}`);
 }
 
 let running = false;
-/** Looks for new sending failures and emails them. Called by the scheduler every 10 minutes. */
-export async function checkAndAlert(): Promise<{ emailed: boolean; failures: number }> {
-  const to = waAlertEmail();
-  if (!to || running) return { emailed: false, failures: 0 };
+/** Looks for new sending failures and sends them to the owner on WhatsApp. Called by the scheduler every 10 minutes. */
+export async function checkAndAlert(): Promise<{ sent: boolean; failures: number }> {
+  const to = waAlertPhone();
+  if (!to || running) return { sent: false, failures: 0 };
   running = true;
   try {
     const now = new Date();
     const state = await readState();
-    const failures = await failuresSince(new Date(state.checkedAt));
+    // The alerts themselves are left out, so a blocked number doesn't alert about its own alerts.
+    const failures = (await failuresSince(new Date(state.checkedAt))).filter((f) => f.phone !== to);
     // Only the kinds of problem not already emailed recently.
     const due = group(failures).filter((g) => {
       const last = state.sent[g.key] ? new Date(state.sent[g.key]).getTime() : 0;
       return now.getTime() - last > (g.level === "account" ? 6 : 24) * HOUR;
     });
     if (due.length) {
-      if (!smtpConfigured()) {
-        console.warn("[wa alerts] failures found but SMTP_* is not set in .env: no email sent");
-        return { emailed: false, failures: failures.length };
+      const alert = render(due);
+      try {
+        await sendAlert(to, alert.variables, alert.text);
+      } catch (e: any) {
+        // Not marked as reported: tried again at the next check (the failures stay in the window).
+        console.warn("[wa alerts] alert not sent:", e.message);
+        return { sent: false, failures: failures.length };
       }
-      const mail = render(due);
-      await sendMail(to, mail.subject, mail.html, mail.text);
       for (const g of due) state.sent[g.key] = now.toISOString();
     }
     // Forget kinds not seen for a week.
     for (const [k, v] of Object.entries(state.sent)) if (now.getTime() - new Date(v).getTime() > 7 * 24 * HOUR) delete state.sent[k];
     state.checkedAt = now.toISOString();
     await writeState(state);
-    return { emailed: due.length > 0, failures: failures.length };
+    return { sent: due.length > 0, failures: failures.length };
   } finally {
     running = false;
   }
 }
 
-/** "Envoyer un email de test" in the app. */
-export async function sendTestAlert(to: string) {
-  await sendMail(to, "✅ GyManager : test des alertes WhatsApp",
-    `<div style="font-family:Arial,sans-serif"><p>Les alertes fonctionnent.</p><p>Vous recevrez un email ici si des messages WhatsApp automatiques ne partent pas (problème de paiement Meta, compte bloqué, modèle refusé, etc.).</p></div>`,
-    "Les alertes fonctionnent. Vous recevrez un email ici si des messages WhatsApp automatiques ne partent pas.");
+/** "Envoyer un test" in the app. */
+export async function sendTestAlert(phone: string) {
+  await sendAlert(phone, ["0", "Test des alertes", "Rien, c'est un test. Vous recevrez ce type de message si des envois automatiques échouent."],
+    "✅ GyManager : test des alertes WhatsApp. Vous recevrez un message ici si des messages automatiques ne partent pas (paiement Meta, compte bloqué, modèle refusé…).");
 }
