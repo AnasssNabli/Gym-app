@@ -28,7 +28,7 @@ export const TEMPLATES: Record<MessageType, string> = {
   expiry: "gym_expiring_ar_fr",           // first name, club, end date
   birthday: "gym_birthday",               // French only: {{1}} first name, {{2}} club
   credit: "gym_credit_ar_fr",             // first name, amount (MAD), club
-  winback: "gym_winback_ar_fr",           // first name, club, date the subscription ended
+  winback: "gym_winback_v2",              // first name, club
   test: "gym_subscription_renewed",
 };
 
@@ -254,7 +254,7 @@ async function runDailyForClub(clubId: string, today: string): Promise<DailyResu
       if (!phone) continue;
       count(await sendTemplate({
         clubId, memberId: r.id, type: "winback", phone,
-        params: bilingual(r.first_name.trim(), name, frDate(r.end_date)),
+        params: bilingual(r.first_name.trim(), name),
         dedupeKey: `winback:${r.id}:${r.end_date}`,
       }));
       await sleep(150);
