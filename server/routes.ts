@@ -211,7 +211,7 @@ export async function registerRoutes(
       res.json({
         configured: whatsapp.isConfigured(),
         webhookConfigured: !!waConfig.waWebhookSecret(),
-        connection: waConfig.waConnectionInfo(),
+        connection: { ...waConfig.waConnectionInfo(), webhook: await waConfig.webhookDiagnostics() },
         clubAllowed: waConfig.waClubAllowed(clubId),
         numberClubName: waConfig.waClubId()
           ? ((await pool.query("SELECT name FROM clubs WHERE id = $1", [waConfig.waClubId()])).rows[0]?.name ?? null)

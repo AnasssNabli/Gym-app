@@ -18,7 +18,41 @@ export type ConnectionInfo = {
   envFile?: { path: string; found: boolean; names: string[]; pid: number };
   clubId?: string | null;
   alertPhone?: string | null; alertPhoneFromEnv?: boolean;
+  webhook?: { lastOkAt: string | null; lastRefusedAt: string | null; refusedSinceOk: number; lastAttempt: string | null };
 };
+
+const ago = (iso: string) => new Date(iso).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" });
+
+/** Is the webhook receiving MCPUnified's events? Tells "can't reach us" apart from "wrong secret". */
+function WebhookStatus({ info }: { info: ConnectionInfo }) {
+  const w = info.webhook;
+  if (!info.webhookSecretSet) return null;
+  const refusedLast = w?.lastRefusedAt && (!w.lastOkAt || w.lastRefusedAt > w.lastOkAt);
+  if (refusedLast) {
+    return (
+      <div className="rounded-md border border-red-500/40 bg-red-500/10 px-3 py-2 text-sm" data-testid="wa-webhook-status">
+        <b>Webhook : secret incorrect.</b> MCPUnified arrive bien jusqu'au serveur, mais ses événements sont refusés
+        ({w!.refusedSinceOk} refus, dernier le {ago(w!.lastRefusedAt!)}). Copiez à nouveau le <i>Webhook signing secret</i> depuis
+        mcpunified.com → Settings et collez-le ci-dessous (Modifier → Secret du webhook)
+        {info.webhookSecretFromEnv ? " — il est défini dans le fichier .env du serveur : corrigez MCPUNIFIED_WEBHOOK_SECRET là-bas" : ""}.
+      </div>
+    );
+  }
+  if (w?.lastOkAt) {
+    return (
+      <p className="text-xs text-green-500" data-testid="wa-webhook-status">
+        Webhook OK : dernier événement reçu de MCPUnified le {ago(w.lastOkAt)}.
+      </p>
+    );
+  }
+  return (
+    <div className="rounded-md border border-yellow-500/40 bg-yellow-500/10 px-3 py-2 text-sm" data-testid="wa-webhook-status">
+      <b>Webhook : aucun événement reçu de MCPUnified.</b> Vérifiez dans mcpunified.com → Settings que la Webhook URL est exactement
+      l'adresse indiquée ici, puis la page Logs de MCPUnified. Si l'URL est correcte, MCPUnified n'arrive pas à joindre ce serveur
+      (les deux sont sur la même machine : il faut une route interne, voir docs/whatsapp-setup.md).
+    </div>
+  );
+}
 
 /** authFetch throws "<status>: <body>": keep only the server's message. */
 function serverMessage(e: any): string {
@@ -131,6 +165,7 @@ export default function WhatsAppConnection({ info, clubId, numberClubName }: { i
               </Button>
             )}
           </div>
+          <div className="mt-3"><WebhookStatus info={info} /></div>
           <form className="mt-3 rounded-md border border-border/50 px-3 py-3 space-y-2" data-testid="wa-alert-phone"
             onSubmit={(e) => { e.preventDefault(); saveAlert.mutate(); }}>
             <Label htmlFor="wa-alert-phone" className="flex items-center gap-2"><BellRing className="w-4 h-4" /> Alertes WhatsApp</Label>

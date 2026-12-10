@@ -105,3 +105,24 @@ problem is reported again only if it continues: after 6 h for account problems (
 
 Limit: when Meta blocks the number itself (payment, account restricted), the alert can be blocked too. The failures
 still show in the app (Historique, and the "Auto : Échec" badges).
+
+## Webhook not receiving events
+
+WhatsApp → Rappels automatiques → Connexion WhatsApp shows the webhook's state:
+
+- **Webhook OK**: events arrive.
+- **Secret incorrect** (red): MCPUnified reaches the server but its signature doesn't match. Copy the
+  *Webhook signing secret* again from mcpunified.com → Settings into the app (or fix `MCPUNIFIED_WEBHOOK_SECRET` in `.env`,
+  which takes precedence over the app).
+- **Aucun événement reçu** (yellow): nothing signed by MCPUnified ever arrived.
+  1. Check the Webhook URL in mcpunified.com → Settings is exactly `https://gymanager.online/api/wa/webhook`
+     (not `www.`: the redirect turns the POST into a GET, and not `http://`).
+  2. Check MCPUnified → Logs for the delivery error.
+  3. If MCPUnified runs on the same machine as GyManager (both domains on one IP), it can fail to reach
+     gymanager.online through the public IP (same problem as GyManager → mcpunified.com). Give MCPUnified's container
+     a route through the host, in its docker-compose service:
+     ```yaml
+     extra_hosts:
+       - "gymanager.online:host-gateway"
+     ```
+     then `docker compose up -d`. MCPUnified retries waiting events (for 72 h), so they arrive once it's fixed.

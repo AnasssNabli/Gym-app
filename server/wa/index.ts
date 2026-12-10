@@ -24,7 +24,7 @@ import {
 } from "mcpunified-whatsapp/server";
 import { pool } from "../db";
 import { createMcpUnifiedProvider, recordWebhookEvent, LOCAL_SCHEMA } from "./mcpunifiedProvider";
-import { loadWaConfig, waApiKey, waWebhookSecret, waPublicOrigin, waBaseUrl, waClubId } from "./config";
+import { loadWaConfig, waApiKey, waWebhookSecret, waPublicOrigin, waBaseUrl, waClubId, noteWebhook } from "./config";
 
 const JWT_SECRET = process.env.SESSION_SECRET || "gymanager-secret-key";
 const TIMEZONE = "Africa/Casablanca";
@@ -189,10 +189,16 @@ export async function registerWhatsApp(app: Express) {
   // MCPUnified webhook: customers' messages, reactions, delivery statuses.
   app.post("/api/wa/webhook", async (req, res) => {
     if (!waWebhookSecret()) return res.status(503).json({ message: "The webhook secret is not set (WhatsApp → Connexion WhatsApp)" });
-    if (!signatureOk((req as any).rawBody, req.get("x-mcpunified-signature"))) return res.sendStatus(401);
+    const signature = req.get("x-mcpunified-signature");
+    if (!signatureOk((req as any).rawBody, signature)) {
+      // Signed but refused: MCPUnified reaches us, the secret doesn't match. (Unsigned calls aren't MCPUnified's.)
+      if (signature) void noteWebhook(false, req.get("x-mcpunified-attempt"));
+      return res.sendStatus(401);
+    }
     try {
       const inbound = await recordWebhookEvent(waDb, req.body);
       res.sendStatus(200);
+      void noteWebhook(true);
       // Stop words are recorded at once, and the AI agent / alerts answer without waiting for the next timer.
       if (inbound) onInbound(waHost, inbound).catch((e) => console.error("[wa inbound]", e));
     } catch (e) {

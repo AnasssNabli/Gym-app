@@ -36,6 +36,40 @@ export const waClubAllowed = (clubId: string) => !waClubId() || waClubId() === c
 export const waAlertPhone = () => value("alert_phone").replace(/\D/g, "");
 export const waBaseUrl = () => (process.env.MCPUNIFIED_BASE_URL || "https://mcpunified.com").replace(/\/$/, "");
 
+// ---------- webhook diagnostics ----------
+// What the webhook last saw, so the app can tell "MCPUnified can't reach us" (nothing ever arrives) from
+// "the secret doesn't match" (calls arrive, signed, and are refused). Kept in wa_app_config across restarts.
+type WebhookStats = { lastOkAt: string | null; lastRefusedAt: string | null; refusedSinceOk: number; lastAttempt: string | null };
+let webhookStats: WebhookStats = { lastOkAt: null, lastRefusedAt: null, refusedSinceOk: 0, lastAttempt: null };
+let statsLoaded = false;
+async function loadStats() {
+  if (statsLoaded) return;
+  statsLoaded = true;
+  const { rows } = await pool.query(`SELECT value FROM wa_app_config WHERE key = 'webhook_stats'`).catch(() => ({ rows: [] as any[] }));
+  try { if (rows[0]) webhookStats = { ...webhookStats, ...JSON.parse(rows[0].value) }; } catch { /* keep defaults */ }
+}
+let saveTimer: NodeJS.Timeout | null = null;
+function saveStats() {
+  if (saveTimer) return;
+  saveTimer = setTimeout(() => {
+    saveTimer = null;
+    pool.query(`INSERT INTO wa_app_config (key, value) VALUES ('webhook_stats', $1) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = now()`,
+      [JSON.stringify(webhookStats)]).catch(() => {});
+  }, 2000);
+}
+/** Called by the webhook route for each call that carries MCPUnified's signature header. */
+export async function noteWebhook(ok: boolean, attempt?: string) {
+  await loadStats();
+  const now = new Date().toISOString();
+  if (ok) webhookStats = { ...webhookStats, lastOkAt: now, refusedSinceOk: 0 };
+  else webhookStats = { ...webhookStats, lastRefusedAt: now, refusedSinceOk: webhookStats.refusedSinceOk + 1, lastAttempt: attempt ?? null };
+  saveStats();
+}
+export async function webhookDiagnostics() {
+  await loadStats();
+  return webhookStats;
+}
+
 /** What the settings screen shows: never the secrets themselves. */
 export function waConnectionInfo() {
   const key = waApiKey();

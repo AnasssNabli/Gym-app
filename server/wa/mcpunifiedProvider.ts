@@ -151,7 +151,8 @@ function statusError(d: any): string {
     typeof e === "string" ? e
       : e && typeof e === "object" ? [e.code, e.title ?? e.message, e.error_data?.details ?? e.details].filter(Boolean).join(" · ")
       : "";
-  const text = one(d.error) || (Array.isArray(d.errors) ? d.errors.map(one).filter(Boolean).join(" | ") : "") || one(d.reason);
+  const code = d.error_code ? `(#${d.error_code}) ` : "";
+  const text = (one(d.error) && code + one(d.error)) || (Array.isArray(d.errors) ? d.errors.map(one).filter(Boolean).join(" | ") : "") || one(d.reason);
   return (text || "Échec de livraison (sans détail de WhatsApp)").slice(0, 500);
 }
 
@@ -181,10 +182,10 @@ export async function recordWebhookEvent(db: WaDatabase, evt: any): Promise<{ ph
       await db.query(
         `UPDATE wa_local_messages SET status = $3,
                 error = CASE WHEN $3 = 'failed' THEN $5 ELSE error END,
-                failed_at = CASE WHEN $3 = 'failed' AND failed_at IS NULL THEN now() ELSE failed_at END
+                failed_at = CASE WHEN $3 = 'failed' AND failed_at IS NULL THEN COALESCE($6::timestamptz, now()) ELSE failed_at END
           WHERE (wa_message_id = $1 OR provider_id = $2)
             AND ($3 = 'failed' OR COALESCE((CASE status WHEN 'sent' THEN 1 WHEN 'delivered' THEN 2 WHEN 'read' THEN 3 ELSE 0 END), 0) < $4)`,
-        [d.wa_message_id ?? null, d.id ?? null, String(d.status ?? ""), rank[d.status] ?? 0, failed ? statusError(d) : null],
+        [d.wa_message_id ?? null, d.id ?? null, String(d.status ?? ""), rank[d.status] ?? 0, failed ? statusError(d) : null, evt?.created_at ?? null],
       );
       return null;
     }
