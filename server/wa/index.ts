@@ -107,18 +107,25 @@ const gymContacts: WaContacts = {
   },
 };
 
-// ---------- auth: GyManager admins (same JWT as the rest of the API) ----------
+// ---------- auth: GyManager admins and WhatsApp agents (same JWT as the rest of the API) ----------
+// Admins get everything. Agents with the "whatsapp" permission get the chats only (read, answer, send a template,
+// mark stopped) — never templates, AI agent settings, campaigns or limits: see AGENT_* below and the routes.
+
+type WaUser = { id: string; username: string; role: string; permissions?: string[] };
+function userOf(authorization: string | null | undefined): WaUser | null {
+  const h = authorization ?? "";
+  if (!h.startsWith("Bearer ")) return null;
+  try { return jwt.verify(h.slice(7), JWT_SECRET) as WaUser; } catch { return null; }
+}
+const isWaAgent = (u: WaUser | null) => !!u && u.role !== "admin" && (u.permissions ?? []).includes("whatsapp");
 
 async function adminOf(req: Request) {
-  const h = req.headers.get("authorization") ?? "";
-  if (!h.startsWith("Bearer ")) return null;
-  try {
-    const u = jwt.verify(h.slice(7), JWT_SECRET) as { id: string; username: string; role: string };
-    return u.role === "admin" ? { id: String(u.id), email: u.username } : null;
-  } catch {
-    return null;
-  }
+  const u = userOf(req.headers.get("authorization"));
+  return u && (u.role === "admin" || isWaAgent(u)) ? { id: String(u.id), email: u.username } : null;
 }
+
+/** What an agent may do on the marketing endpoint: only the read the chat screen needs (the number's state). */
+const AGENT_MARKETING_ACTIONS = new Set(["overview"]);
 
 // ---------- host ----------
 
@@ -210,6 +217,10 @@ export async function registerWhatsApp(app: Express) {
   app.get("/api/wa/file/:name", async (req, res) => sendFetchResponse(res, await handlers.GET(await toFetchRequest(req))));
   app.post(["/api/wa/chats", "/api/wa/marketing", "/api/wa/media", "/api/wa/alerts"], async (req, res) => {
     try {
+      const u = userOf(req.get("authorization"));
+      if (isWaAgent(u) && req.path === "/api/wa/marketing" && !AGENT_MARKETING_ACTIONS.has(String(req.body?.action ?? ""))) {
+        return res.status(403).json({ error: "Réservé aux administrateurs" });
+      }
       await sendFetchResponse(res, await handlers.POST(await toFetchRequest(req)));
     } catch (e: any) {
       console.error("[wa]", e);

@@ -326,7 +326,7 @@ export async function registerRoutes(
     }
   });
 
-  app.get("/api/whatsapp/messages", authMiddleware, adminMiddleware, async (req, res) => {
+  app.get("/api/whatsapp/messages", authMiddleware, permissionMiddleware("whatsapp"), async (req, res) => {
     try {
       const clubId = req.query.clubId as string;
       if (!clubId) return res.status(400).json({ message: "clubId required" });

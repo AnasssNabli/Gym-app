@@ -62,7 +62,7 @@ const navItems = [
   { titleKey: "nav.agents", url: "/agents", icon: Shield, permission: "agents", needsClub: false },
   { titleKey: "nav.hikDevices", url: "/hik", icon: Fingerprint, permission: "admin", needsClub: false },
   { titleKey: "nav.accessControl", url: "/access", icon: Activity, permission: "admin", needsClub: true },
-  { titleKey: "nav.whatsapp", url: "/whatsapp", icon: MessageCircle, permission: "admin", needsClub: true },
+  { titleKey: "nav.whatsapp", url: "/whatsapp", icon: MessageCircle, permission: "whatsapp", needsClub: true },
 ];
 
 export function AppSidebar() {

@@ -200,6 +200,7 @@ export const AVAILABLE_PERMISSIONS = [
   "expenses",
   "agents",
   "closures",
+  "whatsapp",
 ] as const;
 
 export const insertUserSchema = createInsertSchema(users).pick({ username: true, password: true }).extend({

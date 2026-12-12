@@ -404,9 +404,17 @@ export async function listMessages(clubId: string, opts: { limit?: number; from?
     conds.push(sql`${whatsappMessages.createdAt} >= (${opts.from}::date::timestamp AT TIME ZONE 'Africa/Casablanca')`);
   if (opts.to && day.test(opts.to))
     conds.push(sql`${whatsappMessages.createdAt} < ((${opts.to}::date + 1)::timestamp AT TIME ZONE 'Africa/Casablanca')`);
+  // Delivery / read receipts arrive later through the webhook (wa_local_messages, same phone, sent just then):
+  // a message that left as "sent" shows what WhatsApp said afterwards (received, read, or failed and why).
+  const receipt = (col: string) => sql.raw(`(SELECT l.${col} FROM wa_local_messages l
+      WHERE l.direction = 'out' AND l.phone = whatsapp_messages.phone AND l.status IN ('delivered', 'read', 'failed')
+        AND l.at BETWEEN whatsapp_messages.created_at - interval '2 minutes' AND whatsapp_messages.updated_at + interval '2 minutes'
+      ORDER BY l.at DESC LIMIT 1)`);
   return db.select({
     id: whatsappMessages.id, type: whatsappMessages.type, phone: whatsappMessages.phone,
-    status: whatsappMessages.status, error: whatsappMessages.error, createdAt: whatsappMessages.createdAt,
+    status: sql<string>`CASE WHEN ${whatsappMessages.status} = 'sent' THEN COALESCE(${receipt("status")}, 'sent') ELSE ${whatsappMessages.status} END`,
+    error: sql<string | null>`CASE WHEN ${whatsappMessages.status} = 'sent' THEN ${receipt("error")} ELSE ${whatsappMessages.error} END`,
+    createdAt: whatsappMessages.createdAt,
     memberId: whatsappMessages.memberId, firstName: members.firstName, lastName: members.lastName,
   }).from(whatsappMessages)
     .leftJoin(members, eq(members.id, whatsappMessages.memberId))

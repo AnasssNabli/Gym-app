@@ -33,7 +33,8 @@ const GYM_WORDS: Record<string, string> = {
   "Credits": "Amount owed",
 };
 
-export default function WhatsAppAdminPanel() {
+/** chatsOnly: for agents (permission "whatsapp") — the chats, without templates, AI agent, campaigns and limits. */
+export default function WhatsAppAdminPanel({ chatsOnly = false }: { chatsOnly?: boolean }) {
   useWaStyles();
   const { language } = useI18n();
   const config = useMemo<WaUiConfig>(() => ({
@@ -50,7 +51,8 @@ export default function WhatsAppAdminPanel() {
     alerts: true,
     storageKey: "gym_wa",
     fetch: authedFetch,
-  }), [language]);
+    ...(chatsOnly ? { sections: ["chats"] as WaUiConfig["sections"] } : {}),
+  }), [language, chatsOnly]);
 
   return (
     <div style={{ height: "calc(100dvh - 150px)", minHeight: 520 }} className="rounded-lg overflow-hidden border border-border/50">
