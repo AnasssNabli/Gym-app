@@ -53,9 +53,9 @@ filled in by the app.
 | `gym_expiring_ar_fr` | N days before the end date | Arabic + French | first name, club, end date |
 | `gym_credit_ar_fr` | every N days while money is owed | Arabic + French | first name, amount, club |
 | `gym_winback_v2` | once, 30+ days after the end, if not renewed | Arabic + French | first name, club |
-| `gym_birthday` | on the birthday | French | first name, club |
+| `gym_birthday_ar_fr` | on the birthday | Arabic + French | first name, club |
 
-All are already submitted on the MCPUnified account (category Utility, except `gym_birthday`: Marketing). The
+All are already submitted on the MCPUnified account (category Utility, except `gym_birthday_ar_fr`: Marketing). The
 bilingual templates repeat their variables for the French part; the app sends each value twice. The older
 French-only templates and `gym_winback_ar_fr` (`gym_welcome`, `gym_subscription_expiring`, `gym_credit_reminder`, `gym_member_winback`)
 are no longer used.

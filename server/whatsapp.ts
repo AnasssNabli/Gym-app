@@ -1,5 +1,5 @@
 // Automatic WhatsApp messages for members: welcome with the club rules (first subscription), renewal (later
-// subscriptions), subscription expiring, birthday, credit, win-back. Arabic + French in one message, except birthday.
+// subscriptions), subscription expiring, birthday, credit, win-back. Arabic + French in one message.
 //
 // Sent through mcpunified-whatsapp's sendNotice() with MCPUnified as provider (see server/wa/index.ts), so every
 // message obeys the library's safeguards: a number that wrote STOP gets nothing, and outside WhatsApp's 24-hour
@@ -27,7 +27,7 @@ export const TEMPLATES: Record<MessageType, string> = {
   welcome: "gym_welcome_rules",           // first subscription: first name, club, start date, end date + club rules
   renewal: "gym_subscription_renewed",    // later subscriptions: first name, club, start date, end date
   expiry: "gym_expiring_ar_fr",           // first name, club, end date
-  birthday: "gym_birthday",               // French only: {{1}} first name, {{2}} club
+  birthday: "gym_birthday_ar_fr",         // first name, club
   credit: "gym_credit_ar_fr",             // first name, amount (MAD), club
   winback: "gym_winback_v2",              // first name, club
   test: "gym_subscription_renewed",
@@ -251,7 +251,7 @@ async function runDailyForClub(clubId: string, today: string): Promise<DailyResu
       if (!phone) continue;
       count(await sendTemplate({
         clubId, memberId: r.id, type: "birthday", phone,
-        params: [r.first_name.trim(), name],
+        params: bilingual(r.first_name.trim(), name),
         dedupeKey: `birthday:${r.id}:${year}`,
       }));
       await sleep(150);
