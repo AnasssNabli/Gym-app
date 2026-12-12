@@ -265,6 +265,28 @@ export async function registerRoutes(
     }
   });
 
+  // "Relancer tous les anciens membres": the win-back message to every member whose subscription has ended.
+  const winbackGuard = (clubId: string | undefined, res: Response) => {
+    if (!clubId) { res.status(400).json({ message: "clubId required" }); return false; }
+    if (!whatsapp.isConfigured()) { res.status(400).json({ message: "WhatsApp n'est pas connecté." }); return false; }
+    if (!waConfig.waClubAllowed(clubId)) { res.status(403).json({ message: "Ce numéro WhatsApp est réservé à un autre club." }); return false; }
+    return true;
+  };
+  app.get("/api/whatsapp/winback-all", authMiddleware, adminMiddleware, async (req, res) => {
+    try {
+      const clubId = req.query.clubId as string;
+      if (!winbackGuard(clubId, res)) return;
+      res.json(await whatsapp.winbackAllPreview(clubId));
+    } catch (err: any) { res.status(500).json({ message: err.message }); }
+  });
+  app.post("/api/whatsapp/winback-all", authMiddleware, adminMiddleware, async (req, res) => {
+    try {
+      const clubId = req.body?.clubId as string;
+      if (!winbackGuard(clubId, res)) return;
+      res.json(await whatsapp.winbackAll(clubId));
+    } catch (err: any) { res.status(500).json({ message: err.message }); }
+  });
+
   // Sends a test alert to the owner's WhatsApp number.
   app.post("/api/whatsapp/alert-test", authMiddleware, adminMiddleware, async (_req, res) => {
     try {
