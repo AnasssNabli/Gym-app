@@ -71,10 +71,13 @@ const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
  * Returns "skipped" when this dedupeKey was already sent (never sends twice). A failed or not-yet-possible send
  * (template still in review, number stopped) can be tried again by a later run.
  */
+/** "waiting": the template isn't approved by Meta yet; it's sent by a later run once it is. */
+export type SendResult = "sent" | "failed" | "skipped" | "waiting";
+
 export async function sendTemplate(opts: {
   clubId: string; memberId?: string | null; type: MessageType; phone: string;
   params: string[]; dedupeKey: string;
-}): Promise<"sent" | "failed" | "skipped"> {
+}): Promise<SendResult> {
   const template = TEMPLATES[opts.type];
   const claimed = await db.execute(sql`
     INSERT INTO whatsapp_messages (club_id, member_id, type, phone, template, dedupe_key, status)
@@ -89,7 +92,7 @@ export async function sendTemplate(opts: {
   await db.update(whatsappMessages)
     .set({ status, error: r.sent ? null : r.note.slice(0, 500), updatedAt: new Date() })
     .where(eq(whatsappMessages.id, id));
-  return r.sent ? "sent" : status === "stopped" ? "skipped" : "failed";
+  return r.sent ? "sent" : status === "stopped" ? "skipped" : status === "no_template" ? "waiting" : "failed";
 }
 
 // ---------- settings ----------
@@ -168,7 +171,7 @@ export async function onSubscriptionCreated(sub: {
  * Messages from the last 7 days; each one waits 15 minutes between tries unless `force` (the "maintenant" button).
  */
 export async function retrySubscriptionMessages(opts: { clubId?: string; force?: boolean } = {}) {
-  const out = { sent: 0, failed: 0, skipped: 0 };
+  const out = { sent: 0, failed: 0, skipped: 0, waiting: 0 };
   if (!isConfigured()) return out;
   const rows = await db.execute(sql`
     SELECT w.club_id, w.member_id, w.type, w.dedupe_key FROM whatsapp_messages w
@@ -206,13 +209,13 @@ export async function retrySubscriptionMessages(opts: { clubId?: string; force?:
 
 // ---------- daily job ----------
 
-export type DailyResult = { clubId: string; sent: number; failed: number; skipped: number; ran: boolean; reason?: string };
+export type DailyResult = { clubId: string; sent: number; failed: number; skipped: number; waiting: number; ran: boolean; reason?: string };
 
 async function runDailyForClub(clubId: string, today: string): Promise<DailyResult> {
   const s = await getSettings(clubId);
   const name = await clubName(clubId);
-  const result: DailyResult = { clubId, sent: 0, failed: 0, skipped: 0, ran: true };
-  const count = (r: "sent" | "failed" | "skipped") => { result[r]++; };
+  const result: DailyResult = { clubId, sent: 0, failed: 0, skipped: 0, waiting: 0, ran: true };
+  const count = (r: SendResult) => { result[r]++; };
   const optedIn = sql`COALESCE(m.wa_opt_out, false) = false AND m.phone IS NOT NULL AND m.phone <> ''`;
 
   // 1. Subscription expiring within N days (member's latest active subscription only). Sent once per end date (the
@@ -334,7 +337,7 @@ export async function runDaily(opts: { force?: boolean; clubId?: string } = {}):
       results.push(await runDailyForClub(c.id, today));
     } catch (err: any) {
       console.error("WhatsApp daily run failed for club", c.id, err);
-      results.push({ clubId: c.id, sent: 0, failed: 0, skipped: 0, ran: false, reason: err.message });
+      results.push({ clubId: c.id, sent: 0, failed: 0, skipped: 0, waiting: 0, ran: false, reason: err.message });
     }
   }
   return results;

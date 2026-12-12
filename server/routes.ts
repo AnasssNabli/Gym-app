@@ -351,7 +351,15 @@ export async function registerRoutes(
       // Also send again the welcome / renewal messages that failed.
       const retried = await whatsapp.retrySubscriptionMessages({ clubId, force: true });
       const r = results[0];
-      res.json({ ...r, sent: r.sent + retried.sent, failed: r.failed + retried.failed, skipped: r.skipped + retried.skipped });
+      // Why the ones that failed just now failed (WhatsApp's words), most frequent first.
+      const reasons = (await pool.query(
+        `SELECT error, count(*)::int AS n FROM whatsapp_messages
+          WHERE club_id = $1 AND status = 'failed' AND updated_at > now() - interval '10 minutes'
+          GROUP BY error ORDER BY n DESC LIMIT 3`, [clubId])).rows;
+      res.json({
+        ...r, sent: r.sent + retried.sent, failed: r.failed + retried.failed,
+        skipped: r.skipped + retried.skipped, waiting: r.waiting + retried.waiting, reasons,
+      });
     } catch (err: any) {
       res.status(500).json({ message: err.message });
     }

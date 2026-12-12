@@ -50,6 +50,7 @@ export default function WhatsAppReminders() {
   const { toast } = useToast();
   const [testPhone, setTestPhone] = useState("");
   const [range, setRange] = useState(() => presetRange(7));
+  const [statusFilter, setStatusFilter] = useState<"all" | "failed" | "waiting">("all");
 
   const { data, isLoading } = useQuery<SettingsResponse>({
     queryKey: ["/api/whatsapp/settings", activeClubId],
@@ -65,6 +66,9 @@ export default function WhatsAppReminders() {
     enabled: !!activeClubId,
     refetchInterval: 30_000,
   });
+
+  const shown = (messages ?? []).filter((m) =>
+    statusFilter === "failed" ? m.status === "failed" : statusFilter === "waiting" ? m.status === "no_template" || m.status === "pending" : true);
 
   const save = useMutation({
     mutationFn: async (patch: Partial<Settings>) => {
@@ -86,7 +90,15 @@ export default function WhatsAppReminders() {
       return body;
     },
     onSuccess: (r: any) => {
-      toast({ title: "Rappels envoyés", description: `${r.sent} envoyé(s), ${r.failed} échec(s), ${r.skipped} déjà envoyé(s)` });
+      const parts = [`${r.sent} envoyé(s)`, `${r.failed} échec(s)`];
+      if (r.waiting) parts.push(`${r.waiting} en attente d'approbation du modèle par Meta`);
+      parts.push(`${r.skipped} déjà envoyé(s)`);
+      const why = (r.reasons ?? []).map((x: { error: string | null; n: number }) => `• ${x.n} × ${x.error ?? "erreur inconnue"}`).join("\n");
+      toast({
+        title: "Rappels envoyés",
+        description: parts.join(", ") + (why ? `\n\nPourquoi les échecs :\n${why}` : ""),
+        variant: r.failed ? "destructive" : undefined,
+      });
       queryClient.invalidateQueries({ queryKey: ["/api/whatsapp/messages", activeClubId] });
     },
     onError: (e: any) => toast({ title: "Erreur", description: e.message, variant: "destructive" }),
@@ -232,6 +244,13 @@ export default function WhatsAppReminders() {
               <Input id="wa-to" type="date" className="h-9 w-40" value={range.to} min={range.from || undefined}
                 onChange={(e) => setRange((r) => ({ ...r, to: e.target.value }))} />
             </div>
+            {([["all", "Tous"], ["failed", "Échecs"], ["waiting", "En attente"]] as const).map(([v, label]) => (
+              <Button key={v} size="sm" variant={statusFilter === v ? "secondary" : "ghost"} className="h-9"
+                onClick={() => setStatusFilter(v)} data-testid={`button-wa-filter-${v}`}>
+                {label}
+              </Button>
+            ))}
+            <span className="w-px h-6 bg-border mx-1 hidden sm:block" />
             {([["Aujourd'hui", 1], ["7 jours", 7], ["30 jours", 30], ["Tout", 0]] as const).map(([label, days]) => {
               const p = presetRange(days);
               const active = p.from === range.from && p.to === range.to;
@@ -244,7 +263,7 @@ export default function WhatsAppReminders() {
           </div>
         </CardHeader>
         <CardContent className="overflow-x-auto">
-          {!messages?.length ? (
+          {!shown.length ? (
             <p className="text-sm text-muted-foreground">Aucun message sur cette période.</p>
           ) : (
             <Table>
@@ -255,7 +274,7 @@ export default function WhatsAppReminders() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {messages.map((m) => (
+                {shown.map((m) => (
                   <TableRow key={m.id}>
                     <TableCell className="whitespace-nowrap text-sm">{new Date(m.createdAt).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" })}</TableCell>
                     <TableCell>{m.firstName ? `${m.firstName} ${m.lastName ?? ""}` : "—"}</TableCell>
@@ -263,7 +282,9 @@ export default function WhatsAppReminders() {
                     <TableCell className="text-sm">+{m.phone}</TableCell>
                     <TableCell>
                       <Badge className={STATUS_STYLE[m.status] ?? ""} title={m.error ?? undefined}>{STATUS_LABEL[m.status] ?? m.status}</Badge>
-                      {["failed", "no_template"].includes(m.status) && m.error && <p className="text-xs text-red-400 mt-1 max-w-xs truncate" title={m.error}>{m.error}</p>}
+                      {["failed", "no_template"].includes(m.status) && m.error && (
+                        <p className={`text-xs text-red-400 mt-1 max-w-sm ${statusFilter === "failed" ? "whitespace-normal break-words" : "truncate"}`} title={m.error}>{m.error}</p>
+                      )}
                     </TableCell>
                   </TableRow>
                 ))}
