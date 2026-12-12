@@ -9,7 +9,13 @@ import { Skeleton } from "@/components/ui/skeleton";
 import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from "@/components/ui/table";
-import { ArrowLeft, CreditCard, AlertCircle } from "lucide-react";
+import { ArrowLeft, CreditCard, AlertCircle, Banknote } from "lucide-react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { queryClient } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
 import { SiWhatsapp } from "react-icons/si";
 import { useLocation, Link } from "wouter";
 import { useWaApiStats, WaApiBadge } from "@/components/wa-api-badge";
@@ -34,6 +40,59 @@ export default function CreditsPage() {
 
   const [localCounts, setLocalCounts] = useState<Record<string, number>>({});
   const { data: apiStats } = useWaApiStats(activeClubId);
+  const { toast } = useToast();
+  const [payFor, setPayFor] = useState<CreditMember | null>(null);
+  const [payAmount, setPayAmount] = useState("");
+  const [payMethod, setPayMethod] = useState("cash");
+  const [payComment, setPayComment] = useState("");
+  const [paying, setPaying] = useState(false);
+
+  const openPay = (m: CreditMember) => {
+    setPayFor(m);
+    setPayAmount(m.credit.toFixed(2));
+    setPayMethod("cash");
+    setPayComment("Règlement du crédit");
+  };
+
+  const todayLocal = () => {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  };
+
+  const submitPay = async () => {
+    if (!payFor || !activeClubId) return;
+    const amount = parseFloat(payAmount);
+    if (!Number.isFinite(amount) || amount <= 0) {
+      toast({ title: "Montant invalide", variant: "destructive" });
+      return;
+    }
+    if (amount > payFor.credit + 0.001) {
+      toast({ title: `Le montant dépasse le crédit (${payFor.credit.toFixed(2)} MAD)`, variant: "destructive" });
+      return;
+    }
+    setPaying(true);
+    try {
+      const res = await authFetch(`/api/members/${payFor.memberId}/settle-credit`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ clubId: activeClubId, amount, method: payMethod, comment: payComment, date: todayLocal() }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.message || "Erreur");
+      toast({
+        title: `Paiement de ${amount.toFixed(2)} MAD enregistré`,
+        description: data.remaining > 0 ? `Reste à payer : ${Number(data.remaining).toFixed(2)} MAD` : "Crédit soldé",
+      });
+      setPayFor(null);
+      for (const key of ["/api/dashboard", "/api/payments", "/api/subscriptions", "/api/closures", "/api/members"]) {
+        queryClient.invalidateQueries({ queryKey: [key] });
+      }
+    } catch (e: any) {
+      toast({ title: "Échec du paiement", description: e.message, variant: "destructive" });
+    } finally {
+      setPaying(false);
+    }
+  };
 
   const { data: dashData, isLoading } = useQuery<any>({
     queryKey: ["/api/dashboard", activeClubId],
@@ -156,6 +215,7 @@ export default function CreditsPage() {
                     <TableHead>{t("credits.type")}</TableHead>
                     <TableHead>{t("credits.endDate")}</TableHead>
                     <TableHead>WhatsApp</TableHead>
+                    <TableHead className="text-right">Paiement</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -211,6 +271,12 @@ export default function CreditsPage() {
                           <WaApiBadge stat={apiStats?.[m.memberId]} memberId={m.memberId} />
                           </div>
                         </TableCell>
+                        <TableCell className="text-right">
+                          <Button size="sm" className="gap-1" onClick={() => openPay(m)} data-testid={`btn-pay-credit-${m.memberId}`}>
+                            <Banknote className="w-4 h-4" />
+                            Encaisser
+                          </Button>
+                        </TableCell>
                       </TableRow>
                     );
                   })}
@@ -220,6 +286,46 @@ export default function CreditsPage() {
           )}
         </CardContent>
       </Card>
+
+      <Dialog open={!!payFor} onOpenChange={(o) => { if (!o) setPayFor(null); }}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Encaisser le crédit — {payFor?.memberName}</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4">
+            <p className="text-sm text-muted-foreground">
+              Crédit restant : <span className="font-semibold text-red-500">{payFor?.credit.toFixed(2)} MAD</span>.
+              Le montant est enregistré comme un nouveau paiement à la date d'aujourd'hui.
+            </p>
+            <div className="space-y-1.5">
+              <Label>Montant (MAD)</Label>
+              <Input type="number" min="0" step="0.01" value={payAmount} onChange={(e) => setPayAmount(e.target.value)} data-testid="input-pay-credit-amount" />
+            </div>
+            <div className="space-y-1.5">
+              <Label>{t("common.method")}</Label>
+              <Select value={payMethod} onValueChange={setPayMethod}>
+                <SelectTrigger data-testid="select-pay-credit-method"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="cash">{t("common.cash")}</SelectItem>
+                  <SelectItem value="card">{t("common.card")}</SelectItem>
+                  <SelectItem value="transfer">{t("common.transfer")}</SelectItem>
+                  <SelectItem value="check">{t("common.check")}</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-1.5">
+              <Label>Commentaire</Label>
+              <Input value={payComment} onChange={(e) => setPayComment(e.target.value)} />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setPayFor(null)}>Annuler</Button>
+            <Button onClick={submitPay} disabled={paying} data-testid="button-confirm-pay-credit">
+              {paying ? "..." : "Enregistrer le paiement"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

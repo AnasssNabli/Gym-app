@@ -859,6 +859,54 @@ export async function registerRoutes(
     }
   });
 
+  // Settle (part of) a member's remaining credit. Each settlement is its own
+  // payment row dated the day it is cashed, spread over the member's unpaid
+  // subscriptions oldest first, so the money shows up on the right day.
+  app.post("/api/members/:id/settle-credit", authMiddleware, permissionMiddleware("payments"), async (req, res) => {
+    try {
+      const { clubId, method, comment, reference } = req.body || {};
+      const amount = Math.round(parseFloat(req.body?.amount) * 100) / 100;
+      const date = String(req.body?.date || new Date().toISOString()).split("T")[0];
+      if (!clubId) return res.status(400).json({ message: "clubId required" });
+      if (!Number.isFinite(amount) || amount <= 0) return res.status(400).json({ message: "Montant invalide" });
+      if (!["cash", "card", "transfer", "check"].includes(method || "cash")) return res.status(400).json({ message: "Méthode invalide" });
+
+      const member = await storage.getMember(req.params.id as string);
+      if (!member || member.clubId !== clubId) return res.status(404).json({ message: "Membre introuvable" });
+
+      const open = (await storage.getMemberSubscriptions(member.id))
+        .filter(s => s.clubId === clubId)
+        .map(s => ({ s, credit: Math.round((parseFloat(s.totalAmount) - parseFloat(s.paidAmount)) * 100) / 100 }))
+        .filter(x => x.credit > 0)
+        .sort((a, b) => a.s.startDate.localeCompare(b.s.startDate));
+      const totalCredit = Math.round(open.reduce((n, x) => n + x.credit, 0) * 100) / 100;
+      if (totalCredit <= 0) return res.status(400).json({ message: "Ce membre n'a pas de crédit" });
+      if (amount > totalCredit) return res.status(400).json({ message: `Le montant dépasse le crédit restant (${totalCredit.toFixed(2)} MAD)` });
+
+      let left = amount;
+      const created = [];
+      for (const { s, credit } of open) {
+        if (left <= 0) break;
+        const part = Math.min(left, credit);
+        created.push(await storage.createPayment({
+          clubId,
+          subscriptionId: s.id,
+          memberId: member.id,
+          amount: part.toFixed(2),
+          method: method || "cash",
+          reference: reference || null,
+          comment: comment || "Règlement du crédit",
+          date,
+        } as any));
+        left = Math.round((left - part) * 100) / 100;
+      }
+      storage.invalidateDashboardCache(clubId);
+      res.json({ payments: created, remaining: Math.round((totalCredit - amount) * 100) / 100 });
+    } catch (err: any) {
+      res.status(500).json({ message: err.message });
+    }
+  });
+
   app.get("/api/expenses", authMiddleware, permissionMiddleware("expenses"), async (req, res) => {
     try {
       const clubId = req.query.clubId as string;
