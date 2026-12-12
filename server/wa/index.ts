@@ -143,7 +143,14 @@ export const waHost: WaHost = {
     adminPath: "/whatsapp",
     color: "#EAB308",
   },
-  ai: { apiKey: process.env.ANTHROPIC_API_KEY },
+  // The AI agent: ANTHROPIC_API_KEY in .env (no key = "The AI isn't set up on the server"). Models are optional.
+  ai: {
+    apiKey: process.env.ANTHROPIC_API_KEY,
+    models: {
+      ...(process.env.WA_AI_MODEL_SMART ? { smart: process.env.WA_AI_MODEL_SMART } : {}),
+      ...(process.env.WA_AI_MODEL_FAST ? { fast: process.env.WA_AI_MODEL_FAST } : {}),
+    },
+  },
 };
 
 /** Runs fn with the WhatsApp host in scope (needed for sendNotice and friends). */

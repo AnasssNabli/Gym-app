@@ -126,3 +126,15 @@ WhatsApp → Rappels automatiques → Connexion WhatsApp shows the webhook's sta
        - "gymanager.online:host-gateway"
      ```
      then `docker compose up -d`. MCPUnified retries waiting events (for 72 h), so they arrive once it's fixed.
+
+## AI agent (WhatsApp → Discussions → AI Agent)
+
+Needs an Anthropic API key in the server's `.env`, then a restart:
+
+```
+ANTHROPIC_API_KEY=sk-ant-...
+```
+
+Optional: `WA_AI_MODEL_SMART` (answers, default claude-sonnet-5-5) and `WA_AI_MODEL_FAST` (classifiers, default
+claude-haiku-5-5). Without the key the page says "The AI can't answer on this server". The `@anthropic-ai/sdk`
+package is a dependency of the app (`npm install` on the server after pulling).
