@@ -10,7 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Send, Play, CheckCircle2, Users } from "lucide-react";
+import { Send, Play, CheckCircle2 } from "lucide-react";
 import WhatsAppConnection, { type ConnectionInfo } from "./whatsapp-connection";
 import WhatsAppHistory from "./whatsapp-history";
 
@@ -43,27 +43,6 @@ export default function WhatsAppReminders() {
       return res.json();
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["/api/whatsapp/settings", activeClubId] }),
-    onError: (e: any) => toast({ title: "Erreur", description: e.message, variant: "destructive" }),
-  });
-
-  // Win-back message to every former member (subscription ended, not renewed), after a confirmation with the count.
-  const winbackAll = useMutation({
-    mutationFn: async () => {
-      const read = async (r: Response) => { const j = await r.json(); if (!r.ok) throw new Error(j.message); return j; };
-      const { count } = await read(await authFetch(`/api/whatsapp/winback-all?clubId=${activeClubId}`));
-      if (!count) return { queued: 0, empty: true };
-      if (!window.confirm(`Envoyer le message de relance à ${count} ancien(s) membre(s) ?\n\nIl part en arabe et en français (modèle ${data?.templates?.winback ?? "gym_winback_v2"}). Les membres relancés ces 7 derniers jours et ceux qui ont demandé STOP ne le reçoivent pas.`)) {
-        return { queued: 0, cancelled: true };
-      }
-      return read(await authFetch("/api/whatsapp/winback-all", { method: "POST", body: JSON.stringify({ clubId: activeClubId }) }));
-    },
-    onSuccess: (r: { queued: number; empty?: boolean; cancelled?: boolean; alreadyRunning?: boolean }) => {
-      if (r.cancelled) return;
-      if (r.alreadyRunning) return toast({ title: "Un envoi est déjà en cours", description: "Suivez-le dans l'Historique." });
-      if (r.empty) return toast({ title: "Aucun ancien membre à relancer", description: "Tous ont déjà été relancés ces 7 derniers jours, ou ont renouvelé." });
-      toast({ title: `Envoi en cours à ${r.queued} membre(s)`, description: "Environ 5 par seconde. Les statuts (Envoyé, Reçu, Lu, Échec) apparaissent dans l'Historique." });
-      setTimeout(() => queryClient.invalidateQueries({ queryKey: ["/api/whatsapp/messages", activeClubId] }), 5000);
-    },
     onError: (e: any) => toast({ title: "Erreur", description: e.message, variant: "destructive" }),
   });
 
@@ -203,15 +182,6 @@ export default function WhatsAppReminders() {
           <Button variant="outline" onClick={() => runNow.mutate()} disabled={!data.configured || data.clubAllowed === false || !s.enabled || runNow.isPending}
             data-testid="button-wa-run-now" className="gap-2 sm:ml-auto">
             <Play className="w-4 h-4" /> Envoyer les rappels du jour maintenant
-          </Button>
-        </CardContent>
-        <CardContent className="pt-0 flex flex-col sm:flex-row sm:items-center gap-3 border-t border-border/40 mt-2 pt-4">
-          <p className="text-sm text-muted-foreground flex-1">
-            Relance des anciens membres : envoie le message « Vous nous manquez » à tous les membres dont l'abonnement est terminé et qui n'ont pas renouvelé.
-          </p>
-          <Button variant="outline" onClick={() => winbackAll.mutate()} disabled={!data.configured || data.clubAllowed === false || winbackAll.isPending}
-            data-testid="button-wa-winback-all" className="gap-2">
-            <Users className="w-4 h-4" /> {winbackAll.isPending ? "Préparation…" : "Relancer tous les anciens membres"}
           </Button>
         </CardContent>
       </Card>

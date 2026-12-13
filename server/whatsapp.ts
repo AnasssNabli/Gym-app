@@ -310,58 +310,6 @@ async function runDailyForClub(clubId: string, today: string): Promise<DailyResu
   return result;
 }
 
-// ---------- win-back to all former members (button "Relancer tous les anciens membres") ----------
-
-/** Members whose last subscription has ended and who haven't renewed, minus those who got a win-back in the last
- *  7 days (so a second click doesn't message them again) and those who said STOP. */
-async function formerMembers(clubId: string) {
-  const today = localNow().date;
-  const rows = await db.execute(sql`
-    SELECT m.id, m.first_name, m.phone, x.end_date FROM members m
-    JOIN (SELECT member_id, MAX(end_date) AS end_date FROM subscriptions
-          WHERE club_id = ${clubId} AND status <> 'cancelled' AND COALESCE(is_trial_session, false) = false
-          GROUP BY member_id) x ON x.member_id = m.id
-    WHERE m.club_id = ${clubId} AND x.end_date < ${today}
-      AND COALESCE(m.wa_opt_out, false) = false AND m.phone IS NOT NULL AND m.phone <> ''
-      AND NOT EXISTS (SELECT 1 FROM whatsapp_messages w WHERE w.member_id = m.id AND w.type = 'winback'
-                        AND w.status IN ('sent', 'pending') AND w.created_at > now() - interval '7 days')
-    ORDER BY x.end_date DESC`);
-  return (rows.rows as any[]).filter((r) => normalizePhone(r.phone));
-}
-
-export async function winbackAllPreview(clubId: string) {
-  return { count: (await formerMembers(clubId)).length };
-}
-
-const winbackRunning = new Set<string>();
-/** Starts sending; answers at once with how many will get it. The sends go on in the background (~0.2 s each). */
-export async function winbackAll(clubId: string): Promise<{ queued: number; alreadyRunning?: boolean }> {
-  if (winbackRunning.has(clubId)) return { queued: 0, alreadyRunning: true };
-  const rows = await formerMembers(clubId);
-  const name = await clubName(clubId);
-  const today = localNow().date;
-  winbackRunning.add(clubId);
-  void (async () => {
-    const out = { sent: 0, failed: 0, skipped: 0, waiting: 0 };
-    try {
-      for (const r of rows) {
-        out[await sendTemplate({
-          clubId, memberId: r.id, type: "winback", phone: normalizePhone(r.phone)!,
-          params: bilingual(String(r.first_name).trim(), name),
-          dedupeKey: `winback-all:${today}:${r.id}`,
-        })]++;
-        await sleep(200);
-      }
-      console.log("[wa] win-back to all former members", clubId, out);
-    } catch (e) {
-      console.error("[wa] win-back to all failed", e);
-    } finally {
-      winbackRunning.delete(clubId);
-    }
-  })();
-  return { queued: rows.length };
-}
-
 /**
  * Run the daily reminders for every enabled club whose send hour has passed
  * and that hasn't run today. Safe to call often and from several instances:
@@ -446,6 +394,15 @@ export async function ensureWhatsappSchema() {
   await db.execute(sql`ALTER TABLE whatsapp_settings ADD COLUMN IF NOT EXISTS winback_enabled boolean NOT NULL DEFAULT true`);
   await db.execute(sql`ALTER TABLE whatsapp_settings ADD COLUMN IF NOT EXISTS renewal_enabled boolean NOT NULL DEFAULT true`);
   await db.execute(sql`ALTER TABLE whatsapp_settings ADD COLUMN IF NOT EXISTS winback_days integer NOT NULL DEFAULT 30`);
+  await db.execute(sql`ALTER TABLE whatsapp_settings ALTER COLUMN winback_enabled SET DEFAULT false`);
+  // Owner asked to stop the win-back (marketing) messages to former members: switch it off once for every club.
+  // It stays a setting, so it can be turned back on later in Rappels automatiques.
+  await db.execute(sql`CREATE TABLE IF NOT EXISTS wa_app_config (key text PRIMARY KEY, value text NOT NULL, updated_at timestamptz NOT NULL DEFAULT now())`);
+  const done = await db.execute(sql`INSERT INTO wa_app_config (key, value) VALUES ('winback_stopped', 'v1') ON CONFLICT (key) DO NOTHING RETURNING key`);
+  if (done.rows.length) {
+    await db.execute(sql`UPDATE whatsapp_settings SET winback_enabled = false`);
+    console.log("[wa] win-back messages switched off for every club");
+  }
 }
 
 export async function listMessages(clubId: string, opts: { limit?: number; from?: string; to?: string } = {}) {
