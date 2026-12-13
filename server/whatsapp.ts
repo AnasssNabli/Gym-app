@@ -295,7 +295,10 @@ async function runDailyForClub(clubId: string, today: string): Promise<DailyResu
       JOIN (SELECT member_id, MAX(end_date) AS end_date FROM subscriptions
             WHERE club_id = ${clubId} AND status <> 'cancelled' AND COALESCE(is_trial_session, false) = false
             GROUP BY member_id) x ON x.member_id = m.id
-      WHERE m.club_id = ${clubId} AND x.end_date > ${from} AND x.end_date <= ${to} AND ${optedIn}`);
+      WHERE m.club_id = ${clubId} AND x.end_date > ${from} AND x.end_date <= ${to} AND ${optedIn}
+        -- one win-back per lapse: skip members already reached since that end date (e.g. by the old bulk button)
+        AND NOT EXISTS (SELECT 1 FROM whatsapp_messages w WHERE w.member_id = m.id AND w.type = 'winback'
+                          AND w.status IN ('sent', 'pending') AND w.created_at >= x.end_date::date)`);
     for (const r of rows.rows as any[]) {
       const phone = normalizePhone(r.phone);
       if (!phone) continue;
@@ -394,14 +397,14 @@ export async function ensureWhatsappSchema() {
   await db.execute(sql`ALTER TABLE whatsapp_settings ADD COLUMN IF NOT EXISTS winback_enabled boolean NOT NULL DEFAULT true`);
   await db.execute(sql`ALTER TABLE whatsapp_settings ADD COLUMN IF NOT EXISTS renewal_enabled boolean NOT NULL DEFAULT true`);
   await db.execute(sql`ALTER TABLE whatsapp_settings ADD COLUMN IF NOT EXISTS winback_days integer NOT NULL DEFAULT 30`);
-  await db.execute(sql`ALTER TABLE whatsapp_settings ALTER COLUMN winback_enabled SET DEFAULT false`);
-  // Owner asked to stop the win-back (marketing) messages to former members: switch it off once for every club.
-  // It stays a setting, so it can be turned back on later in Rappels automatiques.
+  await db.execute(sql`ALTER TABLE whatsapp_settings ALTER COLUMN winback_enabled SET DEFAULT true`);
+  // The win-back runs automatically (one message per member, winbackDays after the end). A previous version switched
+  // it off for every club; switch it back on once. After that it is the club's own setting again.
   await db.execute(sql`CREATE TABLE IF NOT EXISTS wa_app_config (key text PRIMARY KEY, value text NOT NULL, updated_at timestamptz NOT NULL DEFAULT now())`);
-  const done = await db.execute(sql`INSERT INTO wa_app_config (key, value) VALUES ('winback_stopped', 'v1') ON CONFLICT (key) DO NOTHING RETURNING key`);
+  const done = await db.execute(sql`INSERT INTO wa_app_config (key, value) VALUES ('winback_restored', 'v1') ON CONFLICT (key) DO NOTHING RETURNING key`);
   if (done.rows.length) {
-    await db.execute(sql`UPDATE whatsapp_settings SET winback_enabled = false`);
-    console.log("[wa] win-back messages switched off for every club");
+    await db.execute(sql`UPDATE whatsapp_settings SET winback_enabled = true`);
+    console.log("[wa] automatic win-back switched back on for every club");
   }
 }
 
