@@ -74,6 +74,32 @@ const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
 /** "waiting": the template isn't approved by Meta yet; it's sent by a later run once it is. */
 export type SendResult = "sent" | "failed" | "skipped" | "waiting";
 
+/** A failed message is tried at most this many times in all (the first send included), then left as failed. */
+export const MAX_ATTEMPTS = 3;
+
+/**
+ * Messages that left as "sent" but that WhatsApp refused afterwards (the failure arrives later through the webhook,
+ * e.g. Meta's marketing limit #131049) become "failed" here, so the next run sends them again like any other failure.
+ * Last 7 days only. The error is kept with a "Livraison : " prefix (the alert counts these from the webhook already).
+ */
+export async function syncFailedReceipts(clubId?: string) {
+  const r = await db.execute(sql`
+    WITH rc AS (
+      SELECT w.id, (SELECT l.status || '|' || COALESCE(l.error, '') FROM wa_local_messages l
+                     WHERE l.direction = 'out' AND l.phone = w.phone AND l.status IN ('delivered', 'read', 'failed')
+                       AND l.at BETWEEN w.created_at - interval '2 minutes' AND w.updated_at + interval '2 minutes'
+                     ORDER BY l.at DESC LIMIT 1) AS last
+        FROM whatsapp_messages w
+       WHERE w.status = 'sent' AND w.type <> 'test' AND w.updated_at > now() - interval '7 days'
+         AND (${clubId ?? null}::text IS NULL OR w.club_id = ${clubId ?? null}))
+    UPDATE whatsapp_messages w
+       SET status = 'failed', updated_at = now(),
+           error = left('Livraison : ' || COALESCE(NULLIF(substr(rc.last, 8), ''), 'refusé par WhatsApp'), 500)
+      FROM rc
+     WHERE rc.id = w.id AND rc.last LIKE 'failed|%'`);
+  return (r as any).rowCount ?? 0;
+}
+
 export async function sendTemplate(opts: {
   clubId: string; memberId?: string | null; type: MessageType; phone: string;
   params: string[]; dedupeKey: string;
@@ -82,8 +108,10 @@ export async function sendTemplate(opts: {
   const claimed = await db.execute(sql`
     INSERT INTO whatsapp_messages (club_id, member_id, type, phone, template, dedupe_key, status)
     VALUES (${opts.clubId}, ${opts.memberId ?? null}, ${opts.type}, ${opts.phone}, ${template}, ${opts.dedupeKey}, 'pending')
-    ON CONFLICT (dedupe_key) DO UPDATE SET status = 'pending', error = NULL, updated_at = now()
-      WHERE whatsapp_messages.status IN ('failed', 'no_template')
+    ON CONFLICT (dedupe_key) DO UPDATE SET status = 'pending', error = NULL, updated_at = now(),
+        attempts = whatsapp_messages.attempts + 1
+      WHERE whatsapp_messages.status = 'no_template'
+         OR (whatsapp_messages.status = 'failed' AND whatsapp_messages.attempts < ${MAX_ATTEMPTS})
     RETURNING id`);
   const id = (claimed.rows[0] as any)?.id as string | undefined;
   if (!id) return "skipped";
@@ -173,10 +201,12 @@ export async function onSubscriptionCreated(sub: {
 export async function retrySubscriptionMessages(opts: { clubId?: string; force?: boolean } = {}) {
   const out = { sent: 0, failed: 0, skipped: 0, waiting: 0 };
   if (!isConfigured()) return out;
+  await syncFailedReceipts(opts.clubId).catch(err => console.error("WhatsApp receipts sync:", err));
   const rows = await db.execute(sql`
     SELECT w.club_id, w.member_id, w.type, w.dedupe_key FROM whatsapp_messages w
      JOIN whatsapp_settings s ON s.club_id = w.club_id AND s.enabled
-     WHERE w.type IN ('welcome', 'renewal') AND w.status IN ('failed', 'no_template')
+     WHERE w.type IN ('welcome', 'renewal')
+       AND (w.status = 'no_template' OR (w.status = 'failed' AND w.attempts < ${MAX_ATTEMPTS}))
        AND w.created_at > now() - interval '7 days'
        AND (${!!opts.force} OR w.updated_at < now() - interval '15 minutes')
        AND (${opts.clubId ?? null}::text IS NULL OR w.club_id = ${opts.clubId ?? null})
@@ -320,6 +350,7 @@ async function runDailyForClub(clubId: string, today: string): Promise<DailyResu
  */
 export async function runDaily(opts: { force?: boolean; clubId?: string } = {}): Promise<DailyResult[]> {
   if (!isConfigured()) return [];
+  await syncFailedReceipts(opts.clubId).catch(err => console.error("WhatsApp receipts sync:", err));
   const { date: today, hour } = localNow();
   const allClubs = await db.select({ id: clubs.id }).from(clubs);
   const results: DailyResult[] = [];
@@ -391,6 +422,7 @@ export async function ensureWhatsappSchema() {
       created_at timestamp DEFAULT now(),
       updated_at timestamp DEFAULT now()
     )`);
+  await db.execute(sql`ALTER TABLE whatsapp_messages ADD COLUMN IF NOT EXISTS attempts integer NOT NULL DEFAULT 1`);
   await db.execute(sql`CREATE INDEX IF NOT EXISTS whatsapp_messages_club_idx ON whatsapp_messages (club_id, created_at)`);
   await db.execute(sql`CREATE INDEX IF NOT EXISTS whatsapp_messages_member_idx ON whatsapp_messages (member_id, type)`);
   await db.execute(sql`CREATE INDEX IF NOT EXISTS whatsapp_messages_wa_idx ON whatsapp_messages (wa_message_id)`);

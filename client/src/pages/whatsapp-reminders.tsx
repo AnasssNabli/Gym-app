@@ -181,7 +181,7 @@ export default function WhatsAppReminders() {
           </Button>
           <Button variant="outline" onClick={() => runNow.mutate()} disabled={!data.configured || data.clubAllowed === false || !s.enabled || runNow.isPending}
             data-testid="button-wa-run-now" className="gap-2 sm:ml-auto">
-            <Play className="w-4 h-4" /> Envoyer les rappels du jour maintenant
+            <Play className="w-4 h-4" /> Envoyer les rappels et renvoyer les échecs
           </Button>
         </CardContent>
       </Card>

@@ -69,6 +69,7 @@ async function failuresSince(since: Date): Promise<Failure[]> {
       LEFT JOIN members m ON m.id = w.member_id
       LEFT JOIN clubs c ON c.id = w.club_id
      WHERE w.status = 'failed' AND w.type <> 'test' AND w.updated_at > $1
+       AND COALESCE(w.error, '') NOT LIKE 'Livraison : %'  -- counted below from the webhook
      ORDER BY w.updated_at DESC LIMIT 500`, [since]);
   // Accepted, then not delivered (WhatsApp's answer arrives later through the webhook: payment problems show up here).
   const deliveries = await pool.query(`
