@@ -68,6 +68,18 @@ function formatDateTime(dateStr: string): string {
   return dateStr;
 }
 
+/** "27/12/2026 18:00": the payment's day, and the time it was recorded when that was the same day. */
+function paymentWhen(p: Payment): string {
+  const day = String(p.date).slice(0, 10);
+  const [y, m, d] = day.split("-");
+  const label = y && m && d ? `${d}/${m}/${y}` : String(p.date);
+  if (!p.createdAt) return label;
+  const created = new Date(p.createdAt as any);
+  const createdDay = created.toLocaleDateString("en-CA", { timeZone: "Africa/Casablanca" });
+  if (createdDay !== day) return label;
+  return `${label} ${created.toLocaleTimeString("fr-FR", { timeZone: "Africa/Casablanca", hour: "2-digit", minute: "2-digit" })}`;
+}
+
 function calculateAge(birthDate: string): number {
   const birth = new Date(birthDate);
   const today = new Date();
@@ -866,7 +878,7 @@ export default function MemberProfilePage() {
                       <TableHead>{t("profile.end")}</TableHead>
                       <TableHead>{t("profile.activatedAt")}</TableHead>
                       <TableHead>{t("common.type")}</TableHead>
-                      <TableHead>Paid/Total</TableHead>
+                      <TableHead>{t("profile.payments")} / {t("common.total")}</TableHead>
                       <TableHead>{t("dashboard.credit")}</TableHead>
                       <TableHead>{t("common.status")}</TableHead>
                       <TableHead>{t("common.actions")}</TableHead>
@@ -882,7 +894,21 @@ export default function MemberProfilePage() {
                           <TableCell className="text-sm text-muted-foreground">{sub.createdAt ? formatDateTime(sub.createdAt) : "—"}</TableCell>
                           <TableCell className="text-sm font-medium">{sub.type}</TableCell>
                           <TableCell className="text-sm">
-                            {formatMAD(parseFloat(sub.paidAmount))} / {formatMAD(parseFloat(sub.totalAmount))}
+                            {/* Each payment on its own line with the day it was paid, then the total. */}
+                            <div className="space-y-0.5" data-testid={`sub-payments-${sub.id}`}>
+                              {payments
+                                .filter((p) => p.subscriptionId === sub.id)
+                                .sort((a, b) => String(a.createdAt ?? a.date).localeCompare(String(b.createdAt ?? b.date)))
+                                .map((p) => (
+                                  <div key={p.id} className="flex items-baseline gap-2 whitespace-nowrap">
+                                    <span className="font-medium text-green-500">{formatMAD(parseFloat(p.amount))}</span>
+                                    <span className="text-xs text-muted-foreground">{paymentWhen(p)}</span>
+                                  </div>
+                                ))}
+                              <div className="text-xs text-muted-foreground pt-0.5 border-t border-border/40 whitespace-nowrap">
+                                {formatMAD(parseFloat(sub.paidAmount))} / {formatMAD(parseFloat(sub.totalAmount))}
+                              </div>
+                            </div>
                           </TableCell>
                           <TableCell className="text-sm">
                             {credit > 0 ? formatMAD(credit) : formatMAD(0)}
