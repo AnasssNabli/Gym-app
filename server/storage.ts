@@ -725,7 +725,10 @@ export class DatabaseStorage implements IStorage {
       stats: {
         totalSubscriptions,
         totalPaid,
-        balance: parseFloat(member.balance || "0"),
+        // What the member still owes: each subscription's total minus what was paid on it (payments included).
+        balance: Math.round(memberSubs
+          .filter(s => s.status !== "cancelled")
+          .reduce((sum, s) => sum + Math.max(0, parseFloat(s.totalAmount) - parseFloat(s.paidAmount)), 0) * 100) / 100,
       },
     };
   }

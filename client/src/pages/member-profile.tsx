@@ -745,7 +745,7 @@ export default function MemberProfilePage() {
               </div>
               <div className="flex items-center justify-between gap-2">
                 <span className="text-sm text-muted-foreground">{t("profile.balance")}</span>
-                <span className="text-sm font-medium" data-testid="text-member-balance">{formatMAD(stats.balance)}</span>
+                <span className={`text-sm font-medium ${stats.balance > 0 ? "text-red-500" : "text-green-500"}`} data-testid="text-member-balance">{formatMAD(stats.balance)}</span>
               </div>
               <div className="flex items-center justify-between gap-2">
                 <span className="text-sm text-muted-foreground">{t("profile.totalSubscriptions")}</span>
